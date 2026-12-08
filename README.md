@@ -1,0 +1,266 @@
+# dx-hub
+
+个人简历 + 博客 + 自由职业作品展示平台。核心链路是 **展示能力 → 建立信任 → 促成合作**。
+
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+[![Node.js](https://img.shields.io/badge/node-%3E%3D20-339933)](#快速开始)
+[![Python](https://img.shields.io/badge/python-%3E%3D3.12-3776AB)](#快速开始)
+[![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen)](#贡献)
+
+## 目录
+
+- [项目简介](#项目简介)
+- [功能特性](#功能特性)
+- [技术栈](#技术栈)
+- [版本路线图](#版本路线图)
+- [关键业务规则](#关键业务规则)
+- [非功能需求](#非功能需求)
+- [项目结构](#项目结构)
+- [快速开始](#快速开始)
+- [文档](#文档)
+- [贡献](#贡献)
+- [许可证](#许可证)
+
+## 项目简介
+
+公开站负责把能力、经历和作品讲清楚；管理后台负责维护内容和处理询盘。访客看完简历、作品和文章后，可以通过联系表单发起合作。
+
+| 角色 | 说明 |
+| --- | --- |
+| 访客 / 潜在客户 | 浏览简历、作品、博客，发起询盘 |
+| 站长 | 管理内容、查看询盘、维护站点 |
+| 管理员（可选） | 多人协作时使用，MVP 可只有站长一人 |
+
+## 功能特性
+
+### A. 公开展示站
+
+| 模块 | 能力 | 优先级 |
+| --- | --- | --- |
+| 首页 | 个人简介、核心技能、精选作品、最新文章、合作 CTA | P0 |
+| 简历页 | 结构化简历、技能栈、工作经历时间线、教育背景、PDF 下载 | P0 |
+| 作品集 | 作品列表、筛选 / 标签、作品详情（角色、技术、过程、成果、外链） | P0 |
+| 博客 | 文章列表、分类 / 标签、Markdown 渲染、代码高亮、目录、阅读时长 | P0 |
+| 服务与定价 | 服务类型、合作流程、参考报价 / 套餐 | P1 |
+| 联系 / 询盘 | 姓名、邮箱、项目类型、预算、需求，以及提交反馈 | P0 |
+| 关于 / 动态 | 个人故事、生活动态、照片墙、碎片笔记 | P2 |
+| 全局 | 导航、页脚、明暗主题、响应式、404、SEO Meta | P0 |
+| 搜索 | 站内搜索文章与作品 | P1 |
+| RSS | 文章 RSS 订阅 | P1 |
+| 留言 / 评论 | 留言板或轻量评论，支持审核 | P2 |
+
+### B. 管理后台
+
+| 模块 | 能力 | 优先级 |
+| --- | --- | --- |
+| 认证 | 登录、登出、会话 / Token 管理、密码修改 | P0 |
+| 仪表盘 | 内容统计、最近询盘、快捷入口 | P1 |
+| 简历管理 | 个人资料、技能、经历、教育、PDF 版本 | P0 |
+| 作品管理 | CRUD、封面、标签、排序、发布 / 草稿、外链 | P0 |
+| 博客管理 | CRUD、Markdown 编辑器、分类标签、草稿 / 发布、定时发布 | P0 |
+| 页面管理 | 首页文案、服务页、关于页等静态内容 | P1 |
+| 询盘管理 | 列表、详情、状态（新 / 跟进 / 成交 / 关闭）、备注 | P0 |
+| 媒体库 | 图片与文件上传、预览、删除、对象存储 | P1 |
+| 导航与站点配置 | 导航菜单、社交链接、站点名、SEO 默认值 | P1 |
+| 评论 / 留言审核 | 审核、删除、回复 | P2 |
+| 数据统计 | 访问量、热门作品 / 文章、询盘转化 | P2 |
+| 操作日志 | 后台关键操作审计 | P2 |
+
+### C. 平台基础能力
+
+| 模块 | 能力 | 优先级 |
+| --- | --- | --- |
+| 认证授权 | 后台鉴权，公开接口与后台接口隔离 | P0 |
+| 文件存储 | 图片与附件上传，走对象存储 | P1 |
+| 邮件通知 | 询盘通知站长，自动回复客户 | P1 |
+| SEO | 每页独立 Title / Meta、Sitemap、RSS、结构化数据 | P1 |
+| 内容契约 | OpenAPI 统一前后端接口 | P0 |
+| 部署与监控 | Docker 部署、健康检查、基础日志 | P1 |
+| 备份 | 数据库与媒体备份 | P2 |
+
+## 技术栈
+
+| 层 | 选型 |
+| --- | --- |
+| 公开站 | Vite、React、TypeScript，SSG / 预渲染（具体方案待定） |
+| 管理后台 | Vite、React、TypeScript，SPA |
+| 前端工程 | pnpm workspace（`main/ui`）：`apps` 放应用，`packages` 放 `api-client`、`ui-kit`、`config` |
+| SEO | 每页 Meta、Sitemap、RSS、结构化数据 |
+| 接口契约 | OpenAPI，唯一契约文件为 `contracts/openapi.yaml`，前端 `api-client` 由它生成 |
+| 后端 | FastAPI（Python），依赖用 uv 管理，数据库迁移用 Alembic |
+| 后端演进 | 业务定型后迁移到 Go（`main/services/api-go` 仅作预留，不主动实现）。Java 仅为备选，同样不主动实现 |
+| 部署 | Docker、Docker Compose、Nginx |
+
+密钥与环境相关配置走环境变量，仓库只提交示例文件。
+
+## 版本路线图
+
+### MVP（P0）
+
+先跑通「展示 → 信任 → 合作」闭环。
+
+- [ ] 公开站：首页、简历页、作品列表 / 详情、博客列表 / 详情、联系表单、全局导航与 SEO 基础
+- [ ] 管理后台：登录、简历管理、作品管理、博客管理、询盘管理
+- [ ] 平台：后台鉴权、OpenAPI 契约
+
+### V1（P1）
+
+补齐商业化与日常运营。
+
+- [ ] 服务与定价、站内搜索、RSS
+- [ ] 仪表盘、页面管理、媒体库、导航与站点配置
+- [ ] 邮件通知、完整 SEO、部署与监控
+
+### V2（P2）
+
+增强体验与数据能力。
+
+- [ ] 关于 / 动态、留言评论
+- [ ] 数据统计、操作日志、备份
+
+## 关键业务规则
+
+- 作品和文章有 **草稿** 与 **发布** 两种状态，公开站只展示已发布内容。
+- 询盘提交后写入数据库，邮件通知站长，并自动回复客户。后台可以改状态和备注。
+- 简历 PDF 由后台生成或上传，公开页提供下载。
+- 博客正文使用 Markdown。公开站负责渲染，后台提供编辑器与预览。
+- 公开接口以只读为主，后台接口必须鉴权，两类接口路径分离。
+- 文章和作品必须有独立 slug、Title 和 Meta 描述。
+
+## 非功能需求
+
+- 响应式布局，移动端可完整浏览和提交询盘。
+- 首屏加载保持可接受，图片懒加载。
+- 后台操作给出明确的成功或失败反馈。
+- 密钥不写入代码，配置走环境变量。
+- 后端当前使用 FastAPI。契约与分层边界保持稳定，业务定型后迁移到 Go（Java 仅为备选）。
+
+## 项目结构
+
+以下目录是规划，代码落地后按实际结构更新。
+
+```text
+dx-hub/
+├── .github/
+│   └── workflows/
+├── .gitignore
+├── .editorconfig
+├── README.md
+├── LICENSE
+├── .env.example
+├── Makefile
+├── compose.yml
+│
+├── contracts/
+│   └── openapi.yaml              # 前后端唯一契约
+│
+├── docs/
+│   ├── PRD.md
+│   ├── adr/
+│   └── api/
+│
+├── infra/
+│   ├── docker/
+│   │   ├── web.Dockerfile
+│   │   ├── admin.Dockerfile
+│   │   └── api-fastapi.Dockerfile
+│   └── nginx/
+│       └── default.conf
+│
+├── scripts/
+│   ├── gen-api-client.sh
+│   └── dev.sh
+│
+└── main/                         # 应用代码根
+    ├── ui/                       # 前端 workspace 根（pnpm）
+    │   ├── package.json
+    │   ├── pnpm-workspace.yaml
+    │   ├── pnpm-lock.yaml
+    │   ├── apps/
+    │   │   ├── web/              # 公开展示站，SSG / 预渲染
+    │   │   └── admin/            # 管理后台，SPA
+    │   └── packages/
+    │       ├── api-client/       # OpenAPI 生成
+    │       ├── ui-kit/           # 共享基础组件
+    │       └── config/           # eslint / tsconfig
+    └── services/
+        ├── api-fastapi/          # 当前后端
+        │   ├── pyproject.toml
+        │   ├── uv.lock
+        │   ├── alembic.ini
+        │   ├── app/
+        │   ├── migrations/
+        │   └── tests/
+        └── api-go/               # 未来预留，不主动实现
+```
+
+约定：
+
+- `contracts/openapi.yaml` 是前后端唯一契约，先改契约，再改实现。
+- `main/ui` 是前端 workspace 根，`main/services` 下每个子目录是一个独立后端实现。
+- Dockerfile 和 Nginx 配置集中在 `infra/`，本地编排用根目录 `compose.yml`。
+
+## 快速开始
+
+应用代码尚未落地，下面是预期流程。脚手架和脚本就绪后，把命令补进本节。
+
+### 前置要求
+
+- Node.js 20 或更高版本
+- pnpm（前端 workspace 配置在 `main/ui/pnpm-workspace.yaml`）
+- Python 3.12 或更高版本，以及 [uv](https://docs.astral.sh/uv/)
+- Docker 与 Docker Compose（部署与本地依赖服务）
+
+### 安装与运行
+
+首次运行前先启动依赖服务（数据库等），服务名以 `compose.yml` 为准：
+
+```bash
+docker compose up -d db
+```
+
+```bash
+# 前端（工作目录：main/ui）
+cd main/ui
+pnpm install
+pnpm --filter @dx-hub/web dev
+pnpm --filter @dx-hub/admin dev
+pnpm -r build
+
+# 后端（工作目录：main/services/api-fastapi）
+cd main/services/api-fastapi
+uv sync
+uv run alembic upgrade head
+uv run uvicorn app.main:app --reload --port 8000
+
+# 契约变更后重新生成前端 API 客户端（工作目录：仓库根）
+cd "$(git rev-parse --show-toplevel)"
+bash scripts/gen-api-client.sh
+
+# 整体容器编排（工作目录：仓库根）
+docker compose up
+```
+
+`apps/web` 和 `apps/admin` 的 `package.json` 中 `name` 分别设为 `@dx-hub/web`、`@dx-hub/admin`。脚本为 bash，Windows 下请在 Git Bash 或 WSL 中运行。
+
+`Makefile` 和 `scripts/dev.sh` 会封装常用命令，具体目标在代码落地后补充。入口模块以实际结构为准。
+
+### 环境变量
+
+复制 `.env.example` 为 `.env`，按本地环境填写。`.env` 不进入版本库。示例文件会在配置项确定后补充，预计包括站点地址、API 地址、对象存储、邮件和会话密钥。
+
+## 文档
+
+- [项目需求文档](docs/PRD.md)
+- `docs/adr/`：架构决策记录（规划）
+- `docs/api/`：接口说明（规划）
+
+## 贡献
+
+1. 从主分支拉出功能分支。
+2. 保持改动聚焦。涉及接口时先改 `contracts/openapi.yaml`，再改前后端实现。
+3. 提交 Pull Request，说明动机、影响范围和验证方式。
+
+## 许可证
+
+本项目采用 [MIT License](LICENSE)。
