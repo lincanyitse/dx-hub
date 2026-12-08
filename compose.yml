@@ -25,6 +25,11 @@ services:
       DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-dxhub}:${POSTGRES_PASSWORD:-dxhub}@db:5432/${POSTGRES_DB:-dxhub}
       LOG_LEVEL: ${LOG_LEVEL:-INFO}
       CORS_ORIGINS: ${CORS_ORIGINS:-}
+      APP_ENV: ${APP_ENV:-development}
+      JWT_SECRET: ${JWT_SECRET:-dev-only-change-me-please-32b}
+      UPLOAD_DIR: /data/uploads
+    volumes:
+      - dxhub-uploads:/data/uploads
     depends_on:
       db:
         condition: service_healthy
@@ -51,6 +56,21 @@ services:
       context: ./main/ui
       dockerfile: ../../infra/docker/admin.Dockerfile
 
+  site-builder:
+    profiles: ["build"]
+    build:
+      context: ./main/ui
+      dockerfile: ../../infra/docker/web.Dockerfile
+      target: build
+    environment:
+      API_INTERNAL_URL: http://api:8000
+    depends_on:
+      api:
+        condition: service_healthy
+    volumes:
+      - dxhub-site:/output
+    entrypoint: ["sh", "-c", "pnpm --filter @dx-hub/web build && mkdir -p /output/current && cp -a apps/web/build/client/. /output/current/"]
+
   gateway:
     image: nginx:1.27-alpine
     ports:
@@ -64,3 +84,5 @@ services:
 
 volumes:
   dxhub-pg:
+  dxhub-uploads:
+  dxhub-site:

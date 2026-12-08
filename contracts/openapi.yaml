@@ -8,68 +8,1655 @@ info:
     name: MIT
     identifier: MIT
 servers:
-  - url: http://127.0.0.1:8000
-    description: 本地开发
+- url: http://127.0.0.1:8000
+  description: 本地开发
 tags:
-  - name: health
-    description: 基础设施端点，不属于 public / admin 业务命名空间。
-  - name: public
-    description: 公开只读接口，路径前缀 /api/v1/public。
-  - name: admin
-    description: 后台接口，路径前缀 /api/v1/admin，必须鉴权。
+- name: health
+  description: 基础设施端点，不属于 public / admin 业务命名空间。
+- name: public
+  description: 公开只读接口，路径前缀 /api/v1/public。
+- name: admin
+  description: 后台接口，路径前缀 /api/v1/admin，必须鉴权。
 paths:
   /api/v1/health:
     get:
+      tags:
+      - health
+      summary: Get Health
       operationId: getHealth
-      tags: [health]
-      security: []
-      summary: 服务健康检查
-      description: >
-        数据库可用时返回 200，不可用时返回 503。两种响应体都是 HealthResponse。
-        503 是业务状态，不是 ErrorResponse 错误信封。
       responses:
-        "200":
-          description: 服务与数据库都可用。
+        '200':
+          description: Successful Response
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/HealthResponse"
-        "503":
-          description: 进程在运行，但数据库不可用。
+                $ref: '#/components/schemas/HealthResponse'
+        '503':
+          description: Service Unavailable
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/HealthResponse"
+                $ref: '#/components/schemas/HealthResponse'
+  /api/v1/public/resume:
+    get:
+      tags:
+      - public
+      summary: Resume
+      operationId: getPublicResume
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                additionalProperties: true
+                type: object
+                title: Response Getpublicresume
+  /api/v1/public/works:
+    get:
+      tags:
+      - public
+      summary: Works
+      operationId: listPublicWorks
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                additionalProperties: true
+                type: object
+                title: Response Listpublicworks
+  /api/v1/public/works/{slug}:
+    get:
+      tags:
+      - public
+      summary: Work Detail
+      operationId: getPublicWork
+      parameters:
+      - name: slug
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Slug
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+                title: Response Getpublicwork
+        '422':
+          description: Request validation failed
+          content:
+            application/json:
+              schema: &id001
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/v1/public/tags:
+    get:
+      tags:
+      - public
+      summary: Tags
+      operationId: listPublicTags
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                items:
+                  additionalProperties: true
+                  type: object
+                type: array
+                title: Response Listpublictags
+  /api/v1/public/posts:
+    get:
+      tags:
+      - public
+      summary: Posts
+      operationId: listPublicPosts
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                additionalProperties: true
+                type: object
+                title: Response Listpublicposts
+  /api/v1/public/posts/{slug}:
+    get:
+      tags:
+      - public
+      summary: Post Detail
+      operationId: getPublicPost
+      parameters:
+      - name: slug
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Slug
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+                title: Response Getpublicpost
+        '422':
+          description: Request validation failed
+          content:
+            application/json:
+              schema: *id001
+  /api/v1/public/categories:
+    get:
+      tags:
+      - public
+      summary: Categories
+      operationId: listPublicCategories
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                items:
+                  additionalProperties: true
+                  type: object
+                type: array
+                title: Response Listpubliccategories
+  /api/v1/public/home:
+    get:
+      tags:
+      - public
+      summary: Home
+      operationId: getPublicHome
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                additionalProperties: true
+                type: object
+                title: Response Getpublichome
+  /api/v1/public/inquiries:
+    post:
+      tags:
+      - public
+      summary: Create Inquiry
+      operationId: createPublicInquiry
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InquiryBody'
+        required: true
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                additionalProperties:
+                  type: boolean
+                type: object
+                title: Response Createpublicinquiry
+        '422':
+          description: Request validation failed
+          content:
+            application/json:
+              schema: *id001
+  /api/v1/admin/auth/login:
+    post:
+      tags:
+      - admin
+      summary: Login
+      operationId: loginAdmin
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TokenResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Request validation failed
+          content:
+            application/json:
+              schema: *id001
+  /api/v1/admin/auth/refresh:
+    post:
+      tags:
+      - admin
+      summary: Refresh
+      operationId: refreshAdminSession
+      parameters:
+      - name: dxhub_refresh
+        in: cookie
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Dxhub Refresh
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TokenResponse'
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Unauthorized
+        '422':
+          description: Request validation failed
+          content:
+            application/json:
+              schema: *id001
+  /api/v1/admin/auth/logout:
+    post:
+      tags:
+      - admin
+      summary: Logout
+      operationId: logoutAdmin
+      parameters:
+      - name: dxhub_refresh
+        in: cookie
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Dxhub Refresh
+      responses:
+        '204':
+          description: Successful Response
+        '422':
+          description: Request validation failed
+          content:
+            application/json:
+              schema: *id001
+  /api/v1/admin/auth/me:
+    get:
+      tags:
+      - admin
+      summary: Me
+      operationId: getAdminMe
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminProfile'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      security:
+      - bearerAuth: []
+  /api/v1/admin/auth/password:
+    post:
+      tags:
+      - admin
+      summary: Password
+      operationId: changeAdminPassword
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: dxhub_refresh
+        in: cookie
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Dxhub Refresh
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PasswordChange'
+      responses:
+        '204':
+          description: Successful Response
+        '422':
+          description: Request validation failed
+          content:
+            application/json:
+              schema: *id001
+  /api/v1/admin/uploads:
+    post:
+      tags:
+      - admin
+      summary: Create Upload
+      operationId: createAdminUpload
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Body_createAdminUpload'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                additionalProperties: true
+                type: object
+                title: Response Createadminupload
+        '422':
+          description: Request validation failed
+          content:
+            application/json:
+              schema: *id001
+      security:
+      - bearerAuth: []
+  /api/v1/admin/profile:
+    get:
+      tags:
+      - admin
+      summary: Get Profile
+      operationId: getAdminProfile
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                additionalProperties: true
+                type: object
+                title: Response Getadminprofile
+      security:
+      - bearerAuth: []
+    put:
+      tags:
+      - admin
+      summary: Update Profile
+      operationId: updateAdminProfile
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProfileBody'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                additionalProperties: true
+                type: object
+                title: Response Updateadminprofile
+        '422':
+          description: Request validation failed
+          content:
+            application/json:
+              schema: *id001
+      security:
+      - bearerAuth: []
+  /api/v1/admin/skills:
+    get:
+      tags:
+      - admin
+      summary: List Admin Skills
+      operationId: listAdminSkills
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                items:
+                  additionalProperties: true
+                  type: object
+                type: array
+                title: Response Listadminskills
+      security:
+      - bearerAuth: []
+    post:
+      tags:
+      - admin
+      summary: Create
+      operationId: createAdminSkills
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SkillBody'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                additionalProperties: true
+                type: object
+                title: Response Createadminskills
+        '422':
+          description: Request validation failed
+          content:
+            application/json:
+              schema: *id001
+      security:
+      - bearerAuth: []
+  /api/v1/admin/skills/{item_id}:
+    put:
+      tags:
+      - admin
+      summary: Update
+      operationId: updateAdminSkills
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: item_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Item Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SkillBody'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+                title: Response Updateadminskills
+        '422':
+          description: Request validation failed
+          content:
+            application/json:
+              schema: *id001
+    delete:
+      tags:
+      - admin
+      summary: Delete
+      operationId: deleteAdminSkills
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: item_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Item Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Request validation failed
+          content:
+            application/json:
+              schema: *id001
+  /api/v1/admin/skills/{item_id}/move:
+    post:
+      tags:
+      - admin
+      summary: Move
+      operationId: moveAdminSkills
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: item_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Item Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MoveBody'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Request validation failed
+          content:
+            application/json:
+              schema: *id001
+  /api/v1/admin/experiences:
+    get:
+      tags:
+      - admin
+      summary: List Admin Experiences
+      operationId: listAdminExperiences
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                items:
+                  additionalProperties: true
+                  type: object
+                type: array
+                title: Response Listadminexperiences
+      security:
+      - bearerAuth: []
+    post:
+      tags:
+      - admin
+      summary: Create
+      operationId: createAdminExperiences
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ExperienceBody'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                additionalProperties: true
+                type: object
+                title: Response Createadminexperiences
+        '422':
+          description: Request validation failed
+          content:
+            application/json:
+              schema: *id001
+      security:
+      - bearerAuth: []
+  /api/v1/admin/experiences/{item_id}:
+    put:
+      tags:
+      - admin
+      summary: Update
+      operationId: updateAdminExperiences
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: item_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Item Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ExperienceBody'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+                title: Response Updateadminexperiences
+        '422':
+          description: Request validation failed
+          content:
+            application/json:
+              schema: *id001
+    delete:
+      tags:
+      - admin
+      summary: Delete
+      operationId: deleteAdminExperiences
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: item_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Item Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Request validation failed
+          content:
+            application/json:
+              schema: *id001
+  /api/v1/admin/experiences/{item_id}/move:
+    post:
+      tags:
+      - admin
+      summary: Move
+      operationId: moveAdminExperiences
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: item_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Item Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MoveBody'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Request validation failed
+          content:
+            application/json:
+              schema: *id001
+  /api/v1/admin/educations:
+    get:
+      tags:
+      - admin
+      summary: List Admin Educations
+      operationId: listAdminEducations
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                items:
+                  additionalProperties: true
+                  type: object
+                type: array
+                title: Response Listadmineducations
+      security:
+      - bearerAuth: []
+    post:
+      tags:
+      - admin
+      summary: Create
+      operationId: createAdminEducations
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EducationBody'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                additionalProperties: true
+                type: object
+                title: Response Createadmineducations
+        '422':
+          description: Request validation failed
+          content:
+            application/json:
+              schema: *id001
+      security:
+      - bearerAuth: []
+  /api/v1/admin/educations/{item_id}:
+    put:
+      tags:
+      - admin
+      summary: Update
+      operationId: updateAdminEducations
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: item_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Item Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EducationBody'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+                title: Response Updateadmineducations
+        '422':
+          description: Request validation failed
+          content:
+            application/json:
+              schema: *id001
+    delete:
+      tags:
+      - admin
+      summary: Delete
+      operationId: deleteAdminEducations
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: item_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Item Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Request validation failed
+          content:
+            application/json:
+              schema: *id001
+  /api/v1/admin/educations/{item_id}/move:
+    post:
+      tags:
+      - admin
+      summary: Move
+      operationId: moveAdminEducations
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: item_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Item Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MoveBody'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Request validation failed
+          content:
+            application/json:
+              schema: *id001
+  /api/v1/admin/resume-files:
+    get:
+      tags:
+      - admin
+      summary: List Resume Files
+      operationId: listAdminResumeFiles
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  additionalProperties: true
+                title: Response Listadminresumefiles
+    post:
+      tags:
+      - admin
+      summary: Create Resume File
+      operationId: createAdminResumeFile
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: label
+        in: query
+        required: true
+        schema:
+          type: string
+          title: Label
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Body_createAdminResumeFile'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+                title: Response Createadminresumefile
+        '422':
+          description: Request validation failed
+          content:
+            application/json:
+              schema: *id001
+  /api/v1/admin/resume-files/{item_id}/current:
+    post:
+      tags:
+      - admin
+      summary: Current Resume File
+      operationId: setCurrentAdminResumeFile
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: item_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Item Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties:
+                  type: boolean
+                title: Response Setcurrentadminresumefile
+        '422':
+          description: Request validation failed
+          content:
+            application/json:
+              schema: *id001
+  /api/v1/admin/tags:
+    post:
+      tags:
+      - admin
+      summary: Create Tag
+      operationId: createAdminTag
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TagBody'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                additionalProperties: true
+                type: object
+                title: Response Createadmintag
+        '422':
+          description: Request validation failed
+          content:
+            application/json:
+              schema: *id001
+      security:
+      - bearerAuth: []
+  /api/v1/admin/works:
+    get:
+      tags:
+      - admin
+      summary: List Works
+      operationId: listAdminWorks
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                items:
+                  additionalProperties: true
+                  type: object
+                type: array
+                title: Response Listadminworks
+      security:
+      - bearerAuth: []
+    post:
+      tags:
+      - admin
+      summary: Create Work
+      operationId: createAdminWork
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WorkBody'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                additionalProperties: true
+                type: object
+                title: Response Createadminwork
+        '422':
+          description: Request validation failed
+          content:
+            application/json:
+              schema: *id001
+      security:
+      - bearerAuth: []
+  /api/v1/admin/works/{item_id}:
+    put:
+      tags:
+      - admin
+      summary: Update Work
+      operationId: updateAdminWork
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: item_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Item Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WorkBody'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+                title: Response Updateadminwork
+        '422':
+          description: Request validation failed
+          content:
+            application/json:
+              schema: *id001
+  /api/v1/admin/categories:
+    post:
+      tags:
+      - admin
+      summary: Create Category
+      operationId: createAdminCategory
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CategoryBody'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                additionalProperties: true
+                type: object
+                title: Response Createadmincategory
+        '422':
+          description: Request validation failed
+          content:
+            application/json:
+              schema: *id001
+      security:
+      - bearerAuth: []
+  /api/v1/admin/posts:
+    get:
+      tags:
+      - admin
+      summary: List Posts
+      operationId: listAdminPosts
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                items:
+                  additionalProperties: true
+                  type: object
+                type: array
+                title: Response Listadminposts
+      security:
+      - bearerAuth: []
+    post:
+      tags:
+      - admin
+      summary: Create Post
+      operationId: createAdminPost
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PostBody'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                additionalProperties: true
+                type: object
+                title: Response Createadminpost
+        '422':
+          description: Request validation failed
+          content:
+            application/json:
+              schema: *id001
+      security:
+      - bearerAuth: []
+  /api/v1/admin/inquiries:
+    get:
+      tags:
+      - admin
+      summary: List Inquiries
+      operationId: listAdminInquiries
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                additionalProperties: true
+                type: object
+                title: Response Listadmininquiries
+      security:
+      - bearerAuth: []
+  /api/v1/admin/inquiries/{item_id}:
+    patch:
+      tags:
+      - admin
+      summary: Update Inquiry
+      operationId: updateAdminInquiry
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: item_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Item Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InquiryPatch'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+                title: Response Updateadmininquiry
+        '422':
+          description: Request validation failed
+          content:
+            application/json:
+              schema: *id001
 components:
   securitySchemes:
     bearerAuth:
       type: http
       scheme: bearer
       bearerFormat: JWT
-      description: 预留给后台接口，MVP 阶段还没有挂到具体操作上。
   schemas:
-    HealthResponse:
-      type: object
-      additionalProperties: false
-      required: [status, database, version]
+    AdminProfile:
       properties:
-        status:
+        id:
+          type: integer
+          title: Id
+        email:
           type: string
-          enum: [ok, degraded]
-          description: ok 表示依赖可用，degraded 表示服务在运行但依赖不可用。
-        database:
-          type: string
-          enum: [up, down]
-        version:
-          type: string
-          description: 当前 API 版本。
-    ErrorResponse:
+          format: email
+          title: Email
       type: object
-      additionalProperties: false
-      required: [code, message]
+      required:
+      - id
+      - email
+      title: AdminProfile
+    Body_createAdminResumeFile:
+      properties:
+        file:
+          type: string
+          format: binary
+          contentMediaType: application/octet-stream
+          title: File
+      type: object
+      required:
+      - file
+      title: Body_createAdminResumeFile
+    Body_createAdminUpload:
+      properties:
+        file:
+          type: string
+          format: binary
+          contentMediaType: application/octet-stream
+          title: File
+      type: object
+      required:
+      - file
+      title: Body_createAdminUpload
+    CategoryBody:
+      properties:
+        name:
+          type: string
+          title: Name
+        slug:
+          type: string
+          title: Slug
+      type: object
+      required:
+      - name
+      - slug
+      title: CategoryBody
+    DatabaseStatus:
+      type: string
+      enum:
+      - up
+      - down
+      title: DatabaseStatus
+    EducationBody:
+      properties:
+        school:
+          type: string
+          title: School
+        degree:
+          type: string
+          title: Degree
+        startDate:
+          type: string
+          title: Startdate
+        endDate:
+          type: string
+          title: Enddate
+          default: ''
+        summary:
+          type: string
+          title: Summary
+          default: ''
+        sortOrder:
+          type: integer
+          title: Sortorder
+          default: 0
+      type: object
+      required:
+      - school
+      - degree
+      - startDate
+      title: EducationBody
+    ErrorResponse:
       properties:
         code:
           type: string
+          title: Code
         message:
           type: string
-        details: {}
+          title: Message
+        details:
+          anyOf:
+          - items:
+              $ref: '#/components/schemas/FieldError'
+            type: array
+          - type: 'null'
+          title: Details
+      type: object
+      required:
+      - code
+      - message
+      title: ErrorResponse
+    ExperienceBody:
+      properties:
+        company:
+          type: string
+          title: Company
+        title:
+          type: string
+          title: Title
+        startDate:
+          type: string
+          title: Startdate
+        endDate:
+          type: string
+          title: Enddate
+          default: ''
+        summary:
+          type: string
+          title: Summary
+          default: ''
+        sortOrder:
+          type: integer
+          title: Sortorder
+          default: 0
+      type: object
+      required:
+      - company
+      - title
+      - startDate
+      title: ExperienceBody
+    FieldError:
+      properties:
+        field:
+          type: string
+          title: Field
+        message:
+          type: string
+          title: Message
+      type: object
+      required:
+      - field
+      - message
+      title: FieldError
+    HTTPValidationError:
+      properties:
+        detail:
+          items:
+            $ref: '#/components/schemas/ValidationError'
+          type: array
+          title: Detail
+      type: object
+      title: HTTPValidationError
+    HealthResponse:
+      properties:
+        status:
+          $ref: '#/components/schemas/HealthStatus'
+        database:
+          $ref: '#/components/schemas/DatabaseStatus'
+        version:
+          type: string
+          title: Version
+      type: object
+      required:
+      - status
+      - database
+      - version
+      title: HealthResponse
+    HealthStatus:
+      type: string
+      enum:
+      - ok
+      - degraded
+      title: HealthStatus
+    InquiryBody:
+      properties:
+        name:
+          type: string
+          maxLength: 120
+          minLength: 1
+          title: Name
+        email:
+          type: string
+          format: email
+          title: Email
+        projectType:
+          type: string
+          title: Projecttype
+        budget:
+          type: string
+          title: Budget
+        message:
+          type: string
+          maxLength: 4000
+          minLength: 1
+          title: Message
+        website:
+          type: string
+          title: Website
+          default: ''
+      type: object
+      required:
+      - name
+      - email
+      - projectType
+      - budget
+      - message
+      title: InquiryBody
+    InquiryPatch:
+      properties:
+        status:
+          type: string
+          title: Status
+        note:
+          type: string
+          title: Note
+          default: ''
+      type: object
+      required:
+      - status
+      title: InquiryPatch
+    LinkItem:
+      properties:
+        label:
+          type: string
+          title: Label
+        url:
+          type: string
+          title: Url
+      type: object
+      required:
+      - label
+      - url
+      title: LinkItem
+    LoginRequest:
+      properties:
+        email:
+          type: string
+          format: email
+          title: Email
+        password:
+          type: string
+          maxLength: 200
+          minLength: 8
+          title: Password
+      type: object
+      required:
+      - email
+      - password
+      title: LoginRequest
+    MoveBody:
+      properties:
+        direction:
+          type: string
+          title: Direction
+      type: object
+      required:
+      - direction
+      title: MoveBody
+    PasswordChange:
+      properties:
+        currentPassword:
+          type: string
+          minLength: 8
+          title: Currentpassword
+        newPassword:
+          type: string
+          minLength: 8
+          title: Newpassword
+      type: object
+      required:
+      - currentPassword
+      - newPassword
+      title: PasswordChange
+    PostBody:
+      properties:
+        slug:
+          type: string
+          title: Slug
+        title:
+          type: string
+          title: Title
+        summary:
+          type: string
+          title: Summary
+          default: ''
+        metaDescription:
+          type: string
+          title: Metadescription
+          default: ''
+        bodyMd:
+          type: string
+          title: Bodymd
+          default: ''
+        coverMediaId:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Covermediaid
+        categoryId:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Categoryid
+        status:
+          type: string
+          title: Status
+          default: draft
+        publishedAt:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Publishedat
+        tagSlugs:
+          items:
+            type: string
+          type: array
+          title: Tagslugs
+      type: object
+      required:
+      - slug
+      - title
+      title: PostBody
+    ProfileBody:
+      properties:
+        name:
+          type: string
+          title: Name
+          default: ''
+        headline:
+          type: string
+          title: Headline
+          default: ''
+        bio:
+          type: string
+          title: Bio
+          default: ''
+        location:
+          type: string
+          title: Location
+          default: ''
+        email:
+          type: string
+          title: Email
+          default: ''
+        avatarMediaId:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Avatarmediaid
+      type: object
+      title: ProfileBody
+    SkillBody:
+      properties:
+        name:
+          type: string
+          title: Name
+        groupName:
+          type: string
+          title: Groupname
+          default: ''
+        featured:
+          type: boolean
+          title: Featured
+          default: false
+        sortOrder:
+          type: integer
+          title: Sortorder
+          default: 0
+      type: object
+      required:
+      - name
+      title: SkillBody
+    TagBody:
+      properties:
+        name:
+          type: string
+          title: Name
+        slug:
+          type: string
+          title: Slug
+      type: object
+      required:
+      - name
+      - slug
+      title: TagBody
+    TokenResponse:
+      properties:
+        accessToken:
+          type: string
+          title: Accesstoken
+        tokenType:
+          type: string
+          title: Tokentype
+          default: bearer
+        expiresIn:
+          type: integer
+          title: Expiresin
+      type: object
+      required:
+      - accessToken
+      - expiresIn
+      title: TokenResponse
+    ValidationError:
+      properties:
+        loc:
+          items:
+            anyOf:
+            - type: string
+            - type: integer
+          type: array
+          title: Location
+        msg:
+          type: string
+          title: Message
+        type:
+          type: string
+          title: Error Type
+        input:
+          title: Input
+        ctx:
+          type: object
+          title: Context
+      type: object
+      required:
+      - loc
+      - msg
+      - type
+      title: ValidationError
+    WorkBody:
+      properties:
+        slug:
+          type: string
+          title: Slug
+        title:
+          type: string
+          title: Title
+        summary:
+          type: string
+          title: Summary
+          default: ''
+        role:
+          type: string
+          title: Role
+          default: ''
+        processMd:
+          type: string
+          title: Processmd
+          default: ''
+        resultMd:
+          type: string
+          title: Resultmd
+          default: ''
+        links:
+          items:
+            $ref: '#/components/schemas/LinkItem'
+          type: array
+          title: Links
+        coverMediaId:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Covermediaid
+        featured:
+          type: boolean
+          title: Featured
+          default: false
+        sortOrder:
+          type: integer
+          title: Sortorder
+          default: 0
+        status:
+          type: string
+          title: Status
+          default: draft
+        publishedAt:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Publishedat
+        metaDescription:
+          type: string
+          title: Metadescription
+          default: ''
+        tagSlugs:
+          items:
+            type: string
+          type: array
+          title: Tagslugs
+      type: object
+      required:
+      - slug
+      - title
+      title: WorkBody

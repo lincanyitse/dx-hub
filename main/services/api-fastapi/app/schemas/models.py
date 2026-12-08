@@ -23,7 +23,12 @@ class HealthResponse(BaseModel):
     version: str
 
 
+class FieldError(BaseModel):
+    field: str
+    message: str
+
+
 class ErrorResponse(BaseModel):
     code: str
     message: str
-    details: object | None = None
+    details: list[FieldError] | None = None

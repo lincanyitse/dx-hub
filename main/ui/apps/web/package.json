@@ -11,6 +11,7 @@
   },
   "dependencies": {
     "@dx-hub/api-client": "workspace:*",
+    "@dx-hub/markdown": "workspace:*",
     "@dx-hub/ui-kit": "workspace:*",
     "@react-router/node": "catalog:",
     "react": "catalog:",

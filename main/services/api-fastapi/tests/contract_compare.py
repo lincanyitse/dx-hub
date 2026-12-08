@@ -50,30 +50,28 @@ def _type_and_nullable(schema: Mapping[str, Any]) -> tuple[Any, bool]:
     return raw_type, False
 
 
-def schema_shape(spec: Mapping[str, Any], schema: Any) -> dict[str, Any] | None:
+def schema_shape(spec: Mapping[str, Any], schema: Any, depth: int = 3) -> dict[str, Any] | None:
     if schema is None:
         return None
     resolved = _deref(spec, schema)
     value_type, nullable = _type_and_nullable(resolved)
     properties: dict[str, Any] = {}
     raw_properties = resolved.get("properties") or {}
-    if isinstance(raw_properties, Mapping):
+    if depth > 0 and isinstance(raw_properties, Mapping):
         for name, property_schema in raw_properties.items():
-            resolved_property = _deref(spec, property_schema)
-            property_type, property_nullable = _type_and_nullable(resolved_property)
-            enum = resolved_property.get("enum")
-            properties[str(name)] = {
-                "type": property_type,
-                "nullable": property_nullable,
-                "enum": sorted(enum) if isinstance(enum, list) else None,
-            }
+            properties[str(name)] = schema_shape(spec, property_schema, depth - 1)
     required = resolved.get("required") or []
-    return {
+    enum = resolved.get("enum")
+    result: dict[str, Any] = {
         "type": value_type,
         "nullable": nullable,
         "required": sorted(str(item) for item in required),
         "properties": properties,
+        "enum": sorted(enum) if isinstance(enum, list) else None,
     }
+    if value_type == "array" and depth > 0 and "items" in resolved:
+        result["items"] = schema_shape(spec, resolved["items"], depth - 1)
+    return result
 
 
 def view(spec: Mapping[str, Any]) -> SpecView:

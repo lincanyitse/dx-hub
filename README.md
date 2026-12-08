@@ -99,9 +99,9 @@
 
 先跑通「展示 → 信任 → 合作」闭环。
 
-- [ ] 公开站：首页、简历页、作品列表 / 详情、博客列表 / 详情、联系表单、全局导航与 SEO 基础
-- [ ] 管理后台：登录、简历管理、作品管理、博客管理、询盘管理
-- [ ] 平台：后台鉴权、OpenAPI 契约
+- [x] 公开站：首页、简历页、作品列表 / 详情、博客列表 / 详情、联系表单、全局导航与 SEO 基础
+- [x] 管理后台：登录、简历管理、作品管理、博客管理、询盘管理
+- [x] 平台：后台鉴权、OpenAPI 契约
 
 ### V1（P1）
 
@@ -250,6 +250,22 @@ docker compose up
 
 `make dev` 会启动数据库、迁移，并同时拉起 API 和两个前端。`make gen-api` 根据契约重新生成客户端。
 
+创建管理员和演示数据（工作目录 `main/services/api-fastapi`）：
+
+```bash
+uv run python -m app.cli create-admin --email you@example.com --password "a-long-password"
+uv run python -m app.cli seed-demo
+```
+
+发布公开站前，API 必须可访问。构建失败不会替换当前版本。定时发布最多延迟一个重建周期，例如每 30 分钟执行一次 `bash scripts/site-build.sh`。
+
+局域网 Docker 测试机：
+
+```bash
+REMOTE_HOST=user@192.168.8.2 bash scripts/remote.sh check
+REMOTE_HOST=user@192.168.8.2 bash scripts/remote.sh up
+```
+
 ### 环境变量
 
 复制 `.env.example` 为仓库根目录的 `.env`。`.env` 不进入版本库。后端会读取其中的 `DATABASE_URL`、`CORS_ORIGINS` 和 `LOG_LEVEL`。`compose.yml` 里的数据库账号、库名和网关端口也来自同一份文件，缺省值与示例一致。
@@ -262,7 +278,9 @@ docker compose up
 - [ADR 0001：契约优先](docs/adr/0001-contract-first.md)
 - [ADR 0002：公开站预渲染](docs/adr/0002-public-site-ssg.md)
 - [ADR 0003：后端分层](docs/adr/0003-backend-layering.md)
-- `docs/api/`：接口说明（规划）
+- [ADR 0004：后台认证](docs/adr/0004-admin-auth.md)
+- [ADR 0005：发布与重建](docs/adr/0005-publish-and-rebuild.md)
+- [接口约定](docs/api/conventions.md)
 
 ## 贡献
 

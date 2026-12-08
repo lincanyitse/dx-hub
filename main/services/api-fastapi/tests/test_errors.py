@@ -19,7 +19,7 @@ def test_unknown_path_uses_error_envelope() -> None:
     assert response.status_code == 404
     body = response.json()
     schema_validator("ErrorResponse").validate(body)
-    assert body["code"] == "http_404"
+    assert body["code"] == "not_found"
     assert body["message"]
 
 
@@ -36,7 +36,7 @@ def test_validation_error_uses_error_envelope() -> None:
     body = response.json()
     schema_validator("ErrorResponse").validate(body)
     assert body["code"] == "validation_error"
-    assert body["details"]
+    assert body["details"] == [{"field": "q", "message": body["details"][0]["message"]}]
 
 
 @pytest.mark.integration

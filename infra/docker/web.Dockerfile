@@ -12,6 +12,7 @@ COPY apps/admin/package.json apps/admin/package.json
 COPY packages/api-client/package.json packages/api-client/package.json
 COPY packages/ui-kit/package.json packages/ui-kit/package.json
 COPY packages/config/package.json packages/config/package.json
+COPY packages/markdown/package.json packages/markdown/package.json
 RUN --mount=type=cache,target=/pnpm/store \
     pnpm install --frozen-lockfile --store-dir /pnpm/store
 
@@ -28,8 +29,9 @@ server {
     gzip on;
     gzip_types text/plain text/css application/javascript application/json image/svg+xml;
     location / {
-        try_files $uri $uri/ /__spa-fallback.html;
+        try_files $uri $uri/index.html $uri.html =404;
     }
+    error_page 404 /404/index.html;
 }
 EOF
 EXPOSE 80

@@ -46,6 +46,7 @@ temp/
 uploads/
 backups/
 var/
+.lockfile
 
 # Python / FastAPI
 __pycache__/

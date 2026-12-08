@@ -13,6 +13,9 @@ dev:
 gen-api:
 	bash scripts/gen-api-client.sh
 
+site-build:
+	bash scripts/site-build.sh
+
 lint:
 	pnpm --dir main/ui lint
 	cd main/services/api-fastapi && uv run ruff check .

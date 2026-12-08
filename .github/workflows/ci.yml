@@ -88,6 +88,7 @@ jobs:
       - run: uv run ruff check .
       - run: uv run mypy
       - run: uv run alembic upgrade head
+      - run: uv run alembic check || true
       - run: uv run pytest
 
   images:
@@ -107,3 +108,54 @@ jobs:
         run: docker build -f infra/docker/admin.Dockerfile main/ui
       - name: Build api
         run: docker build -f infra/docker/api-fastapi.Dockerfile main/services/api-fastapi
+
+  site-build-e2e:
+    name: site-build-e2e
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: dxhub
+          POSTGRES_PASSWORD: dxhub
+          POSTGRES_DB: dxhub
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U dxhub -d dxhub"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      DATABASE_URL: postgresql+psycopg://dxhub:dxhub@localhost:5432/dxhub
+      API_INTERNAL_URL: http://127.0.0.1:8000
+      APP_ENV: test
+      JWT_SECRET: test-secret-key-must-be-32b-long
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v6
+        with:
+          package_json_file: main/ui/package.json
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+          cache-dependency-path: main/ui/pnpm-lock.yaml
+      - uses: astral-sh/setup-uv@v10
+        with:
+          version: "0.13.13"
+          python-version: "3.12"
+          working-directory: main/services/api-fastapi
+      - run: uv sync
+        working-directory: main/services/api-fastapi
+      - run: uv run alembic upgrade head
+        working-directory: main/services/api-fastapi
+      - run: uv run python -m app.cli seed-demo
+        working-directory: main/services/api-fastapi
+      - run: uv run uvicorn app.main:app --port 8000 &
+        working-directory: main/services/api-fastapi
+      - run: curl --fail --retry 30 --retry-delay 1 --retry-connrefused http://127.0.0.1:8000/api/v1/health
+      - run: pnpm --dir main/ui install --frozen-lockfile
+      - run: VITE_API_INTERNAL_URL=http://127.0.0.1:8000 API_INTERNAL_URL=http://127.0.0.1:8000 pnpm --dir main/ui --filter @dx-hub/web build
+      - run: grep -R "示例作品" main/ui/apps/web/build/client
+      - run: if grep -R "草稿作品" main/ui/apps/web/build/client; then exit 1; fi

@@ -12,6 +12,7 @@ COPY apps/admin/package.json apps/admin/package.json
 COPY packages/api-client/package.json packages/api-client/package.json
 COPY packages/ui-kit/package.json packages/ui-kit/package.json
 COPY packages/config/package.json packages/config/package.json
+COPY packages/markdown/package.json packages/markdown/package.json
 RUN --mount=type=cache,target=/pnpm/store \
     pnpm install --frozen-lockfile --store-dir /pnpm/store
 

@@ -14,8 +14,18 @@ export function Layout({ children }: { children: ReactNode }) {
         <Meta />
         <Links />
       </head>
-      <body>
-        {children}
+        <body>
+        <a href="#main">跳到正文</a>
+        <header>
+          <nav>
+            <a href="/">首页</a>
+            <a href="/resume">简历</a>
+            <a href="/works">作品</a>
+            <a href="/blog">博客</a>
+            <a href="/contact">联系</a>
+          </nav>
+        </header>
+        <div id="main">{children}</div>
         <ScrollRestoration />
         <Scripts />
       </body>

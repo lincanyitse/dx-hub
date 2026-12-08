@@ -24,7 +24,20 @@ def load_contract() -> dict[str, Any]:
     return loaded
 
 
+def _inline(spec: dict[str, Any], schema: Any) -> Any:
+    if isinstance(schema, dict) and "$ref" in schema:
+        node: Any = spec
+        for part in str(schema["$ref"]).removeprefix("#/").split("/"):
+            node = node[part]
+        return _inline(spec, node)
+    if isinstance(schema, dict):
+        return {key: _inline(spec, value) for key, value in schema.items()}
+    if isinstance(schema, list):
+        return [_inline(spec, item) for item in schema]
+    return schema
+
+
 def schema_validator(name: str) -> Draft202012Validator:
     contract = load_contract()
-    schema = contract["components"]["schemas"][name]
+    schema = _inline(contract, contract["components"]["schemas"][name])
     return Draft202012Validator(schema)
