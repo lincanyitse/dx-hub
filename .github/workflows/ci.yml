@@ -1,0 +1,109 @@
+name: ci
+
+on:
+  push:
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  contract:
+    name: contract
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v6
+        with:
+          package_json_file: main/ui/package.json
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+          cache-dependency-path: main/ui/pnpm-lock.yaml
+      - run: pnpm --dir main/ui install --frozen-lockfile
+      - run: pnpm --dir main/ui --filter @dx-hub/api-client lint:contract
+      - run: bash scripts/gen-api-client.sh --check
+
+  frontend:
+    name: frontend
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: main/ui
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v6
+        with:
+          package_json_file: main/ui/package.json
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+          cache-dependency-path: main/ui/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm lint
+      - run: pnpm typecheck
+      - run: pnpm test
+      - run: pnpm build
+
+  backend:
+    name: backend
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: main/services/api-fastapi
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: dxhub
+          POSTGRES_PASSWORD: dxhub
+          POSTGRES_DB: dxhub
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U dxhub -d dxhub"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      DATABASE_URL: postgresql+psycopg://dxhub:dxhub@localhost:5432/dxhub
+    steps:
+      - uses: actions/checkout@v4
+      - id: python-version
+        working-directory: ${{ github.workspace }}
+        run: echo "value=$(tr -d '[:space:]' < main/services/api-fastapi/.python-version)" >> "$GITHUB_OUTPUT"
+      - uses: astral-sh/setup-uv@v10
+        with:
+          version: "0.13.13"
+          python-version: ${{ steps.python-version.outputs.value }}
+          working-directory: main/services/api-fastapi
+          cache-dependency-glob: uv.lock
+      - run: uv sync --frozen
+      - run: uv run ruff check .
+      - run: uv run mypy
+      - run: uv run alembic upgrade head
+      - run: uv run pytest
+
+  images:
+    name: images
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check Node version pin
+        run: |
+          pinned="$(tr -d '[:space:]' < .node-version)"
+          for file in infra/docker/web.Dockerfile infra/docker/admin.Dockerfile; do
+            grep -q "ARG NODE_VERSION=${pinned}" "$file"
+          done
+      - name: Build web
+        run: docker build -f infra/docker/web.Dockerfile main/ui
+      - name: Build admin
+        run: docker build -f infra/docker/admin.Dockerfile main/ui
+      - name: Build api
+        run: docker build -f infra/docker/api-fastapi.Dockerfile main/services/api-fastapi

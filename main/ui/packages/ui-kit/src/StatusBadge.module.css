@@ -1,0 +1,28 @@
+.badge {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: center;
+  margin: 0;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--color-border);
+  border-radius: 0.75rem;
+  background: var(--color-surface);
+  color: var(--color-muted);
+}
+
+.label {
+  font-weight: 650;
+}
+
+.badge[data-status="ok"] .label {
+  color: var(--color-ok);
+}
+
+.badge[data-status="degraded"] .label {
+  color: var(--color-degraded);
+}
+
+.badge[data-status="unknown"] .label {
+  color: var(--color-unknown);
+}

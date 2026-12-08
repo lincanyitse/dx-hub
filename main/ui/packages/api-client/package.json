@@ -1,0 +1,26 @@
+{
+  "name": "@dx-hub/api-client",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "generate": "node ./generate.mjs",
+    "lint:contract": "redocly lint ../../../../contracts/openapi.yaml",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "openapi-fetch": "0.17.0"
+  },
+  "devDependencies": {
+    "@dx-hub/config": "workspace:*",
+    "@redocly/cli": "2.87.0",
+    "eslint": "catalog:",
+    "openapi-typescript": "7.13.0",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  }
+}

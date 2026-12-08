@@ -24,6 +24,7 @@ coverage/
 .cache/
 .eslintcache
 .turbo/
+.react-router/
 
 # 环境变量与密钥
 .env

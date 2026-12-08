@@ -1,9 +1,9 @@
-# dx-hub
+# 独阋（dx-hub）
 
 个人简历 + 博客 + 自由职业作品展示平台。核心链路是 **展示能力 → 建立信任 → 促成合作**。
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![Node.js](https://img.shields.io/badge/node-%3E%3D20-339933)](#快速开始)
+[![Node.js](https://img.shields.io/badge/node-%3E%3D22.22-339933)](#快速开始)
 [![Python](https://img.shields.io/badge/python-%3E%3D3.12-3776AB)](#快速开始)
 [![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen)](#贡献)
 
@@ -82,7 +82,7 @@
 
 | 层 | 选型 |
 | --- | --- |
-| 公开站 | Vite、React、TypeScript，SSG / 预渲染（具体方案待定） |
+| 公开站 | Vite、React、TypeScript。React Router v8 框架模式，`ssr: false` 加预渲染（见 [ADR 0002](docs/adr/0002-public-site-ssg.md)） |
 | 管理后台 | Vite、React、TypeScript，SPA |
 | 前端工程 | pnpm workspace（`main/ui`）：`apps` 放应用，`packages` 放 `api-client`、`ui-kit`、`config` |
 | SEO | 每页 Meta、Sitemap、RSS、结构化数据 |
@@ -137,14 +137,15 @@
 
 ## 项目结构
 
-以下目录是规划，代码落地后按实际结构更新。
-
 ```text
 dx-hub/
 ├── .github/
 │   └── workflows/
+│       └── ci.yml
 ├── .gitignore
+├── .gitattributes
 ├── .editorconfig
+├── .node-version
 ├── README.md
 ├── LICENSE
 ├── .env.example
@@ -157,6 +158,9 @@ dx-hub/
 ├── docs/
 │   ├── PRD.md
 │   ├── adr/
+│   │   ├── 0001-contract-first.md
+│   │   ├── 0002-public-site-ssg.md
+│   │   └── 0003-backend-layering.md
 │   └── api/
 │
 ├── infra/
@@ -171,7 +175,7 @@ dx-hub/
 │   ├── gen-api-client.sh
 │   └── dev.sh
 │
-└── main/                         # 应用代码根
+└── main/                         # 应用代码根，只放 ui 和 services
     ├── ui/                       # 前端 workspace 根（pnpm）
     │   ├── package.json
     │   ├── pnpm-workspace.yaml
@@ -185,6 +189,7 @@ dx-hub/
     │       └── config/           # eslint / tsconfig
     └── services/
         ├── api-fastapi/          # 当前后端
+        │   ├── .python-version
         │   ├── pyproject.toml
         │   ├── uv.lock
         │   ├── alembic.ini
@@ -202,14 +207,12 @@ dx-hub/
 
 ## 快速开始
 
-应用代码尚未落地，下面是预期流程。脚手架和脚本就绪后，把命令补进本节。
-
 ### 前置要求
 
-- Node.js 20 或更高版本
-- pnpm（前端 workspace 配置在 `main/ui/pnpm-workspace.yaml`）
-- Python 3.12 或更高版本，以及 [uv](https://docs.astral.sh/uv/)
-- Docker 与 Docker Compose（部署与本地依赖服务）
+- Node.js 22.22 或更高版本。仓库根目录 `.node-version` 固定主版本 26，CI 和 Docker 跟随它。
+- pnpm 12.26.0。前端 workspace 配置在 `main/ui/pnpm-workspace.yaml`。
+- Python 3.12，以及 [uv](https://docs.astral.sh/uv/) 0.13.13。`uv` 需要在 `PATH` 里。
+- Docker 与 Docker Compose。没有 Docker 时仍可以分别启动前后端，只是没有数据库，健康检查会返回 503。
 
 ### 安装与运行
 
@@ -241,18 +244,24 @@ bash scripts/gen-api-client.sh
 docker compose up
 ```
 
-`apps/web` 和 `apps/admin` 的 `package.json` 中 `name` 分别设为 `@dx-hub/web`、`@dx-hub/admin`。脚本为 bash，Windows 下请在 Git Bash 或 WSL 中运行。
+本地端口：公开站 5173，管理后台 5174（基路径 `/admin/`），API 8000，网关 8080。两个前端的开发服务器都会把 `/api` 代理到 `127.0.0.1:8000`。
 
-`Makefile` 和 `scripts/dev.sh` 会封装常用命令，具体目标在代码落地后补充。入口模块以实际结构为准。
+`apps/web` 与 `apps/admin` 的包名是 `@dx-hub/web`、`@dx-hub/admin`。脚本是 bash，Windows 下请在 Git Bash 或 WSL 中运行。
+
+`make dev` 会启动数据库、迁移，并同时拉起 API 和两个前端。`make gen-api` 根据契约重新生成客户端。
 
 ### 环境变量
 
-复制 `.env.example` 为 `.env`，按本地环境填写。`.env` 不进入版本库。示例文件会在配置项确定后补充，预计包括站点地址、API 地址、对象存储、邮件和会话密钥。
+复制 `.env.example` 为仓库根目录的 `.env`。`.env` 不进入版本库。后端会读取其中的 `DATABASE_URL`、`CORS_ORIGINS` 和 `LOG_LEVEL`。`compose.yml` 里的数据库账号、库名和网关端口也来自同一份文件，缺省值与示例一致。
+
+本地开发不需要 `VITE_API_BASE_URL`，请求走 Vite 代理。以后前端要直连 API 时，再取消 `.env.example` 里这一行的注释。
 
 ## 文档
 
 - [项目需求文档](docs/PRD.md)
-- `docs/adr/`：架构决策记录（规划）
+- [ADR 0001：契约优先](docs/adr/0001-contract-first.md)
+- [ADR 0002：公开站预渲染](docs/adr/0002-public-site-ssg.md)
+- [ADR 0003：后端分层](docs/adr/0003-backend-layering.md)
 - `docs/api/`：接口说明（规划）
 
 ## 贡献

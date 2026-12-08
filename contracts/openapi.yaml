@@ -1,0 +1,75 @@
+openapi: 3.1.0
+info:
+  title: dx-hub API
+  version: 0.1.0
+  summary: 独阋站点的 HTTP API
+  description: 前后端唯一契约。先改本文件，再改实现。
+  license:
+    name: MIT
+    identifier: MIT
+servers:
+  - url: http://127.0.0.1:8000
+    description: 本地开发
+tags:
+  - name: health
+    description: 基础设施端点，不属于 public / admin 业务命名空间。
+  - name: public
+    description: 公开只读接口，路径前缀 /api/v1/public。
+  - name: admin
+    description: 后台接口，路径前缀 /api/v1/admin，必须鉴权。
+paths:
+  /api/v1/health:
+    get:
+      operationId: getHealth
+      tags: [health]
+      security: []
+      summary: 服务健康检查
+      description: >
+        数据库可用时返回 200，不可用时返回 503。两种响应体都是 HealthResponse。
+        503 是业务状态，不是 ErrorResponse 错误信封。
+      responses:
+        "200":
+          description: 服务与数据库都可用。
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthResponse"
+        "503":
+          description: 进程在运行，但数据库不可用。
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthResponse"
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: 预留给后台接口，MVP 阶段还没有挂到具体操作上。
+  schemas:
+    HealthResponse:
+      type: object
+      additionalProperties: false
+      required: [status, database, version]
+      properties:
+        status:
+          type: string
+          enum: [ok, degraded]
+          description: ok 表示依赖可用，degraded 表示服务在运行但依赖不可用。
+        database:
+          type: string
+          enum: [up, down]
+        version:
+          type: string
+          description: 当前 API 版本。
+    ErrorResponse:
+      type: object
+      additionalProperties: false
+      required: [code, message]
+      properties:
+        code:
+          type: string
+        message:
+          type: string
+        details: {}

@@ -1,0 +1,37 @@
+packages:
+  - "apps/*"
+  - "packages/*"
+
+catalog:
+  # openapi-typescript 7 需要 typescript 5，typescript-eslint 8 也支持 5.9。
+  typescript: ~5.9.3
+  react: ^19.3.1
+  react-dom: ^19.3.1
+  vite: ^8.4.1
+  vitest: ^5.1.2
+  react-router: ^8.5.3
+  "@react-router/dev": ^8.5.3
+  "@react-router/node": ^8.5.3
+  "@vitejs/plugin-react": ^6.3.1
+  "@types/react": ^19.3.3
+  "@types/react-dom": ^19.3.0
+  "@types/node": ^26.6.11
+  eslint: ^10.16.0
+  "@eslint/js": ^10.0.1
+  typescript-eslint: ^8.75.0
+  prettier: ^3.10.2
+  globals: ^17.15.0
+  eslint-plugin-react-hooks: ^7.1.1
+
+minimumReleaseAgeExclude:
+  - "@typescript-eslint/eslint-plugin@8.75.0"
+  - "@typescript-eslint/parser@8.75.0"
+  - "@typescript-eslint/project-service@8.75.0"
+  - "@typescript-eslint/scope-manager@8.75.0"
+  - "@typescript-eslint/tsconfig-utils@8.75.0"
+  - "@typescript-eslint/type-utils@8.75.0"
+  - "@typescript-eslint/types@8.75.0"
+  - "@typescript-eslint/typescript-estree@8.75.0"
+  - "@typescript-eslint/utils@8.75.0"
+  - "@typescript-eslint/visitor-keys@8.75.0"
+  - typescript-eslint@8.75.0
