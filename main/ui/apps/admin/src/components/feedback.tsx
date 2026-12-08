@@ -24,7 +24,12 @@ export function useFeedback() {
     }
   }
 
-  return { state, run };
+  /** 不经由动作直接给出一条成功提示（弹窗保存成功后由页面级展示）。 */
+  function notify(text: string) {
+    setState({ kind: "ok", text });
+  }
+
+  return { state, run, notify };
 }
 
 export function Feedback({ state }: { state: FeedbackState }) {

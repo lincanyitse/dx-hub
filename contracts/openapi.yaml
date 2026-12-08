@@ -53,7 +53,7 @@ paths:
           content:
             application/json:
               schema:
-                additionalProperties: true
+                $ref: '#/components/schemas/PublicResume'
                 type: object
                 title: Response Getpublicresume
   /api/v1/public/works:
@@ -69,7 +69,7 @@ paths:
           content:
             application/json:
               schema:
-                additionalProperties: true
+                $ref: '#/components/schemas/PublicWorkPage'
                 type: object
                 title: Response Listpublicworks
   /api/v1/public/works/{slug}:
@@ -93,7 +93,7 @@ paths:
             application/json:
               schema:
                 type: object
-                additionalProperties: true
+                $ref: '#/components/schemas/PublicWorkDetail'
                 title: Response Getpublicwork
         '422':
           description: Request validation failed
@@ -115,7 +115,7 @@ paths:
             application/json:
               schema:
                 items:
-                  additionalProperties: true
+                  $ref: '#/components/schemas/PublicTag'
                   type: object
                 type: array
                 title: Response Listpublictags
@@ -132,7 +132,7 @@ paths:
           content:
             application/json:
               schema:
-                additionalProperties: true
+                $ref: '#/components/schemas/PublicPostPage'
                 type: object
                 title: Response Listpublicposts
   /api/v1/public/posts/{slug}:
@@ -156,7 +156,7 @@ paths:
             application/json:
               schema:
                 type: object
-                additionalProperties: true
+                $ref: '#/components/schemas/PublicPostDetail'
                 title: Response Getpublicpost
         '422':
           description: Request validation failed
@@ -177,7 +177,7 @@ paths:
             application/json:
               schema:
                 items:
-                  additionalProperties: true
+                  $ref: '#/components/schemas/PublicCategory'
                   type: object
                 type: array
                 title: Response Listpubliccategories
@@ -194,7 +194,7 @@ paths:
           content:
             application/json:
               schema:
-                additionalProperties: true
+                $ref: '#/components/schemas/PublicHome'
                 type: object
                 title: Response Getpublichome
   /api/v1/public/inquiries:
@@ -216,10 +216,7 @@ paths:
           content:
             application/json:
               schema:
-                additionalProperties:
-                  type: boolean
-                type: object
-                title: Response Createpublicinquiry
+                $ref: '#/components/schemas/OkResponse'
         '422':
           description: Request validation failed
           content:
@@ -384,7 +381,7 @@ paths:
           content:
             application/json:
               schema:
-                additionalProperties: true
+                $ref: '#/components/schemas/AdminImage'
                 type: object
                 title: Response Createadminupload
         '422':
@@ -406,7 +403,7 @@ paths:
           content:
             application/json:
               schema:
-                additionalProperties: true
+                $ref: '#/components/schemas/ProfileBody'
                 type: object
                 title: Response Getadminprofile
       security:
@@ -428,7 +425,7 @@ paths:
           content:
             application/json:
               schema:
-                additionalProperties: true
+                $ref: '#/components/schemas/ProfileBody'
                 type: object
                 title: Response Updateadminprofile
         '422':
@@ -451,7 +448,7 @@ paths:
             application/json:
               schema:
                 items:
-                  additionalProperties: true
+                  $ref: '#/components/schemas/AdminSkill'
                   type: object
                 type: array
                 title: Response Listadminskills
@@ -474,7 +471,7 @@ paths:
           content:
             application/json:
               schema:
-                additionalProperties: true
+                $ref: '#/components/schemas/AdminSkill'
                 type: object
                 title: Response Createadminskills
         '422':
@@ -512,7 +509,7 @@ paths:
             application/json:
               schema:
                 type: object
-                additionalProperties: true
+                $ref: '#/components/schemas/AdminSkill'
                 title: Response Updateadminskills
         '422':
           description: Request validation failed
@@ -589,7 +586,7 @@ paths:
             application/json:
               schema:
                 items:
-                  additionalProperties: true
+                  $ref: '#/components/schemas/AdminExperience'
                   type: object
                 type: array
                 title: Response Listadminexperiences
@@ -612,7 +609,7 @@ paths:
           content:
             application/json:
               schema:
-                additionalProperties: true
+                $ref: '#/components/schemas/AdminExperience'
                 type: object
                 title: Response Createadminexperiences
         '422':
@@ -650,7 +647,7 @@ paths:
             application/json:
               schema:
                 type: object
-                additionalProperties: true
+                $ref: '#/components/schemas/AdminExperience'
                 title: Response Updateadminexperiences
         '422':
           description: Request validation failed
@@ -727,7 +724,7 @@ paths:
             application/json:
               schema:
                 items:
-                  additionalProperties: true
+                  $ref: '#/components/schemas/AdminEducation'
                   type: object
                 type: array
                 title: Response Listadmineducations
@@ -750,7 +747,7 @@ paths:
           content:
             application/json:
               schema:
-                additionalProperties: true
+                $ref: '#/components/schemas/AdminEducation'
                 type: object
                 title: Response Createadmineducations
         '422':
@@ -788,7 +785,7 @@ paths:
             application/json:
               schema:
                 type: object
-                additionalProperties: true
+                $ref: '#/components/schemas/AdminEducation'
                 title: Response Updateadmineducations
         '422':
           description: Request validation failed
@@ -869,7 +866,7 @@ paths:
                 type: array
                 items:
                   type: object
-                  additionalProperties: true
+                  $ref: '#/components/schemas/AdminResumeFile'
                 title: Response Listadminresumefiles
     post:
       tags:
@@ -898,7 +895,7 @@ paths:
             application/json:
               schema:
                 type: object
-                additionalProperties: true
+                $ref: '#/components/schemas/AdminId'
                 title: Response Createadminresumefile
         '422':
           description: Request validation failed
@@ -926,10 +923,7 @@ paths:
           content:
             application/json:
               schema:
-                type: object
-                additionalProperties:
-                  type: boolean
-                title: Response Setcurrentadminresumefile
+                $ref: '#/components/schemas/OkResponse'
         '422':
           description: Request validation failed
           content:
@@ -953,7 +947,7 @@ paths:
           content:
             application/json:
               schema:
-                additionalProperties: true
+                $ref: '#/components/schemas/AdminTag'
                 type: object
                 title: Response Createadmintag
         '422':
@@ -976,7 +970,7 @@ paths:
             application/json:
               schema:
                 items:
-                  additionalProperties: true
+                  $ref: '#/components/schemas/AdminWork'
                   type: object
                 type: array
                 title: Response Listadminworks
@@ -999,7 +993,7 @@ paths:
           content:
             application/json:
               schema:
-                additionalProperties: true
+                $ref: '#/components/schemas/AdminWork'
                 type: object
                 title: Response Createadminwork
         '422':
@@ -1037,7 +1031,7 @@ paths:
             application/json:
               schema:
                 type: object
-                additionalProperties: true
+                $ref: '#/components/schemas/AdminWork'
                 title: Response Updateadminwork
         '422':
           description: Request validation failed
@@ -1085,7 +1079,7 @@ paths:
           content:
             application/json:
               schema:
-                additionalProperties: true
+                $ref: '#/components/schemas/AdminCategory'
                 type: object
                 title: Response Createadmincategory
         '422':
@@ -1107,7 +1101,7 @@ paths:
             application/json:
               schema:
                 items:
-                  additionalProperties: true
+                  $ref: '#/components/schemas/AdminCategory'
                   type: object
                 type: array
                 title: Response Listadmincategories
@@ -1126,7 +1120,7 @@ paths:
             application/json:
               schema:
                 items:
-                  additionalProperties: true
+                  $ref: '#/components/schemas/AdminPost'
                   type: object
                 type: array
                 title: Response Listadminposts
@@ -1149,7 +1143,7 @@ paths:
           content:
             application/json:
               schema:
-                additionalProperties: true
+                $ref: '#/components/schemas/AdminPost'
                 type: object
                 title: Response Createadminpost
         '422':
@@ -1171,7 +1165,7 @@ paths:
           content:
             application/json:
               schema:
-                additionalProperties: true
+                $ref: '#/components/schemas/AdminInquiryPage'
                 type: object
                 title: Response Listadmininquiries
       security:
@@ -1204,7 +1198,7 @@ paths:
             application/json:
               schema:
                 type: object
-                additionalProperties: true
+                $ref: '#/components/schemas/AdminInquiryPatch'
                 title: Response Updateadmininquiry
         '422':
           description: Request validation failed
@@ -1239,7 +1233,7 @@ paths:
             application/json:
               schema:
                 type: object
-                additionalProperties: true
+                $ref: '#/components/schemas/AdminPost'
                 title: Response Updateadminpost
         '422':
           description: Request validation failed
@@ -1289,6 +1283,854 @@ components:
       - id
       - email
       title: AdminProfile
+    AdminImage:
+      properties:
+        id:
+          type: integer
+          title: Id
+        url:
+          type: string
+          title: Url
+        contentType:
+          type: string
+          title: Contenttype
+      type: object
+      required:
+      - id
+      - url
+      - contentType
+      title: AdminImage
+    AdminSkill:
+      properties:
+        id:
+          type: integer
+          title: Id
+        name:
+          type: string
+          title: Name
+        groupName:
+          type: string
+          title: Groupname
+        featured:
+          type: boolean
+          title: Featured
+        sortOrder:
+          type: integer
+          title: Sortorder
+      type: object
+      required:
+      - id
+      - name
+      - groupName
+      - featured
+      - sortOrder
+      title: AdminSkill
+    AdminExperience:
+      properties:
+        id:
+          type: integer
+          title: Id
+        company:
+          type: string
+          title: Company
+        title:
+          type: string
+          title: Title
+        startDate:
+          type: string
+          title: Startdate
+        endDate:
+          type: string
+          title: Enddate
+        summary:
+          type: string
+          title: Summary
+        sortOrder:
+          type: integer
+          title: Sortorder
+      type: object
+      required:
+      - id
+      - company
+      - title
+      - startDate
+      - endDate
+      - summary
+      - sortOrder
+      title: AdminExperience
+    AdminEducation:
+      properties:
+        id:
+          type: integer
+          title: Id
+        school:
+          type: string
+          title: School
+        degree:
+          type: string
+          title: Degree
+        startDate:
+          type: string
+          title: Startdate
+        endDate:
+          type: string
+          title: Enddate
+        summary:
+          type: string
+          title: Summary
+        sortOrder:
+          type: integer
+          title: Sortorder
+      type: object
+      required:
+      - id
+      - school
+      - degree
+      - startDate
+      - endDate
+      - summary
+      - sortOrder
+      title: AdminEducation
+    AdminTag:
+      properties:
+        id:
+          type: integer
+          title: Id
+        name:
+          type: string
+          title: Name
+        slug:
+          type: string
+          title: Slug
+      type: object
+      required:
+      - id
+      - name
+      - slug
+      title: AdminTag
+    AdminCategory:
+      properties:
+        id:
+          type: integer
+          title: Id
+        name:
+          type: string
+          title: Name
+        slug:
+          type: string
+          title: Slug
+      type: object
+      required:
+      - id
+      - name
+      - slug
+      title: AdminCategory
+    AdminWork:
+      properties:
+        id:
+          type: integer
+          title: Id
+        slug:
+          type: string
+          title: Slug
+        title:
+          type: string
+          title: Title
+        summary:
+          type: string
+          title: Summary
+        role:
+          type: string
+          title: Role
+        processMd:
+          type: string
+          title: Processmd
+        resultMd:
+          type: string
+          title: Resultmd
+        links:
+          items:
+            $ref: '#/components/schemas/LinkItem'
+          type: array
+          title: Links
+        cover:
+          anyOf:
+          - $ref: '#/components/schemas/AdminImage'
+          - type: 'null'
+          title: Cover
+        featured:
+          type: boolean
+          title: Featured
+        sortOrder:
+          type: integer
+          title: Sortorder
+        status:
+          type: string
+          title: Status
+        publishedAt:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Publishedat
+        metaDescription:
+          type: string
+          title: Metadescription
+        tags:
+          items:
+            $ref: '#/components/schemas/AdminTag'
+          type: array
+          title: Tags
+      type: object
+      required:
+      - id
+      - slug
+      - title
+      - summary
+      - role
+      - processMd
+      - resultMd
+      - links
+      - cover
+      - featured
+      - sortOrder
+      - status
+      - publishedAt
+      - metaDescription
+      - tags
+      title: AdminWork
+    AdminPost:
+      properties:
+        id:
+          type: integer
+          title: Id
+        slug:
+          type: string
+          title: Slug
+        title:
+          type: string
+          title: Title
+        summary:
+          type: string
+          title: Summary
+        metaDescription:
+          type: string
+          title: Metadescription
+        bodyMd:
+          type: string
+          title: Bodymd
+        cover:
+          anyOf:
+          - $ref: '#/components/schemas/AdminImage'
+          - type: 'null'
+          title: Cover
+        category:
+          anyOf:
+          - $ref: '#/components/schemas/AdminCategory'
+          - type: 'null'
+          title: Category
+        status:
+          type: string
+          title: Status
+        publishedAt:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Publishedat
+        tags:
+          items:
+            $ref: '#/components/schemas/AdminTag'
+          type: array
+          title: Tags
+      type: object
+      required:
+      - id
+      - slug
+      - title
+      - summary
+      - metaDescription
+      - bodyMd
+      - cover
+      - category
+      - status
+      - publishedAt
+      - tags
+      title: AdminPost
+    AdminResumeFile:
+      properties:
+        id:
+          type: integer
+          title: Id
+        label:
+          type: string
+          title: Label
+        isCurrent:
+          type: boolean
+          title: Iscurrent
+        file:
+          anyOf:
+          - $ref: '#/components/schemas/AdminImage'
+          - type: 'null'
+          title: File
+      type: object
+      required:
+      - id
+      - label
+      - isCurrent
+      - file
+      title: AdminResumeFile
+    AdminInquiry:
+      properties:
+        id:
+          type: integer
+          title: Id
+        name:
+          type: string
+          title: Name
+        email:
+          type: string
+          title: Email
+        projectType:
+          type: string
+          title: Projecttype
+        budget:
+          type: string
+          title: Budget
+        message:
+          type: string
+          title: Message
+        status:
+          type: string
+          title: Status
+        note:
+          type: string
+          title: Note
+        createdAt:
+          type: string
+          format: date-time
+          title: Createdat
+      type: object
+      required:
+      - id
+      - name
+      - email
+      - projectType
+      - budget
+      - message
+      - status
+      - note
+      - createdAt
+      title: AdminInquiry
+    AdminInquiryPatch:
+      properties:
+        id:
+          type: integer
+          title: Id
+        status:
+          type: string
+          title: Status
+        note:
+          type: string
+          title: Note
+      type: object
+      required:
+      - id
+      - status
+      - note
+      title: AdminInquiryPatch
+    AdminInquiryPage:
+      properties:
+        items:
+          items:
+            $ref: '#/components/schemas/AdminInquiry'
+          type: array
+          title: Items
+        total:
+          type: integer
+          title: Total
+        page:
+          type: integer
+          title: Page
+        pageSize:
+          type: integer
+          title: Pagesize
+      type: object
+      required:
+      - items
+      - total
+      - page
+      - pageSize
+      title: AdminInquiryPage
+    AdminId:
+      properties:
+        id:
+          type: integer
+          title: Id
+      type: object
+      required:
+      - id
+      title: AdminId
+    PublicTag:
+      properties:
+        slug:
+          type: string
+          title: Slug
+        name:
+          type: string
+          title: Name
+      type: object
+      required:
+      - slug
+      - name
+      title: PublicTag
+    PublicCategory:
+      properties:
+        slug:
+          type: string
+          title: Slug
+        name:
+          type: string
+          title: Name
+      type: object
+      required:
+      - slug
+      - name
+      title: PublicCategory
+    PublicImage:
+      properties:
+        id:
+          type: integer
+          title: Id
+        url:
+          type: string
+          title: Url
+        contentType:
+          type: string
+          title: Contenttype
+      type: object
+      required:
+      - id
+      - url
+      - contentType
+      title: PublicImage
+    PublicSkill:
+      properties:
+        id:
+          type: integer
+          title: Id
+        name:
+          type: string
+          title: Name
+        groupName:
+          type: string
+          title: Groupname
+        featured:
+          type: boolean
+          title: Featured
+      type: object
+      required:
+      - id
+      - name
+      - groupName
+      - featured
+      title: PublicSkill
+    PublicProfile:
+      properties:
+        name:
+          type: string
+          title: Name
+        headline:
+          type: string
+          title: Headline
+        bio:
+          type: string
+          title: Bio
+        location:
+          type: string
+          title: Location
+        email:
+          type: string
+          title: Email
+        skills:
+          items:
+            $ref: '#/components/schemas/PublicSkill'
+          type: array
+          title: Skills
+      type: object
+      required:
+      - name
+      - headline
+      - bio
+      - location
+      - email
+      - skills
+      title: PublicProfile
+    PublicExperience:
+      properties:
+        id:
+          type: integer
+          title: Id
+        company:
+          type: string
+          title: Company
+        title:
+          type: string
+          title: Title
+        startDate:
+          type: string
+          title: Startdate
+        endDate:
+          type: string
+          title: Enddate
+        summary:
+          type: string
+          title: Summary
+      type: object
+      required:
+      - id
+      - company
+      - title
+      - startDate
+      - endDate
+      - summary
+      title: PublicExperience
+    PublicEducation:
+      properties:
+        id:
+          type: integer
+          title: Id
+        school:
+          type: string
+          title: School
+        degree:
+          type: string
+          title: Degree
+        startDate:
+          type: string
+          title: Startdate
+        endDate:
+          type: string
+          title: Enddate
+        summary:
+          type: string
+          title: Summary
+      type: object
+      required:
+      - id
+      - school
+      - degree
+      - startDate
+      - endDate
+      - summary
+      title: PublicEducation
+    PublicWorkSummary:
+      properties:
+        slug:
+          type: string
+          title: Slug
+        title:
+          type: string
+          title: Title
+        summary:
+          type: string
+          title: Summary
+        featured:
+          type: boolean
+          title: Featured
+        cover:
+          anyOf:
+          - $ref: '#/components/schemas/PublicImage'
+          - type: 'null'
+          title: Cover
+        tags:
+          items:
+            $ref: '#/components/schemas/PublicTag'
+          type: array
+          title: Tags
+      type: object
+      required:
+      - slug
+      - title
+      - summary
+      - featured
+      - cover
+      - tags
+      title: PublicWorkSummary
+    PublicWorkDetail:
+      properties:
+        slug:
+          type: string
+          title: Slug
+        title:
+          type: string
+          title: Title
+        summary:
+          type: string
+          title: Summary
+        role:
+          type: string
+          title: Role
+        processMd:
+          type: string
+          title: Processmd
+        resultMd:
+          type: string
+          title: Resultmd
+        links:
+          items:
+            $ref: '#/components/schemas/LinkItem'
+          type: array
+          title: Links
+        metaDescription:
+          type: string
+          title: Metadescription
+        cover:
+          anyOf:
+          - $ref: '#/components/schemas/PublicImage'
+          - type: 'null'
+          title: Cover
+        tags:
+          items:
+            $ref: '#/components/schemas/PublicTag'
+          type: array
+          title: Tags
+      type: object
+      required:
+      - slug
+      - title
+      - summary
+      - role
+      - processMd
+      - resultMd
+      - links
+      - metaDescription
+      - cover
+      - tags
+      title: PublicWorkDetail
+    PublicPostSummary:
+      properties:
+        slug:
+          type: string
+          title: Slug
+        title:
+          type: string
+          title: Title
+        summary:
+          type: string
+          title: Summary
+        publishedAt:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Publishedat
+        category:
+          anyOf:
+          - $ref: '#/components/schemas/PublicCategory'
+          - type: 'null'
+          title: Category
+        tags:
+          items:
+            $ref: '#/components/schemas/PublicTag'
+          type: array
+          title: Tags
+      type: object
+      required:
+      - slug
+      - title
+      - summary
+      - publishedAt
+      - category
+      - tags
+      title: PublicPostSummary
+    PublicPostDetail:
+      properties:
+        slug:
+          type: string
+          title: Slug
+        title:
+          type: string
+          title: Title
+        summary:
+          type: string
+          title: Summary
+        metaDescription:
+          type: string
+          title: Metadescription
+        bodyMd:
+          type: string
+          title: Bodymd
+        publishedAt:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Publishedat
+        cover:
+          anyOf:
+          - $ref: '#/components/schemas/PublicImage'
+          - type: 'null'
+          title: Cover
+        category:
+          anyOf:
+          - $ref: '#/components/schemas/PublicCategory'
+          - type: 'null'
+          title: Category
+        tags:
+          items:
+            $ref: '#/components/schemas/PublicTag'
+          type: array
+          title: Tags
+      type: object
+      required:
+      - slug
+      - title
+      - summary
+      - metaDescription
+      - bodyMd
+      - publishedAt
+      - cover
+      - category
+      - tags
+      title: PublicPostDetail
+    PublicWorkPage:
+      properties:
+        items:
+          items:
+            $ref: '#/components/schemas/PublicWorkSummary'
+          type: array
+          title: Items
+        total:
+          type: integer
+          title: Total
+        page:
+          type: integer
+          title: Page
+        pageSize:
+          type: integer
+          title: Pagesize
+      type: object
+      required:
+      - items
+      - total
+      - page
+      - pageSize
+      title: PublicWorkPage
+    PublicPostPage:
+      properties:
+        items:
+          items:
+            $ref: '#/components/schemas/PublicPostSummary'
+          type: array
+          title: Items
+        total:
+          type: integer
+          title: Total
+        page:
+          type: integer
+          title: Page
+        pageSize:
+          type: integer
+          title: Pagesize
+      type: object
+      required:
+      - items
+      - total
+      - page
+      - pageSize
+      title: PublicPostPage
+    PublicHomeItem:
+      properties:
+        slug:
+          type: string
+          title: Slug
+        title:
+          type: string
+          title: Title
+        summary:
+          type: string
+          title: Summary
+      type: object
+      required:
+      - slug
+      - title
+      - summary
+      title: PublicHomeItem
+    PublicHome:
+      properties:
+        profile:
+          $ref: '#/components/schemas/PublicProfile'
+        works:
+          items:
+            $ref: '#/components/schemas/PublicHomeItem'
+          type: array
+          title: Works
+        posts:
+          items:
+            $ref: '#/components/schemas/PublicHomeItem'
+          type: array
+          title: Posts
+      type: object
+      required:
+      - profile
+      - works
+      - posts
+      title: PublicHome
+    PublicResume:
+      properties:
+        profile:
+          $ref: '#/components/schemas/PublicProfile'
+        skills:
+          items:
+            $ref: '#/components/schemas/PublicSkill'
+          type: array
+          title: Skills
+        experiences:
+          items:
+            $ref: '#/components/schemas/PublicExperience'
+          type: array
+          title: Experiences
+        educations:
+          items:
+            $ref: '#/components/schemas/PublicEducation'
+          type: array
+          title: Educations
+        pdf:
+          anyOf:
+          - $ref: '#/components/schemas/PublicResumePdf'
+          - type: 'null'
+          title: Pdf
+      type: object
+      required:
+      - profile
+      - skills
+      - experiences
+      - educations
+      - pdf
+      title: PublicResume
+    PublicResumePdf:
+      properties:
+        label:
+          type: string
+          title: Label
+        url:
+          type: string
+          title: Url
+      type: object
+      required:
+      - label
+      - url
+      title: PublicResumePdf
+    OkResponse:
+      properties:
+        ok:
+          type: boolean
+          title: Ok
+      type: object
+      required:
+      - ok
+      title: OkResponse
     Body_createAdminResumeFile:
       properties:
         file:

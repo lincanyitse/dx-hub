@@ -19,15 +19,20 @@ export default function Home({ loaderData }: Route.ComponentProps) {
   const { profile, works, posts } = loaderData;
   return (
     <>
-      {profile.location ? <p className="kicker">{profile.location}</p> : null}
-      <h1>{profile.name || siteConfig.name}</h1>
-      {profile.headline ? <p className="lead">{profile.headline}</p> : null}
-      {profile.bio ? <p>{profile.bio}</p> : null}
-      <p>
-        <Link className="button" to="/contact">
-          发起合作
-        </Link>
-      </p>
+      <section className="hero">
+        {profile.location ? <p className="kicker">{profile.location}</p> : null}
+        <h1>{profile.name || siteConfig.name}</h1>
+        {profile.headline ? <p className="lead">{profile.headline}</p> : null}
+        {profile.bio ? <p>{profile.bio}</p> : null}
+        <p className="hero-actions">
+          <Link className="button" to="/contact">
+            发起合作
+          </Link>
+          <Link className="button secondary" to="/works">
+            看看作品
+          </Link>
+        </p>
+      </section>
 
       {profile.skills.length > 0 ? (
         <section aria-labelledby="skills-title">

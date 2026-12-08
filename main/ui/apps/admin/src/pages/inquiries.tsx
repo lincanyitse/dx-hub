@@ -1,20 +1,12 @@
 import { useState } from "react";
 
+import type { AdminInquiry } from "@dx-hub/api-client";
+
 import { Feedback, useFeedback } from "~/components/feedback";
 import { sendJson } from "~/lib/api";
 import { useRemote } from "~/lib/use-remote";
 
-type Inquiry = {
-  id: number;
-  name: string;
-  email: string;
-  projectType: string;
-  budget: string;
-  message: string;
-  status: string;
-  note: string;
-  createdAt: string;
-};
+type Inquiry = AdminInquiry;
 
 const STATUSES: Record<string, string> = {
   new: "新",
@@ -39,6 +31,7 @@ function InquiryCard({ item, onSaved }: { item: Inquiry; onSaved: () => void }) 
   const [status, setStatus] = useState(item.status);
   const [note, setNote] = useState(item.note);
   const { state, run } = useFeedback();
+  const dirty = status !== item.status || note !== item.note;
 
   async function save() {
     const ok = await run(() => sendJson("PATCH", `/api/v1/admin/inquiries/${item.id}`, { status, note }));
@@ -75,7 +68,7 @@ function InquiryCard({ item, onSaved }: { item: Inquiry; onSaved: () => void }) 
         </label>
       </div>
       <div className="row">
-        <button type="button" className="button" onClick={save} disabled={state.kind === "saving"}>
+        <button type="button" className="button" onClick={save} disabled={!dirty || state.kind === "saving"}>
           保存
         </button>
         <Feedback state={state} />
@@ -95,17 +88,16 @@ export function InquiriesPage() {
     <section>
       <div className="row between">
         <h1>询盘</h1>
-        <label className="inline">
-          状态
-          <select value={filter} onChange={(event) => setFilter(event.target.value)}>
-            <option value="">全部</option>
-            {Object.entries(STATUSES).map(([value, label]) => (
-              <option key={value} value={value}>
-                {label}
-              </option>
-            ))}
-          </select>
-        </label>
+        <div className="filter-tabs" role="group" aria-label="按状态筛选">
+          <button type="button" className="chip" aria-pressed={filter === ""} onClick={() => setFilter("")}>
+            全部
+          </button>
+          {Object.entries(STATUSES).map(([value, label]) => (
+            <button key={value} type="button" className="chip" aria-pressed={filter === value} onClick={() => setFilter(value)}>
+              {label}
+            </button>
+          ))}
+        </div>
       </div>
       {loadError ? <p className="feedback error">加载失败，请刷新重试。</p> : null}
       {items === null && !loadError ? <p className="muted">加载中…</p> : null}

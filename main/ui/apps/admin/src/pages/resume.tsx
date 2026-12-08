@@ -1,5 +1,14 @@
 import { useState, type FormEvent } from "react";
 
+import type {
+  AdminEducation,
+  AdminExperience,
+  AdminProfile,
+  AdminResumeFile,
+  AdminSkill,
+} from "@dx-hub/api-client";
+
+import { DeleteWithConfirm } from "~/components/confirm-button";
 import { Feedback, useFeedback } from "~/components/feedback";
 import { sendForm, sendJson } from "~/lib/api";
 import { useRemote } from "~/lib/use-remote";
@@ -11,14 +20,7 @@ function useList<T>(path: string) {
 
 // ---------- 资料 ----------
 
-type Profile = {
-  name: string;
-  headline: string;
-  bio: string;
-  location: string;
-  email: string;
-  avatarMediaId: number | null;
-};
+type Profile = AdminProfile;
 
 function ProfileSection() {
   const { data, failed } = useRemote<Profile>("/api/v1/admin/profile");
@@ -79,20 +81,41 @@ function ProfileForm({ initial }: { initial: Profile }) {
 
 // ---------- 技能 ----------
 
-type Skill = { id: number; name: string; groupName: string; featured: boolean; sortOrder: number };
+type Skill = AdminSkill;
 
 function SkillsSection() {
   const { items, reload } = useList<Skill>("/api/v1/admin/skills");
-  const [form, setForm] = useState({ name: "", groupName: "", featured: false });
+  const empty = { name: "", groupName: "", featured: false };
+  const [form, setForm] = useState(empty);
+  const [editing, setEditing] = useState<Skill | null>(null);
   const { state, run } = useFeedback();
 
-  async function add(event: FormEvent) {
+  async function submit(event: FormEvent) {
     event.preventDefault();
-    const ok = await run(() => sendJson("POST", "/api/v1/admin/skills", { ...form, sortOrder: items?.length ?? 0 }), "已添加");
+    // PUT 是全量提交：sortOrder 取原条目，避免被后端默认值 0 沉底。
+    const body = { ...form, sortOrder: editing ? editing.sortOrder : (items?.length ?? 0) };
+    const ok = await run(
+      () =>
+        editing
+          ? sendJson("PUT", `/api/v1/admin/skills/${editing.id}`, body)
+          : sendJson("POST", "/api/v1/admin/skills", body),
+      editing ? "已保存修改" : "已添加",
+    );
     if (ok) {
-      setForm({ name: "", groupName: "", featured: false });
+      setForm(empty);
+      setEditing(null);
       reload();
     }
+  }
+
+  function startEdit(skill: Skill) {
+    setEditing(skill);
+    setForm({ name: skill.name, groupName: skill.groupName, featured: skill.featured });
+  }
+
+  function cancelEdit() {
+    setEditing(null);
+    setForm(empty);
   }
 
   async function toggle(skill: Skill) {
@@ -100,13 +123,6 @@ function SkillsSection() {
       () => sendJson("PUT", `/api/v1/admin/skills/${skill.id}`, { ...skill, featured: !skill.featured }),
       skill.featured ? "已取消核心" : "已设为核心",
     );
-    if (ok) {
-      reload();
-    }
-  }
-
-  async function remove(skill: Skill) {
-    const ok = await run(() => sendJson("DELETE", `/api/v1/admin/skills/${skill.id}`), "已删除");
     if (ok) {
       reload();
     }
@@ -124,17 +140,26 @@ function SkillsSection() {
               {skill.name}
               {skill.groupName ? <span className="muted"> · {skill.groupName}</span> : null}
             </span>
-            <label className="check">
-              <input type="checkbox" checked={skill.featured} onChange={() => void toggle(skill)} />
-              核心
-            </label>
-            <button type="button" className="link danger" onClick={() => void remove(skill)}>
-              删除
-            </button>
+            <span className="row">
+              <label className="check">
+                <input type="checkbox" checked={skill.featured} onChange={() => void toggle(skill)} />
+                核心
+              </label>
+              <button type="button" className="link" onClick={() => startEdit(skill)}>
+                编辑
+              </button>
+              <DeleteWithConfirm
+                name={skill.name}
+                onConfirm={async () => {
+                  await sendJson("DELETE", `/api/v1/admin/skills/${skill.id}`);
+                  reload();
+                }}
+              />
+            </span>
           </li>
         ))}
       </ul>
-      <form className="row" onSubmit={add}>
+      <form className="row" onSubmit={submit}>
         <input
           aria-label="技能名称"
           placeholder="技能，例如 TypeScript"
@@ -157,8 +182,13 @@ function SkillsSection() {
           核心
         </label>
         <button type="submit" className="button">
-          添加
+          {editing ? "保存修改" : "添加"}
         </button>
+        {editing ? (
+          <button type="button" className="link" onClick={cancelEdit}>
+            取消
+          </button>
+        ) : null}
       </form>
       <Feedback state={state} />
     </div>
@@ -167,48 +197,48 @@ function SkillsSection() {
 
 // ---------- 经历与教育 ----------
 
-type Experience = {
-  id: number;
-  company: string;
-  title: string;
-  startDate: string;
-  endDate: string;
-  summary: string;
-  sortOrder: number;
-};
-type Education = {
-  id: number;
-  school: string;
-  degree: string;
-  startDate: string;
-  endDate: string;
-  summary: string;
-  sortOrder: number;
-};
+type Experience = AdminExperience;
+type Education = AdminEducation;
 
 function ExperienceSection() {
   const { items, reload } = useList<Experience>("/api/v1/admin/experiences");
   const empty = { company: "", title: "", startDate: "", endDate: "", summary: "" };
   const [form, setForm] = useState(empty);
+  const [editing, setEditing] = useState<Experience | null>(null);
   const { state, run } = useFeedback();
 
-  async function add(event: FormEvent) {
+  async function submit(event: FormEvent) {
     event.preventDefault();
+    // 后端字段都是 str：清空的字段提交 ""，不是 null。sortOrder 取原条目。
+    const body = { ...form, sortOrder: editing ? editing.sortOrder : (items?.length ?? 0) };
     const ok = await run(
-      () => sendJson("POST", "/api/v1/admin/experiences", { ...form, sortOrder: items?.length ?? 0 }),
-      "已添加",
+      () =>
+        editing
+          ? sendJson("PUT", `/api/v1/admin/experiences/${editing.id}`, body)
+          : sendJson("POST", "/api/v1/admin/experiences", body),
+      editing ? "已保存修改" : "已添加",
     );
     if (ok) {
       setForm(empty);
+      setEditing(null);
       reload();
     }
   }
 
-  async function remove(item: Experience) {
-    const ok = await run(() => sendJson("DELETE", `/api/v1/admin/experiences/${item.id}`), "已删除");
-    if (ok) {
-      reload();
-    }
+  function startEdit(item: Experience) {
+    setEditing(item);
+    setForm({
+      company: item.company,
+      title: item.title,
+      startDate: item.startDate,
+      endDate: item.endDate,
+      summary: item.summary,
+    });
+  }
+
+  function cancelEdit() {
+    setEditing(null);
+    setForm(empty);
   }
 
   return (
@@ -224,13 +254,22 @@ function ExperienceSection() {
                 {item.startDate} – {item.endDate || "至今"}
               </span>
             </span>
-            <button type="button" className="link danger" onClick={() => void remove(item)}>
-              删除
-            </button>
+            <span className="row">
+              <button type="button" className="link" onClick={() => startEdit(item)}>
+                编辑
+              </button>
+              <DeleteWithConfirm
+                name={item.title}
+                onConfirm={async () => {
+                  await sendJson("DELETE", `/api/v1/admin/experiences/${item.id}`);
+                  reload();
+                }}
+              />
+            </span>
           </li>
         ))}
       </ul>
-      <form className="form-grid" onSubmit={add}>
+      <form className="form-grid" onSubmit={submit}>
         <label>
           职位
           <input value={form.title} onChange={(event) => setForm((c) => ({ ...c, title: event.target.value }))} required />
@@ -253,8 +292,13 @@ function ExperienceSection() {
         </label>
         <div className="row wide">
           <button type="submit" className="button">
-            添加经历
+            {editing ? "保存修改" : "添加经历"}
           </button>
+          {editing ? (
+            <button type="button" className="link" onClick={cancelEdit}>
+              取消
+            </button>
+          ) : null}
           <Feedback state={state} />
         </div>
       </form>
@@ -266,25 +310,41 @@ function EducationSection() {
   const { items, reload } = useList<Education>("/api/v1/admin/educations");
   const empty = { school: "", degree: "", startDate: "", endDate: "", summary: "" };
   const [form, setForm] = useState(empty);
+  const [editing, setEditing] = useState<Education | null>(null);
   const { state, run } = useFeedback();
 
-  async function add(event: FormEvent) {
+  async function submit(event: FormEvent) {
     event.preventDefault();
+    // 后端字段都是 str：清空的字段提交 ""，不是 null。sortOrder 取原条目。
+    const body = { ...form, sortOrder: editing ? editing.sortOrder : (items?.length ?? 0) };
     const ok = await run(
-      () => sendJson("POST", "/api/v1/admin/educations", { ...form, sortOrder: items?.length ?? 0 }),
-      "已添加",
+      () =>
+        editing
+          ? sendJson("PUT", `/api/v1/admin/educations/${editing.id}`, body)
+          : sendJson("POST", "/api/v1/admin/educations", body),
+      editing ? "已保存修改" : "已添加",
     );
     if (ok) {
       setForm(empty);
+      setEditing(null);
       reload();
     }
   }
 
-  async function remove(item: Education) {
-    const ok = await run(() => sendJson("DELETE", `/api/v1/admin/educations/${item.id}`), "已删除");
-    if (ok) {
-      reload();
-    }
+  function startEdit(item: Education) {
+    setEditing(item);
+    setForm({
+      school: item.school,
+      degree: item.degree,
+      startDate: item.startDate,
+      endDate: item.endDate,
+      summary: item.summary,
+    });
+  }
+
+  function cancelEdit() {
+    setEditing(null);
+    setForm(empty);
   }
 
   return (
@@ -300,13 +360,22 @@ function EducationSection() {
                 {item.startDate} – {item.endDate || "至今"}
               </span>
             </span>
-            <button type="button" className="link danger" onClick={() => void remove(item)}>
-              删除
-            </button>
+            <span className="row">
+              <button type="button" className="link" onClick={() => startEdit(item)}>
+                编辑
+              </button>
+              <DeleteWithConfirm
+                name={item.school}
+                onConfirm={async () => {
+                  await sendJson("DELETE", `/api/v1/admin/educations/${item.id}`);
+                  reload();
+                }}
+              />
+            </span>
           </li>
         ))}
       </ul>
-      <form className="form-grid" onSubmit={add}>
+      <form className="form-grid" onSubmit={submit}>
         <label>
           学校
           <input value={form.school} onChange={(event) => setForm((c) => ({ ...c, school: event.target.value }))} required />
@@ -323,10 +392,19 @@ function EducationSection() {
           结束
           <input value={form.endDate} onChange={(event) => setForm((c) => ({ ...c, endDate: event.target.value }))} />
         </label>
+        <label className="wide">
+          说明
+          <input value={form.summary} onChange={(event) => setForm((c) => ({ ...c, summary: event.target.value }))} />
+        </label>
         <div className="row wide">
           <button type="submit" className="button">
-            添加教育
+            {editing ? "保存修改" : "添加教育"}
           </button>
+          {editing ? (
+            <button type="button" className="link" onClick={cancelEdit}>
+              取消
+            </button>
+          ) : null}
           <Feedback state={state} />
         </div>
       </form>
@@ -336,7 +414,7 @@ function EducationSection() {
 
 // ---------- PDF ----------
 
-type ResumeFile = { id: number; label: string; isCurrent: boolean; file: { url: string } | null };
+type ResumeFile = AdminResumeFile;
 
 function PdfSection() {
   const { items, reload } = useList<ResumeFile>("/api/v1/admin/resume-files");

@@ -74,6 +74,28 @@ def schema_shape(spec: Mapping[str, Any], schema: Any, depth: int = 3) -> dict[s
     return result
 
 
+def _security_requirements(spec: Mapping[str, Any], operation: Mapping[str, Any]) -> dict[str, Any]:
+    """把 operation 的 security 规范成两种实际语义，与声明顺序无关。
+
+    - 要求认证：[{scheme: [scopes]}] 非空列表，来自 operation 声明或根级继承
+    - 不要求认证：None。来源可能是显式 `security: []`，也可能是两级都没声明；
+      根级没有 security 时两者对外行为相同，不必区分。
+
+    差别在于「继承了非空的根级 security」——此时省略声明意味着要求认证，
+    不会和显式空列表混为一谈。
+    """
+    has_operation_level = "security" in operation
+    raw = operation.get("security") if has_operation_level else spec.get("security")
+    if raw is None:
+        return {"requirements": None}
+    normalized: list[dict[str, list[str]]] = []
+    for requirement in raw:
+        if not isinstance(requirement, Mapping):
+            continue
+        normalized.append({str(name): sorted(str(scope) for scope in scopes or []) for name, scopes in requirement.items()})
+    return {"requirements": sorted(normalized, key=lambda item: sorted(item)) or None}
+
+
 def view(spec: Mapping[str, Any]) -> SpecView:
     result: SpecView = {}
     paths = spec.get("paths") or {}
@@ -100,6 +122,7 @@ def view(spec: Mapping[str, Any]) -> SpecView:
             result[(str(path), str(method))] = {
                 "operationId": operation.get("operationId"),
                 "responses": responses,
+                "security": _security_requirements(spec, operation),
             }
     return result
 
@@ -122,6 +145,15 @@ def diff_views(expected: SpecView, actual: SpecView) -> list[str]:
                 f"{label} operationId 不一致："
                 f"契约 {expected_operation['operationId']}，实现 {actual_operation['operationId']}"
             )
+        expected_security = expected_operation["security"]
+        actual_security = actual_operation["security"]
+        if expected_security != actual_security:
+            if actual_security["requirements"] is None:
+                mismatches.append(f"{label} security 只在契约里有：契约 {expected_security}，实现未要求认证")
+            elif expected_security["requirements"] is None:
+                mismatches.append(f"{label} security 只在实现里有：实现 {actual_security}，契约未要求认证")
+            else:
+                mismatches.append(f"{label} security 不一致：契约 {expected_security}，实现 {actual_security}")
         expected_responses = expected_operation["responses"]
         actual_responses = actual_operation["responses"]
         for status_code in sorted(set(expected_responses) | set(actual_responses), key=str):

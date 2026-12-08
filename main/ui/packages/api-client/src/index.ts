@@ -2,14 +2,24 @@ import createClient from "openapi-fetch";
 
 import type { components, paths } from "./schema";
 
-export type { paths };
+export type { components, paths };
 export type Health = components["schemas"]["HealthResponse"];
+
+/** 契约里内容资源的语义别名，页面用这些名字，不直接依赖生成器结构。 */
+export type AdminCategory = components["schemas"]["AdminCategory"];
+export type AdminEducation = components["schemas"]["AdminEducation"];
+export type AdminExperience = components["schemas"]["AdminExperience"];
+export type AdminInquiry = components["schemas"]["AdminInquiry"];
+export type AdminPost = components["schemas"]["AdminPost"];
+export type AdminProfile = components["schemas"]["ProfileBody"];
+export type AdminResumeFile = components["schemas"]["AdminResumeFile"];
+export type AdminSkill = components["schemas"]["AdminSkill"];
+export type AdminWork = components["schemas"]["AdminWork"];
+export type FieldError = components["schemas"]["FieldError"];
 
 export function createApiClient(baseUrl = "") {
   return createClient<paths>({ baseUrl });
 }
-
-export type FieldError = { field: string; message: string };
 
 export class ApiError extends Error {
   status: number;

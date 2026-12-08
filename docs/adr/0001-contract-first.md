@@ -12,7 +12,7 @@
 `contracts/openapi.yaml` 是前后端唯一契约。改接口时先改这份文件，再改后端实现和前端调用。
 
 - 前端 `main/ui/packages/api-client` 用 `openapi-typescript` 从这份契约生成类型，生成结果提交入库。
-- 后端不从代码反向导出契约。pytest 对比契约和 FastAPI 的 `app.openapi()`，只核对路径、方法、operationId、响应码，以及响应体的顶层字段名、类型、枚举和必填项。对不上就失败。
+- 后端不从代码反向导出契约。pytest 对比契约和 FastAPI 的 `app.openapi()`，核对路径、方法、operationId、响应码、响应体的顶层字段名/类型/枚举/必填项，以及每个 operation 的 `security`。对不上就失败。
 - CI 会重新生成前端客户端，并用 `git diff --exit-code` 确认没有漂移。
 
 接口约定：
@@ -32,12 +32,12 @@
 
 ## 现状（2026-12-08）
 
-上面的决策只完整落实在 health 和认证接口上。MVP 的内容类接口（公开站的首页、简历、作品、文章、询盘提交，以及后台的内容管理）没有按契约优先来做：
+契约优先已完整落实：
 
-- 这些接口的响应还没有 Pydantic 响应模型，返回 `dict[str, object]`。
-- 它们在 `contracts/openapi.yaml` 里的条目，是跑通闭环之后从运行中的应用导出再合并进去的，也就是代码先行。这违背了「后端不从代码反向导出契约」。
-- 结果是 `schema.d.ts` 里这些响应没有字段类型：公开站在 `apps/web/app/lib/types.ts` 里手写了类型，管理后台在 `apps/admin/src/pages/*.tsx` 里各自手写。字段改名时漂移测试拦不住。
-- `app/api/v1/admin/content.py` 顶部带着 `# mypy: ignore-errors`，是同一个欠账的另一面。
-- 漂移测试不比较 `security`。根级 `bearerAuth` 和各操作上的 `security: []` 改错时，契约测试不会失败。运行时的 401 测试只保证后台路由拒绝未登录请求。
+- 内容类接口（公开站的首页、简历、作品、文章、询盘提交，以及后台的内容管理）都有 Pydantic 响应模型，路由带 `response_model`，契约里对应响应是 `components.schemas` 的 `$ref`。
+- `app/schemas/content.py` 存放内容响应模型，`app/schemas/base.py` 提供 camelCase 别名的公共基类。
+- 漂移测试覆盖全部响应，并比较每个 operation 的 `security`（逐 operation 比较 scheme 名和 scope；实现省略 security 且契约声明 `security: []` 时视为同一语义）。
+- `app/api/v1/admin/content.py` 不再带 `# mypy: ignore-errors`。
+- 前端 `schema.d.ts` 由契约生成，`apps/web/app/lib/types.ts` 与 admin 页面都改为从 `@dx-hub/api-client` 导入，不再手写字面量类型。
 
-偿还方式：先在契约里写出这些响应的结构，再补 Pydantic 响应模型，让漂移测试覆盖它们，最后移除 `ignore-errors`。在这之前，改内容类接口的字段要同时手动检查两个前端应用。
+遗留：分页查询参数、标签管理接口留到第二轮，随实现一起加，避免契约领先实现造成漂移测试红。

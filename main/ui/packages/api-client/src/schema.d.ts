@@ -634,6 +634,132 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** AdminCategory */
+        AdminCategory: {
+            /** Id */
+            id: number;
+            /** Name */
+            name: string;
+            /** Slug */
+            slug: string;
+        };
+        /** AdminEducation */
+        AdminEducation: {
+            /** Degree */
+            degree: string;
+            /** Enddate */
+            endDate: string;
+            /** Id */
+            id: number;
+            /** School */
+            school: string;
+            /** Sortorder */
+            sortOrder: number;
+            /** Startdate */
+            startDate: string;
+            /** Summary */
+            summary: string;
+        };
+        /** AdminExperience */
+        AdminExperience: {
+            /** Company */
+            company: string;
+            /** Enddate */
+            endDate: string;
+            /** Id */
+            id: number;
+            /** Sortorder */
+            sortOrder: number;
+            /** Startdate */
+            startDate: string;
+            /** Summary */
+            summary: string;
+            /** Title */
+            title: string;
+        };
+        /** AdminId */
+        AdminId: {
+            /** Id */
+            id: number;
+        };
+        /** AdminImage */
+        AdminImage: {
+            /** Contenttype */
+            contentType: string;
+            /** Id */
+            id: number;
+            /** Url */
+            url: string;
+        };
+        /** AdminInquiry */
+        AdminInquiry: {
+            /** Budget */
+            budget: string;
+            /**
+             * Createdat
+             * Format: date-time
+             */
+            createdAt: string;
+            /** Email */
+            email: string;
+            /** Id */
+            id: number;
+            /** Message */
+            message: string;
+            /** Name */
+            name: string;
+            /** Note */
+            note: string;
+            /** Projecttype */
+            projectType: string;
+            /** Status */
+            status: string;
+        };
+        /** AdminInquiryPage */
+        AdminInquiryPage: {
+            /** Items */
+            items: components["schemas"]["AdminInquiry"][];
+            /** Page */
+            page: number;
+            /** Pagesize */
+            pageSize: number;
+            /** Total */
+            total: number;
+        };
+        /** AdminInquiryPatch */
+        AdminInquiryPatch: {
+            /** Id */
+            id: number;
+            /** Note */
+            note: string;
+            /** Status */
+            status: string;
+        };
+        /** AdminPost */
+        AdminPost: {
+            /** Bodymd */
+            bodyMd: string;
+            /** Category */
+            category: components["schemas"]["AdminCategory"] | null;
+            /** Cover */
+            cover: components["schemas"]["AdminImage"] | null;
+            /** Id */
+            id: number;
+            /** Metadescription */
+            metaDescription: string;
+            /** Publishedat */
+            publishedAt: string | null;
+            /** Slug */
+            slug: string;
+            /** Status */
+            status: string;
+            /** Summary */
+            summary: string;
+            /** Tags */
+            tags: components["schemas"]["AdminTag"][];
+            /** Title */
+            title: string;
+        };
         /** AdminProfile */
         AdminProfile: {
             /**
@@ -643,6 +769,72 @@ export interface components {
             email: string;
             /** Id */
             id: number;
+        };
+        /** AdminResumeFile */
+        AdminResumeFile: {
+            /** File */
+            file: components["schemas"]["AdminImage"] | null;
+            /** Id */
+            id: number;
+            /** Iscurrent */
+            isCurrent: boolean;
+            /** Label */
+            label: string;
+        };
+        /** AdminSkill */
+        AdminSkill: {
+            /** Featured */
+            featured: boolean;
+            /** Groupname */
+            groupName: string;
+            /** Id */
+            id: number;
+            /** Name */
+            name: string;
+            /** Sortorder */
+            sortOrder: number;
+        };
+        /** AdminTag */
+        AdminTag: {
+            /** Id */
+            id: number;
+            /** Name */
+            name: string;
+            /** Slug */
+            slug: string;
+        };
+        /** AdminWork */
+        AdminWork: {
+            /** Cover */
+            cover: components["schemas"]["AdminImage"] | null;
+            /** Featured */
+            featured: boolean;
+            /** Id */
+            id: number;
+            /** Links */
+            links: components["schemas"]["LinkItem"][];
+            /** Metadescription */
+            metaDescription: string;
+            /** Processmd */
+            processMd: string;
+            /** Publishedat */
+            publishedAt: string | null;
+            /** Resultmd */
+            resultMd: string;
+            /** Role */
+            role: string;
+            /** Slug */
+            slug: string;
+            /** Sortorder */
+            sortOrder: number;
+            /** Status */
+            status: string;
+            /** Summary */
+            summary: string;
+            /** Tags */
+            tags: components["schemas"]["AdminTag"][];
+            /** Title */
+            title: string;
         };
         /** Body_createAdminResumeFile */
         Body_createAdminResumeFile: {
@@ -801,6 +993,11 @@ export interface components {
             /** Direction */
             direction: string;
         };
+        /** OkResponse */
+        OkResponse: {
+            /** Ok */
+            ok: boolean;
+        };
         /** PasswordChange */
         PasswordChange: {
             /** Currentpassword */
@@ -872,6 +1069,217 @@ export interface components {
              * @default
              */
             name: string;
+        };
+        /** PublicCategory */
+        PublicCategory: {
+            /** Name */
+            name: string;
+            /** Slug */
+            slug: string;
+        };
+        /** PublicEducation */
+        PublicEducation: {
+            /** Degree */
+            degree: string;
+            /** Enddate */
+            endDate: string;
+            /** Id */
+            id: number;
+            /** School */
+            school: string;
+            /** Startdate */
+            startDate: string;
+            /** Summary */
+            summary: string;
+        };
+        /** PublicExperience */
+        PublicExperience: {
+            /** Company */
+            company: string;
+            /** Enddate */
+            endDate: string;
+            /** Id */
+            id: number;
+            /** Startdate */
+            startDate: string;
+            /** Summary */
+            summary: string;
+            /** Title */
+            title: string;
+        };
+        /** PublicHome */
+        PublicHome: {
+            /** Posts */
+            posts: components["schemas"]["PublicHomeItem"][];
+            profile: components["schemas"]["PublicProfile"];
+            /** Works */
+            works: components["schemas"]["PublicHomeItem"][];
+        };
+        /** PublicHomeItem */
+        PublicHomeItem: {
+            /** Slug */
+            slug: string;
+            /** Summary */
+            summary: string;
+            /** Title */
+            title: string;
+        };
+        /** PublicImage */
+        PublicImage: {
+            /** Contenttype */
+            contentType: string;
+            /** Id */
+            id: number;
+            /** Url */
+            url: string;
+        };
+        /** PublicPostDetail */
+        PublicPostDetail: {
+            /** Bodymd */
+            bodyMd: string;
+            /** Category */
+            category: components["schemas"]["PublicCategory"] | null;
+            /** Cover */
+            cover: components["schemas"]["PublicImage"] | null;
+            /** Metadescription */
+            metaDescription: string;
+            /** Publishedat */
+            publishedAt: string | null;
+            /** Slug */
+            slug: string;
+            /** Summary */
+            summary: string;
+            /** Tags */
+            tags: components["schemas"]["PublicTag"][];
+            /** Title */
+            title: string;
+        };
+        /** PublicPostPage */
+        PublicPostPage: {
+            /** Items */
+            items: components["schemas"]["PublicPostSummary"][];
+            /** Page */
+            page: number;
+            /** Pagesize */
+            pageSize: number;
+            /** Total */
+            total: number;
+        };
+        /** PublicPostSummary */
+        PublicPostSummary: {
+            /** Category */
+            category: components["schemas"]["PublicCategory"] | null;
+            /** Publishedat */
+            publishedAt: string | null;
+            /** Slug */
+            slug: string;
+            /** Summary */
+            summary: string;
+            /** Tags */
+            tags: components["schemas"]["PublicTag"][];
+            /** Title */
+            title: string;
+        };
+        /** PublicProfile */
+        PublicProfile: {
+            /** Bio */
+            bio: string;
+            /** Email */
+            email: string;
+            /** Headline */
+            headline: string;
+            /** Location */
+            location: string;
+            /** Name */
+            name: string;
+            /** Skills */
+            skills: components["schemas"]["PublicSkill"][];
+        };
+        /** PublicResume */
+        PublicResume: {
+            /** Educations */
+            educations: components["schemas"]["PublicEducation"][];
+            /** Experiences */
+            experiences: components["schemas"]["PublicExperience"][];
+            /** Pdf */
+            pdf: components["schemas"]["PublicResumePdf"] | null;
+            profile: components["schemas"]["PublicProfile"];
+            /** Skills */
+            skills: components["schemas"]["PublicSkill"][];
+        };
+        /** PublicResumePdf */
+        PublicResumePdf: {
+            /** Label */
+            label: string;
+            /** Url */
+            url: string;
+        };
+        /** PublicSkill */
+        PublicSkill: {
+            /** Featured */
+            featured: boolean;
+            /** Groupname */
+            groupName: string;
+            /** Id */
+            id: number;
+            /** Name */
+            name: string;
+        };
+        /** PublicTag */
+        PublicTag: {
+            /** Name */
+            name: string;
+            /** Slug */
+            slug: string;
+        };
+        /** PublicWorkDetail */
+        PublicWorkDetail: {
+            /** Cover */
+            cover: components["schemas"]["PublicImage"] | null;
+            /** Links */
+            links: components["schemas"]["LinkItem"][];
+            /** Metadescription */
+            metaDescription: string;
+            /** Processmd */
+            processMd: string;
+            /** Resultmd */
+            resultMd: string;
+            /** Role */
+            role: string;
+            /** Slug */
+            slug: string;
+            /** Summary */
+            summary: string;
+            /** Tags */
+            tags: components["schemas"]["PublicTag"][];
+            /** Title */
+            title: string;
+        };
+        /** PublicWorkPage */
+        PublicWorkPage: {
+            /** Items */
+            items: components["schemas"]["PublicWorkSummary"][];
+            /** Page */
+            page: number;
+            /** Pagesize */
+            pageSize: number;
+            /** Total */
+            total: number;
+        };
+        /** PublicWorkSummary */
+        PublicWorkSummary: {
+            /** Cover */
+            cover: components["schemas"]["PublicImage"] | null;
+            /** Featured */
+            featured: boolean;
+            /** Slug */
+            slug: string;
+            /** Summary */
+            summary: string;
+            /** Tags */
+            tags: components["schemas"]["PublicTag"][];
+            /** Title */
+            title: string;
         };
         /** SkillBody */
         SkillBody: {
@@ -1164,9 +1572,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    }[];
+                    "application/json": components["schemas"]["AdminCategory"][];
                 };
             };
         };
@@ -1190,9 +1596,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["AdminCategory"];
                 };
             };
             /** @description Request validation failed */
@@ -1221,9 +1625,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    }[];
+                    "application/json": components["schemas"]["AdminEducation"][];
                 };
             };
         };
@@ -1247,9 +1649,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["AdminEducation"];
                 };
             };
             /** @description Request validation failed */
@@ -1284,9 +1684,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["AdminEducation"];
                 };
             };
             /** @description Request validation failed */
@@ -1381,9 +1779,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    }[];
+                    "application/json": components["schemas"]["AdminExperience"][];
                 };
             };
         };
@@ -1407,9 +1803,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["AdminExperience"];
                 };
             };
             /** @description Request validation failed */
@@ -1444,9 +1838,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["AdminExperience"];
                 };
             };
             /** @description Request validation failed */
@@ -1541,9 +1933,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["AdminInquiryPage"];
                 };
             };
         };
@@ -1569,9 +1959,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["AdminInquiryPatch"];
                 };
             };
             /** @description Request validation failed */
@@ -1600,9 +1988,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    }[];
+                    "application/json": components["schemas"]["AdminPost"][];
                 };
             };
         };
@@ -1626,9 +2012,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["AdminPost"];
                 };
             };
             /** @description Request validation failed */
@@ -1663,9 +2047,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["AdminPost"];
                 };
             };
             /** @description Request validation failed */
@@ -1723,9 +2105,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["ProfileBody"];
                 };
             };
         };
@@ -1749,9 +2129,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["ProfileBody"];
                 };
             };
             /** @description Request validation failed */
@@ -1780,9 +2158,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    }[];
+                    "application/json": components["schemas"]["AdminResumeFile"][];
                 };
             };
         };
@@ -1808,9 +2184,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["AdminId"];
                 };
             };
             /** @description Request validation failed */
@@ -1841,9 +2215,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: boolean;
-                    };
+                    "application/json": components["schemas"]["OkResponse"];
                 };
             };
             /** @description Request validation failed */
@@ -1872,9 +2244,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    }[];
+                    "application/json": components["schemas"]["AdminSkill"][];
                 };
             };
         };
@@ -1898,9 +2268,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["AdminSkill"];
                 };
             };
             /** @description Request validation failed */
@@ -1935,9 +2303,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["AdminSkill"];
                 };
             };
             /** @description Request validation failed */
@@ -2036,9 +2402,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["AdminTag"];
                 };
             };
             /** @description Request validation failed */
@@ -2071,9 +2435,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["AdminImage"];
                 };
             };
             /** @description Request validation failed */
@@ -2102,9 +2464,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    }[];
+                    "application/json": components["schemas"]["AdminWork"][];
                 };
             };
         };
@@ -2128,9 +2488,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["AdminWork"];
                 };
             };
             /** @description Request validation failed */
@@ -2165,9 +2523,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["AdminWork"];
                 };
             };
             /** @description Request validation failed */
@@ -2254,9 +2610,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    }[];
+                    "application/json": components["schemas"]["PublicCategory"][];
                 };
             };
         };
@@ -2276,9 +2630,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["PublicHome"];
                 };
             };
         };
@@ -2302,9 +2654,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: boolean;
-                    };
+                    "application/json": components["schemas"]["OkResponse"];
                 };
             };
             /** @description Request validation failed */
@@ -2333,9 +2683,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["PublicPostPage"];
                 };
             };
         };
@@ -2357,9 +2705,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["PublicPostDetail"];
                 };
             };
             /** @description Request validation failed */
@@ -2388,9 +2734,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["PublicResume"];
                 };
             };
         };
@@ -2410,9 +2754,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    }[];
+                    "application/json": components["schemas"]["PublicTag"][];
                 };
             };
         };
@@ -2432,9 +2774,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["PublicWorkPage"];
                 };
             };
         };
@@ -2456,9 +2796,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["PublicWorkDetail"];
                 };
             };
             /** @description Request validation failed */

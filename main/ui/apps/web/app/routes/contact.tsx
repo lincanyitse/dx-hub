@@ -93,7 +93,7 @@ export default function ContactPage() {
           </button>
         </div>
         {state !== "idle" && state !== "loading" ? (
-          <p className="notice" role="status">
+          <p className={`notice${state === "ok" ? " ok" : ""}`} role="status">
             {MESSAGES[state]}
           </p>
         ) : null}

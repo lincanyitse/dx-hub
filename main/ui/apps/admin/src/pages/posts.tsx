@@ -1,24 +1,16 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 
+import type { AdminCategory, AdminPost } from "@dx-hub/api-client";
+
+import { DeleteWithConfirm } from "~/components/confirm-button";
 import { Feedback, useFeedback } from "~/components/feedback";
+import { ConfirmDialog, Modal } from "~/components/modal";
 import { fromLocalInput, parseTagSlugs, sendJson, toLocalInput } from "~/lib/api";
+import { isDirty, snapshotOf } from "~/lib/form-dirty";
 import { useRemote } from "~/lib/use-remote";
 
-type Post = {
-  id: number;
-  slug: string;
-  title: string;
-  summary: string;
-  metaDescription: string;
-  bodyMd: string;
-  cover: { id: number } | null;
-  category: { id: number; name: string; slug: string } | null;
-  status: string;
-  publishedAt: string | null;
-  tags: { id: number; name: string; slug: string }[];
-};
-
-type Category = { id: number; name: string; slug: string };
+type Post = AdminPost;
+type Category = AdminCategory;
 
 function toBody(post: Post, patch: Partial<Record<string, unknown>> = {}) {
   return {
@@ -77,32 +69,43 @@ function Preview({ markdown }: { markdown: string }) {
 function PostForm({
   editing,
   categories,
-  onDone,
+  onSaved,
+  onDirtyChange,
   onCategoryCreated,
+  requestClose,
 }: {
   editing: Post | null;
   categories: Category[];
-  onDone: () => void;
+  onSaved: (message: string) => void;
+  onDirtyChange: (dirty: boolean) => void;
   onCategoryCreated: () => void;
+  requestClose: () => void;
 }) {
-  const [form, setForm] = useState(
+  // 只在挂载时计算一次初值，后续按键不重复 map/Date 解析。
+  const [initial] = useState(() =>
     editing
-      ? {
-          slug: editing.slug,
-          title: editing.title,
-          summary: editing.summary,
-          metaDescription: editing.metaDescription,
-          bodyMd: editing.bodyMd,
-          categoryId: editing.category ? String(editing.category.id) : "",
-          tags: editing.tags.map((tag) => tag.slug).join(", "),
-          status: editing.status,
-          publishedAt: toLocalInput(editing.publishedAt),
-        }
-      : EMPTY,
+    ? {
+        slug: editing.slug,
+        title: editing.title,
+        summary: editing.summary,
+        metaDescription: editing.metaDescription,
+        bodyMd: editing.bodyMd,
+        categoryId: editing.category ? String(editing.category.id) : "",
+        tags: editing.tags.map((tag) => tag.slug).join(", "),
+        status: editing.status,
+        publishedAt: toLocalInput(editing.publishedAt),
+      }
+    : EMPTY,
   );
+  const [form, setForm] = useState(initial);
+  const [initialSnapshot] = useState(() => snapshotOf(initial));
+  const dirty = isDirty(initialSnapshot, form);
+  useEffect(() => {
+    onDirtyChange(dirty);
+  }, [dirty, onDirtyChange]);
   const [preview, setPreview] = useState(false);
+  const submitFeedback = useFeedback();
   const [newCategory, setNewCategory] = useState({ name: "", slug: "" });
-  const { state, run } = useFeedback();
   const categoryFeedback = useFeedback();
 
   function set<K extends keyof typeof EMPTY>(key: K, value: (typeof EMPTY)[K]) {
@@ -111,7 +114,9 @@ function PostForm({
 
   async function submit(event: FormEvent) {
     event.preventDefault();
+    // 新建只提交表单字段；编辑先铺 toBody(原对象) 保住接口返回但没进表单的字段，再用表单值覆盖。
     const body = {
+      ...(editing ? toBody(editing) : {}),
       slug: form.slug,
       title: form.title,
       summary: form.summary,
@@ -123,16 +128,15 @@ function PostForm({
       publishedAt: fromLocalInput(form.publishedAt),
       tagSlugs: parseTagSlugs(form.tags),
     };
-    const ok = await run(
+    const ok = await submitFeedback.run(
       () =>
-        editing ? sendJson("PUT", `/api/v1/admin/posts/${editing.id}`, body) : sendJson("POST", "/api/v1/admin/posts", body),
+        editing
+          ? sendJson("PUT", `/api/v1/admin/posts/${editing.id}`, body)
+          : sendJson("POST", "/api/v1/admin/posts", body),
       editing ? "已更新" : "已创建",
     );
     if (ok) {
-      if (!editing) {
-        setForm(EMPTY);
-      }
-      onDone();
+      onSaved(editing ? "已更新" : "已创建");
     }
   }
 
@@ -147,8 +151,12 @@ function PostForm({
   const scheduled = form.status === "published" && form.publishedAt !== "" && new Date(form.publishedAt) > new Date();
 
   return (
-    <form className="panel form-grid" onSubmit={submit}>
-      <h2 className="wide">{editing ? `编辑：${editing.title}` : "写文章"}</h2>
+    <form
+      className="form-grid"
+      onSubmit={(event) => {
+        void submit(event);
+      }}
+    >
       <label>
         标题
         <input value={form.title} onChange={(event) => set("title", event.target.value)} required />
@@ -225,15 +233,13 @@ function PostForm({
         </p>
       ) : null}
       <div className="row wide">
-        <button type="submit" className="button" disabled={state.kind === "saving"}>
-          {editing ? "保存修改" : "创建文章"}
+        <button type="submit" className="button" disabled={submitFeedback.state.kind === "saving"}>
+          {submitFeedback.state.kind === "saving" ? "保存中…" : editing ? "保存修改" : "创建文章"}
         </button>
-        {editing ? (
-          <button type="button" className="button secondary" onClick={onDone}>
-            取消编辑
-          </button>
-        ) : null}
-        <Feedback state={state} />
+        <button type="button" className="button secondary" onClick={requestClose}>
+          取消
+        </button>
+        <Feedback state={submitFeedback.state} />
       </div>
 
       <fieldset className="wide inline-fieldset">
@@ -259,39 +265,94 @@ function PostForm({
   );
 }
 
+/** 包住 Modal 与放弃修改确认：Esc/背景/取消都先经过脏检查，再决定是否关闭。 */
+function PostEditor({
+  target,
+  categories,
+  onSaved,
+  onCategoryCreated,
+  onClosed,
+}: {
+  target: Post | "new" | null;
+  categories: Category[];
+  onSaved: (message: string) => void;
+  onCategoryCreated: () => void;
+  onClosed: () => void;
+}) {
+  const dirtyRef = useRef(false);
+  const [confirming, setConfirming] = useState(false);
+
+  function requestClose() {
+    if (dirtyRef.current) {
+      setConfirming(true);
+      return;
+    }
+    onClosed();
+  }
+
+  return (
+    <>
+      <Modal
+        open={target !== null}
+        title={target === null || target === "new" ? "写文章" : `编辑：${target.title}`}
+        size="lg"
+        onClose={requestClose}
+      >
+        {target === null ? null : (
+          <PostForm
+            editing={target === "new" ? null : target}
+            categories={categories}
+            onSaved={onSaved}
+            onDirtyChange={(dirty) => {
+              dirtyRef.current = dirty;
+            }}
+            onCategoryCreated={onCategoryCreated}
+            requestClose={requestClose}
+          />
+        )}
+      </Modal>
+      <ConfirmDialog
+        open={confirming}
+        onCancel={() => setConfirming(false)}
+        onConfirm={() => {
+          setConfirming(false);
+          onClosed();
+        }}
+      />
+    </>
+  );
+}
+
 export function PostsPage() {
   const postList = useRemote<Post[]>("/api/v1/admin/posts");
   const categoryList = useRemote<Category[]>("/api/v1/admin/categories");
-  const posts = postList.data ?? (postList.failed ? [] : null);
-  const categories = categoryList.data ?? [];
-  const [editing, setEditing] = useState<Post | null>(null);
-  const [formKey, setFormKey] = useState(0);
-  const { state, run } = useFeedback();
+  const [target, setTarget] = useState<Post | "new" | null>(null);
+  const newButtonRef = useRef<HTMLButtonElement>(null);
+  const { state, run, notify } = useFeedback();
 
-  const reloadPosts = postList.reload;
-  const reloadCategories = categoryList.reload;
+  const posts = postList.data;
+  const categories = categoryList.data ?? [];
 
   async function change(post: Post, patch: Partial<Record<string, unknown>>, okText: string) {
     const ok = await run(() => sendJson("PUT", `/api/v1/admin/posts/${post.id}`, toBody(post, patch)), okText);
     if (ok) {
-      reloadPosts();
+      postList.reload();
     }
   }
 
-  async function remove(post: Post) {
-    if (!window.confirm(`确定删除「${post.title}」？这个操作不能撤销。`)) {
-      return;
-    }
-    const ok = await run(() => sendJson("DELETE", `/api/v1/admin/posts/${post.id}`), "已删除");
-    if (ok) {
-      reloadPosts();
-    }
+  function closeEditor() {
+    setTarget(null);
+    requestAnimationFrame(() => {
+      if (document.activeElement === document.body) {
+        newButtonRef.current?.focus();
+      }
+    });
   }
 
-  function done() {
-    setEditing(null);
-    setFormKey((key) => key + 1);
-    reloadPosts();
+  function handleSaved(message: string) {
+    postList.reload();
+    closeEditor();
+    notify(message);
   }
 
   function label(post: Post): { text: string; className: string } {
@@ -306,10 +367,23 @@ export function PostsPage() {
 
   return (
     <section>
-      <h1>博客</h1>
+      <div className="row between">
+        <h1>博客</h1>
+        <button type="button" className="button" ref={newButtonRef} onClick={() => setTarget("new")}>
+          写文章
+        </button>
+      </div>
       <p className="muted">发布或修改后，公开站需要重新构建才会更新；定时发布最晚在下一次重建时生效。</p>
       <Feedback state={state} />
-      {posts === null ? <p className="muted">加载中…</p> : null}
+      {postList.failed ? (
+        <p className="feedback error" role="alert">
+          文章列表加载失败。
+          <button type="button" className="link" onClick={postList.reload}>
+            重试
+          </button>
+        </p>
+      ) : null}
+      {posts === null && !postList.failed ? <p className="muted">加载中…</p> : null}
       {posts !== null && posts.length === 0 ? <p className="muted">还没有文章。</p> : null}
       {posts !== null && posts.length > 0 ? (
         <table className="table">
@@ -325,8 +399,9 @@ export function PostsPage() {
           <tbody>
             {posts.map((post) => {
               const badge = label(post);
+              const active = target !== null && target !== "new" && target.id === post.id;
               return (
-                <tr key={post.id}>
+                <tr key={post.id} className={active ? "row-active" : undefined}>
                   <td>
                     {post.title}
                     <div className="muted">{post.slug}</div>
@@ -337,7 +412,7 @@ export function PostsPage() {
                   </td>
                   <td className="muted">{post.publishedAt ? new Date(post.publishedAt).toLocaleString("zh-CN") : "—"}</td>
                   <td className="actions">
-                    <button type="button" className="link" onClick={() => setEditing(post)}>
+                    <button type="button" className="link" onClick={() => setTarget(post)}>
                       编辑
                     </button>
                     <button
@@ -353,9 +428,13 @@ export function PostsPage() {
                     >
                       {post.status === "published" ? "转草稿" : "发布"}
                     </button>
-                    <button type="button" className="link danger" onClick={() => void remove(post)}>
-                      删除
-                    </button>
+                    <DeleteWithConfirm
+                      name={post.title}
+                      onConfirm={async () => {
+                        await sendJson("DELETE", `/api/v1/admin/posts/${post.id}`);
+                        postList.reload();
+                      }}
+                    />
                   </td>
                 </tr>
               );
@@ -363,12 +442,12 @@ export function PostsPage() {
           </tbody>
         </table>
       ) : null}
-      <PostForm
-        key={`${editing?.id ?? "new"}-${formKey}`}
-        editing={editing}
+      <PostEditor
+        target={target}
         categories={categories}
-        onDone={done}
-        onCategoryCreated={reloadCategories}
+        onSaved={handleSaved}
+        onCategoryCreated={categoryList.reload}
+        onClosed={closeEditor}
       />
     </section>
   );

@@ -19,8 +19,10 @@ COPY app ./app
 COPY migrations ./migrations
 COPY alembic.ini ./
 
+# 上传目录是命名卷，首次挂载时属主是 root；镜像里预建并交给 appuser，避免首次上传 EACCES。
 RUN useradd --create-home --uid 10001 appuser \
-    && chown -R appuser:appuser /app
+    && mkdir -p /data/uploads \
+    && chown -R appuser:appuser /app /data
 USER appuser
 
 EXPOSE 8000

@@ -102,8 +102,8 @@
 - [x] 公开站：首页、简历页、作品列表 / 详情、博客列表 / 详情、联系表单、全局导航与 SEO 基础
 - [x] 管理后台：登录、简历管理、作品管理、博客管理、询盘管理
 - [x] 后台鉴权：JWT 访问令牌 + httpOnly 刷新令牌，详见 [ADR 0004](docs/adr/0004-admin-auth.md)
-- [ ] OpenAPI 契约覆盖全部接口：内容类接口还没有响应模型，见 [ADR 0001](docs/adr/0001-contract-first.md) 的「现状」
-- [ ] 容器部署实测：`compose.yml`、网关和 `site-builder` 目前只做过静态检查，没有在 Docker 里跑过
+- [x] OpenAPI 契约覆盖全部接口：内容类接口已有 Pydantic 响应模型，见 [ADR 0001](docs/adr/0001-contract-first.md)
+- [ ] 容器部署实测：代码侧已知问题已修复，本机没有 Docker，尚未在容器里实测（见「容器编排与测试机」）
 - [ ] 体验收尾：封面图上传、作品链接编辑、标签管理、列表分页、Markdown 代码高亮
 
 ### V1（P1）
@@ -139,10 +139,9 @@
 - 作品和文章的 PUT 会把省略的字段写成默认值，只提交 slug 和标题会清空正文并改回草稿。后台页面提交的是完整对象。
 - `seed-demo` 可以重复执行，但会覆盖演示用的资料，以及 `sample-work`、`draft-work`、`hello-post`、`future-post`。定时文章的发布时间会被重置为现在起两天。
 - 标签 slug 走同一条小写英文规则。后台输入框的说明还接受中文，保存时接口会 422。
-- 后台作品、文章和简历列表在加载失败时可能显示成「还没有内容」。那是界面把错误当成了空列表，数据还在。
+- 后台作品、文章和简历列表在加载失败时可能显示成「还没有内容」。那是界面把错误当成了空列表，数据还在。（作品和文章列表已改为显示错误与重试；简历页仍未处理。）
 - Windows 的 Git Bash 里，`site-build.sh` 的 `current` 不是软链接。下一次成功发布会先删掉这个目录再换上新版本，`releases/` 里的副本还在。中途中断时，对外目录会有一段空窗。
 - `APP_ENV=production` 时刷新 Cookie 带 `Secure`。`remote.sh` 把测试机写成 production，站点却是 `http://192.168.8.2:8080`，浏览器不会保存这个 Cookie，刷新页面后需要重新登录。
-- API 镜像以 uid 10001 运行，上传目录是命名卷。新建卷的属主一般是 root，第一次上传可能因权限失败。这条还没有在 Docker 里跑过。
 
 ## 非功能需求
 
@@ -307,7 +306,7 @@ Windows 的 Git Bash 里 `ln -s` 会退化成复制，`current` 变成普通目�
 
 ### 容器编排与测试机
 
-完整容器编排（工作目录：仓库根）。**这条链路目前只做过静态检查，没有在 Docker 里实测过**：
+完整容器编排（工作目录：仓库根）。代码侧已知问题已修复（上传目录属主、网关 15m 上传上限、`/admin` 301、TTL 环境变量透传），但**本机没有 Docker，这条链路还没有在容器里实测过**：
 
 ```bash
 docker compose up --build -d     # api 启动时会先执行数据库迁移
@@ -315,7 +314,7 @@ docker compose exec api /app/.venv/bin/python -m app.cli create-admin --email yo
 docker compose --profile build run --rm site-builder    # 构建并发布公开站，之前 web 会返回 404
 ```
 
-网关的 `/admin/` 不匹配不带尾斜杠的 `/admin`，那个地址会落到公开站并返回 404。后台入口用 `http://<主机>:8080/admin/`。上传目录的属主问题见上面的「已知限制」。
+后台入口用 `http://<主机>:8080/admin/`；不带尾斜杠的 `/admin` 会 301 到这里。
 
 局域网 Docker 测试机：
 

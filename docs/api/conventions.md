@@ -1,6 +1,6 @@
 # 接口约定
 
-- 契约文件是 `contracts/openapi.yaml`。先改契约，再改实现。当前内容类接口还没有完整的响应模型，见 [ADR 0001](../adr/0001-contract-first.md) 的「现状」。
+- 契约文件是 `contracts/openapi.yaml`。先改契约，再改实现。内容类接口的响应模型已在契约与实现中对齐，漂移测试会同时比较响应结构和 `security`。
 - 公开接口走 `/api/v1/public/*`。除 `POST /api/v1/public/inquiries` 外只读。后台接口走 `/api/v1/admin/*`，必须鉴权。
 - JSON 字段使用 camelCase，时间使用 UTC 的 ISO 8601。
 - 后台资源用整数 id，公开页面用 slug。slug 匹配 `^[a-z0-9]+(?:-[a-z0-9]+)*$`，并在数据库里唯一。
