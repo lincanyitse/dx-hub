@@ -13,8 +13,9 @@
   --space-page: 2rem;
 }
 
+/* 跟随系统：没有手动选择主题时，系统是深色就用深色。 */
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme="light"]) {
     color-scheme: dark;
     --color-bg: #1c1917;
     --color-surface: #292524;
@@ -26,4 +27,18 @@
     --color-degraded: #fdba74;
     --color-unknown: #a8a29e;
   }
+}
+
+/* 手动选择深色。 */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --color-bg: #1c1917;
+  --color-surface: #292524;
+  --color-text: #f5f5f4;
+  --color-muted: #a8a29e;
+  --color-accent: #5eead4;
+  --color-border: #44403c;
+  --color-ok: #4ade80;
+  --color-degraded: #fdba74;
+  --color-unknown: #a8a29e;
 }

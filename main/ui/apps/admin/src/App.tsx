@@ -1,35 +1,45 @@
 import { useEffect, useState } from "react";
-import { BrowserRouter, NavLink, Route, Routes } from "react-router";
+import { BrowserRouter, NavLink, Outlet, Route, Routes } from "react-router";
 import { adminFetch, getAccessToken, setAccessToken } from "@dx-hub/api-client";
 
+import { AccountPage } from "~/pages/account";
 import { Dashboard } from "~/pages/dashboard";
-import { InquiriesAdmin, PostsAdmin, ResumeAdmin, WorksAdmin } from "~/pages/content";
+import { InquiriesPage } from "~/pages/inquiries";
 import { LoginPage } from "~/pages/login";
 import { NotFound } from "~/pages/not-found";
+import { PostsPage } from "~/pages/posts";
+import { ResumePage } from "~/pages/resume";
+import { WorksPage } from "~/pages/works";
 
-function Account() {
+const NAV = [
+  { to: "/", label: "仪表盘", end: true },
+  { to: "/resume", label: "简历" },
+  { to: "/works", label: "作品" },
+  { to: "/posts", label: "博客" },
+  { to: "/inquiries", label: "询盘" },
+  { to: "/account", label: "账号" },
+];
+
+function Layout({ onLogout }: { onLogout: () => void }) {
   return (
-    <section>
-      <h1>账号</h1>
-      <form
-        onSubmit={async (event) => {
-          event.preventDefault();
-          const form = new FormData(event.currentTarget);
-          await adminFetch("/api/v1/admin/auth/password", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              currentPassword: form.get("current"),
-              newPassword: form.get("next"),
-            }),
-          });
-        }}
-      >
-        <label>当前密码<input name="current" type="password" required /></label>
-        <label>新密码<input name="next" type="password" required minLength={8} /></label>
-        <button type="submit">修改密码</button>
-      </form>
-    </section>
+    <div className="admin">
+      <header className="admin-header">
+        <span className="brand">独阋 · 后台</span>
+        <nav aria-label="后台导航">
+          {NAV.map((item) => (
+            <NavLink key={item.to} to={item.to} end={item.end}>
+              {item.label}
+            </NavLink>
+          ))}
+        </nav>
+        <button type="button" className="link" onClick={onLogout}>
+          登出
+        </button>
+      </header>
+      <main className="admin-main">
+        <Outlet />
+      </main>
+    </div>
   );
 }
 
@@ -40,42 +50,35 @@ export function App() {
   useEffect(() => {
     adminFetch("/api/v1/admin/auth/me")
       .then((response) => setAuthed(response.ok))
+      .catch(() => setAuthed(false))
       .finally(() => setReady(true));
   }, []);
 
-  if (!ready) return <p>加载中</p>;
+  async function logout() {
+    await adminFetch("/api/v1/admin/auth/logout", { method: "POST" }).catch(() => undefined);
+    setAccessToken(null);
+    setAuthed(false);
+  }
+
+  if (!ready) {
+    return <p className="boot">加载中…</p>;
+  }
   if (!authed || !getAccessToken()) {
     return <LoginPage onSuccess={() => setAuthed(true)} />;
   }
 
   return (
     <BrowserRouter basename="/admin">
-      <header>
-        <NavLink to="/">仪表盘</NavLink>
-        <NavLink to="/resume">简历</NavLink>
-        <NavLink to="/works">作品</NavLink>
-        <NavLink to="/posts">博客</NavLink>
-        <NavLink to="/inquiries">询盘</NavLink>
-        <NavLink to="/account">账号</NavLink>
-        <button
-          type="button"
-          onClick={async () => {
-            await adminFetch("/api/v1/admin/auth/logout", { method: "POST" });
-            setAccessToken(null);
-            setAuthed(false);
-          }}
-        >
-          登出
-        </button>
-      </header>
       <Routes>
-        <Route index element={<Dashboard />} />
-        <Route path="resume" element={<ResumeAdmin />} />
-        <Route path="works" element={<WorksAdmin />} />
-        <Route path="posts" element={<PostsAdmin />} />
-        <Route path="inquiries" element={<InquiriesAdmin />} />
-        <Route path="account" element={<Account />} />
-        <Route path="*" element={<NotFound />} />
+        <Route element={<Layout onLogout={() => void logout()} />}>
+          <Route index element={<Dashboard />} />
+          <Route path="resume" element={<ResumePage />} />
+          <Route path="works" element={<WorksPage />} />
+          <Route path="posts" element={<PostsPage />} />
+          <Route path="inquiries" element={<InquiriesPage />} />
+          <Route path="account" element={<AccountPage />} />
+          <Route path="*" element={<NotFound />} />
+        </Route>
       </Routes>
     </BrowserRouter>
   );

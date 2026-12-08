@@ -7,14 +7,29 @@ from pathlib import Path
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
-# 本文件位于 main/services/api-fastapi/app/core/，向上 5 级是仓库根。
-_REPO_ROOT = Path(__file__).resolve().parents[5]
-_ENV_FILE = _REPO_ROOT / ".env"
+_REPO_MARKER = Path("contracts") / "openapi.yaml"
+
+
+def find_repo_root(start: Path | None = None, marker: Path = _REPO_MARKER) -> Path | None:
+    """从 start（默认是本文件）向上找带有 marker 文件的目录，那就是仓库根。
+
+    容器镜像里只有 /app，没有仓库结构，此时返回 None，配置只靠环境变量。
+    不能按固定层数去数 parents：本文件在仓库里和在镜像里的深度不一样。
+    """
+    here = (start or Path(__file__)).resolve()
+    for parent in here.parents:
+        if (parent / marker).is_file():
+            return parent
+    return None
+
+
+_REPO_ROOT = find_repo_root()
+_ENV_FILE = _REPO_ROOT / ".env" if _REPO_ROOT is not None else None
 
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(
-        env_file=_ENV_FILE if _ENV_FILE.is_file() else None,
+        env_file=_ENV_FILE if _ENV_FILE is not None and _ENV_FILE.is_file() else None,
         extra="ignore",
     )
 
@@ -38,9 +53,14 @@ class Settings(BaseSettings):
     def upload_path(self) -> Path:
         if self.upload_dir:
             return Path(self.upload_dir)
+        if _REPO_ROOT is None:
+            raise RuntimeError("不在仓库目录里运行时必须设置 UPLOAD_DIR")
         return _REPO_ROOT / "var" / "uploads"
 
     def validate_runtime(self) -> None:
+        # 容器里没有仓库目录可以回退，缺 UPLOAD_DIR 要在启动时就失败，而不是等到第一次上传。
+        if not self.upload_dir and _REPO_ROOT is None:
+            raise RuntimeError("不在仓库目录里运行时必须设置 UPLOAD_DIR")
         if self.app_env != "production":
             return
         secret = self.jwt_secret
@@ -50,8 +70,6 @@ class Settings(BaseSettings):
 
 @lru_cache
 def get_settings() -> Settings:
-    if not (_REPO_ROOT / "contracts" / "openapi.yaml").is_file():
-        raise RuntimeError(f"仓库根目录解析错误：{_REPO_ROOT}")
     settings = Settings()
     settings.validate_runtime()
     return settings

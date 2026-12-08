@@ -88,7 +88,8 @@ jobs:
       - run: uv run ruff check .
       - run: uv run mypy
       - run: uv run alembic upgrade head
-      - run: uv run alembic check || true
+      # 模型和迁移不一致时让 CI 失败。这里不能加 || true，否则这一步永远不会失败。
+      - run: uv run alembic check
       - run: uv run pytest
 
   images:
@@ -156,6 +157,15 @@ jobs:
         working-directory: main/services/api-fastapi
       - run: curl --fail --retry 30 --retry-delay 1 --retry-connrefused http://127.0.0.1:8000/api/v1/health
       - run: pnpm --dir main/ui install --frozen-lockfile
-      - run: VITE_API_INTERNAL_URL=http://127.0.0.1:8000 API_INTERNAL_URL=http://127.0.0.1:8000 pnpm --dir main/ui --filter @dx-hub/web build
-      - run: grep -R "示例作品" main/ui/apps/web/build/client
-      - run: if grep -R "草稿作品" main/ui/apps/web/build/client; then exit 1; fi
+      - run: pnpm --dir main/ui build:web
+      - name: 已发布内容在产物里，草稿和未到发布时间的内容不在
+        run: |
+          out=main/ui/apps/web/build/client
+          grep -rq "示例作品" "$out"
+          grep -rq "你好" "$out/blog/hello-post/index.html"
+          test -f "$out/404/index.html"
+          if grep -rq -e "草稿作品" -e "定时文章" "$out"; then
+            echo "草稿或未到发布时间的内容出现在构建产物里" >&2
+            exit 1
+          fi
+          test ! -e "$out/works/draft-work" && test ! -e "$out/blog/future-post"

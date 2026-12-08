@@ -2,52 +2,102 @@ import { useState, type FormEvent } from "react";
 
 import { buildMeta } from "~/lib/seo";
 
-import styles from "~/styles/home.module.css";
-
 export function meta() {
   return buildMeta("联系", "发起合作询盘。", "/contact");
 }
 
+type State = "idle" | "loading" | "ok" | "rate-limited" | "error";
+
+const MESSAGES: Record<Exclude<State, "idle" | "loading">, string> = {
+  ok: "已收到，我会尽快回复。",
+  "rate-limited": "提交太频繁了，请稍后再试。",
+  error: "提交失败，请检查填写内容后重试。",
+};
+
 export default function ContactPage() {
-  const [state, setState] = useState<"idle" | "loading" | "ok" | "error">("idle");
+  const [state, setState] = useState<State>("idle");
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    const form = event.currentTarget;
+    const data = new FormData(form);
     setState("loading");
-    const form = new FormData(event.currentTarget);
-    const response = await fetch("/api/v1/public/inquiries", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        name: form.get("name"),
-        email: form.get("email"),
-        projectType: form.get("projectType"),
-        budget: form.get("budget"),
-        message: form.get("message"),
-        website: form.get("website"),
-      }),
-    });
-    setState(response.ok ? "ok" : "error");
+    try {
+      const response = await fetch("/api/v1/public/inquiries", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: data.get("name"),
+          email: data.get("email"),
+          projectType: data.get("projectType"),
+          budget: data.get("budget"),
+          message: data.get("message"),
+          website: data.get("website"),
+        }),
+      });
+      if (response.ok) {
+        form.reset();
+        setState("ok");
+      } else {
+        setState(response.status === 429 ? "rate-limited" : "error");
+      }
+    } catch {
+      setState("error");
+    }
   }
 
   return (
-    <main className={styles.page}>
+    <>
       <h1>联系</h1>
-      <form onSubmit={onSubmit}>
-        <label>姓名<input name="name" required /></label>
-        <label>邮箱<input name="email" type="email" required /></label>
-        <label>项目类型
-          <select name="projectType" defaultValue="website"><option value="website">网站</option><option value="content">内容</option><option value="consulting">咨询</option></select>
+      <p className="lead">说说你的项目，我会在两个工作日内回复。</p>
+      <form className="stack" onSubmit={onSubmit}>
+        <label>
+          姓名
+          <input name="name" required maxLength={120} autoComplete="name" />
         </label>
-        <label>预算
-          <select name="budget" defaultValue="undetermined"><option value="undetermined">待定</option><option value="under_5k">5千以内</option><option value="over_5k">5千以上</option></select>
+        <label>
+          邮箱
+          <input name="email" type="email" required autoComplete="email" />
         </label>
-        <label>需求<textarea name="message" required /></label>
-        <input name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" style={{ position: "absolute", left: "-10000px" }} />
-        <button type="submit" disabled={state === "loading"}>{state === "loading" ? "提交中" : "发送"}</button>
-        {state === "ok" ? <p>已收到，我会尽快回复。</p> : null}
-        {state === "error" ? <p>提交失败，请稍后再试。</p> : null}
+        <label>
+          项目类型
+          <select name="projectType" defaultValue="website">
+            <option value="website">网站开发</option>
+            <option value="backend">后端 / API</option>
+            <option value="consulting">技术咨询</option>
+            <option value="other">其他</option>
+          </select>
+        </label>
+        <label>
+          预算
+          <select name="budget" defaultValue="undetermined">
+            <option value="undetermined">待沟通</option>
+            <option value="under_5k">5 千以内</option>
+            <option value="5k_20k">5 千到 2 万</option>
+            <option value="over_20k">2 万以上</option>
+          </select>
+        </label>
+        <label>
+          需求
+          <textarea name="message" required maxLength={4000} />
+        </label>
+        <div className="field-trap" aria-hidden="true">
+          <label>
+            网站
+            <input name="website" tabIndex={-1} autoComplete="off" />
+          </label>
+        </div>
+        <div>
+          <button className="button" type="submit" disabled={state === "loading"}>
+            {state === "loading" ? "提交中…" : "发送"}
+          </button>
+        </div>
+        {state !== "idle" && state !== "loading" ? (
+          <p className="notice" role="status">
+            {MESSAGES[state]}
+          </p>
+        ) : null}
       </form>
-    </main>
+    </>
   );
 }

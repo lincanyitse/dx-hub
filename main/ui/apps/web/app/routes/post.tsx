@@ -1,34 +1,76 @@
 import { renderMarkdown } from "@dx-hub/markdown";
+import { Link } from "react-router";
 
-import { loadJson } from "~/lib/content-api";
+import { formatDate } from "~/components/post-list";
+import { apiGetOrNull } from "~/lib/api.server";
 import { buildMeta } from "~/lib/seo";
+import type { PostDetail } from "~/lib/types";
 
-import styles from "~/styles/home.module.css";
+import type { Route } from "./+types/post";
 
-type Post = { title: string; summary: string; bodyMd: string; metaDescription: string };
-
-export async function clientLoader({ params }: { params: { slug?: string } }) {
-  const post = await loadJson<Post>(`/api/v1/public/posts/${params.slug}`);
-  const rendered = post ? await renderMarkdown(post.bodyMd) : null;
-  return { post, rendered };
+export async function loader({ params }: Route.LoaderArgs) {
+  const post = await apiGetOrNull<PostDetail>(`/api/v1/public/posts/${params.slug}`);
+  if (!post) {
+    return { post: null, html: "", toc: [], readingMinutes: 0 };
+  }
+  const rendered = await renderMarkdown(post.bodyMd);
+  return { post, html: rendered.html, toc: rendered.toc, readingMinutes: rendered.readingMinutes };
 }
 
-export function meta({ loaderData }: { loaderData: { post: Post | null } }) {
-  return buildMeta(loaderData.post?.title ?? "文章", loaderData.post?.metaDescription ?? "文章", "/blog");
+export function meta({ loaderData, params }: Route.MetaArgs) {
+  const path = `/blog/${params.slug}`;
+  if (!loaderData.post) {
+    return buildMeta("文章不存在", "请求的文章不存在。", path, { noindex: true });
+  }
+  return buildMeta(
+    loaderData.post.title,
+    loaderData.post.metaDescription || loaderData.post.summary,
+    path,
+    { type: "article" },
+  );
 }
 
-export default function PostPage({
-  loaderData,
-}: {
-  loaderData: { post: Post | null; rendered: { html: string; readingMinutes: number; toc: { text: string; id: string }[] } | null };
-}) {
-  if (!loaderData.post || !loaderData.rendered) return <main className={styles.page}><h1>文章</h1></main>;
+export default function PostPage({ loaderData }: Route.ComponentProps) {
+  const { post, html, toc, readingMinutes } = loaderData;
+  if (!post) {
+    return (
+      <section>
+        <h1>文章不存在</h1>
+        <p>
+          <Link to="/blog">返回博客</Link>
+        </p>
+      </section>
+    );
+  }
   return (
-    <main className={styles.page}>
-      <h1>{loaderData.post.title}</h1>
-      <p>阅读约 {loaderData.rendered.readingMinutes} 分钟</p>
-      <nav>{loaderData.rendered.toc.map((item) => <a key={item.id} href={`#${item.id}`}>{item.text}</a>)}</nav>
-      <article dangerouslySetInnerHTML={{ __html: loaderData.rendered.html }} />
-    </main>
+    <article>
+      <p className="meta">
+        <Link to="/blog">博客</Link>
+      </p>
+      <h1>{post.title}</h1>
+      <p className="meta">
+        {formatDate(post.publishedAt)}
+        {post.category ? ` · ${post.category.name}` : ""} · 阅读约 {readingMinutes} 分钟
+      </p>
+      {toc.length > 1 ? (
+        <nav className="toc" aria-label="目录">
+          {toc.map((item) => (
+            <a key={item.id} href={`#${item.id}`} data-depth={item.depth}>
+              {item.text}
+            </a>
+          ))}
+        </nav>
+      ) : null}
+      <div className="prose" dangerouslySetInnerHTML={{ __html: html }} />
+      {post.tags.length > 0 ? (
+        <ul className="chips" style={{ marginTop: "2rem" }}>
+          {post.tags.map((tag) => (
+            <li key={tag.slug} className="chip">
+              <Link to={`/blog/tag/${tag.slug}`}>{tag.name}</Link>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+    </article>
   );
 }

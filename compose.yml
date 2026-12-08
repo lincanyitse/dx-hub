@@ -21,6 +21,15 @@ services:
     build:
       context: ./main/services/api-fastapi
       dockerfile: ../../../infra/docker/api-fastapi.Dockerfile
+    # 先迁移再启动。目前是单实例部署，迁移放在启动命令里最简单；
+    # 迁移失败时容器直接退出，site-builder 也就不会在没有表的库上构建。
+    # 以后要跑多个副本，再把迁移拆成一次性任务。
+    command:
+      - sh
+      - -ec
+      - |
+        /app/.venv/bin/alembic upgrade head
+        exec /app/.venv/bin/uvicorn app.main:app --host 0.0.0.0 --port 8000
     environment:
       DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-dxhub}:${POSTGRES_PASSWORD:-dxhub}@db:5432/${POSTGRES_DB:-dxhub}
       LOG_LEVEL: ${LOG_LEVEL:-INFO}
@@ -46,30 +55,49 @@ services:
       retries: 5
       start_period: 20s
 
+  # 公开站：只提供静态文件。内容由 site-builder 生成，放在 dxhub-site 卷里。
   web:
     build:
       context: ./main/ui
       dockerfile: ../../infra/docker/web.Dockerfile
+      target: serve
+    volumes:
+      - dxhub-site:/srv/site:ro
 
   admin:
     build:
       context: ./main/ui
       dockerfile: ../../infra/docker/admin.Dockerfile
 
+  # 一次性构建公开站：docker compose --profile build run --rm site-builder
+  # 构建要读取运行中的 API，所以不在镜像构建时执行。构建失败时不会替换已发布的版本，
+  # 成功之后才清理旧版本，只保留最近 3 份。
   site-builder:
     profiles: ["build"]
     build:
       context: ./main/ui
       dockerfile: ../../infra/docker/web.Dockerfile
-      target: build
+      target: builder
     environment:
       API_INTERNAL_URL: http://api:8000
+      VITE_SITE_URL: ${SITE_URL:-http://127.0.0.1:8080}
     depends_on:
       api:
         condition: service_healthy
     volumes:
-      - dxhub-site:/output
-    entrypoint: ["sh", "-c", "pnpm --filter @dx-hub/web build && mkdir -p /output/current && cp -a apps/web/build/client/. /output/current/"]
+      - dxhub-site:/srv/site
+    command:
+      - sh
+      - -ec
+      - |
+        pnpm --filter @dx-hub/web build
+        stamp=$$(date -u +%Y%m%d%H%M%S)
+        mkdir -p "/srv/site/releases/$$stamp"
+        cp -a apps/web/build/client/. "/srv/site/releases/$$stamp/"
+        ln -sfn "/srv/site/releases/$$stamp" /srv/site/current-next
+        mv -Tf /srv/site/current-next /srv/site/current
+        ls -1 /srv/site/releases | sort | head -n -3 | while read -r old; do rm -rf "/srv/site/releases/$$old"; done
+        echo "已发布 /srv/site/releases/$$stamp"
 
   gateway:
     image: nginx:1.27-alpine
@@ -77,6 +105,7 @@ services:
       - "${GATEWAY_PORT:-8080}:80"
     volumes:
       - ./infra/nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+      - dxhub-uploads:/srv/uploads:ro
     depends_on:
       - api
       - web

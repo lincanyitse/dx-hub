@@ -1,30 +1,36 @@
-import { Link, useParams } from "react-router";
+import { Link } from "react-router";
 
-import { loadJson } from "~/lib/content-api";
+import { PostList } from "~/components/post-list";
+import { apiGet } from "~/lib/api.server";
+import { EMPTY_SLUG } from "~/lib/prerender-paths";
 import { buildMeta } from "~/lib/seo";
+import type { PostSummary } from "~/lib/types";
 
-import styles from "~/styles/home.module.css";
+import type { Route } from "./+types/blog-group";
 
-type PostItem = { slug: string; title: string; category: { slug: string } | null; tags: { slug: string }[] };
-
-export function meta() {
-  return buildMeta("博客", "按分类或标签浏览。", "/blog");
+export async function loader({ params }: Route.LoaderArgs) {
+  const data = await apiGet<{ items: PostSummary[] }>("/api/v1/public/posts");
+  const items = data.items.filter((post) => post.category?.slug === params.slug);
+  const name = items[0]?.category?.name ?? null;
+  return { items, name };
 }
 
-export async function clientLoader() {
-  return { data: await loadJson<{ items: PostItem[] }>("/api/v1/public/posts") };
+export function meta({ loaderData, params }: Route.MetaArgs) {
+  const path = `/blog/category/${params.slug}`;
+  if (!loaderData.name) {
+    return buildMeta("分类不存在", "没有这个分类。", path, { noindex: params.slug === EMPTY_SLUG });
+  }
+  return buildMeta(`分类：${loaderData.name}`, `分类「${loaderData.name}」下的文章。`, path);
 }
 
-export default function BlogGroup({ loaderData }: { loaderData: { data: { items: PostItem[] } | null } }) {
-  const params = useParams();
-  const items = (loaderData.data?.items ?? []).filter((item) => {
-    if (params.slug && item.category?.slug === params.slug) return true;
-    return item.tags?.some((tag) => tag.slug === params.slug);
-  });
+export default function BlogCategoryPage({ loaderData }: Route.ComponentProps) {
   return (
-    <main className={styles.page}>
-      <h1>{params.slug}</h1>
-      <ul>{items.map((item) => <li key={item.slug}><Link to={`/blog/${item.slug}`}>{item.title}</Link></li>)}</ul>
-    </main>
+    <>
+      <p className="meta">
+        <Link to="/blog">博客</Link>
+      </p>
+      <h1>{loaderData.name ? `分类：${loaderData.name}` : "分类不存在"}</h1>
+      <PostList posts={loaderData.items} />
+    </>
   );
 }

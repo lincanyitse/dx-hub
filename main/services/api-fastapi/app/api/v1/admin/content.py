@@ -7,7 +7,7 @@ from datetime import UTC, datetime
 
 from fastapi import APIRouter, Depends, File, UploadFile
 from pydantic import BaseModel, ConfigDict, Field
-from sqlalchemy import select
+from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
@@ -303,6 +303,29 @@ async def list_works(session: AsyncSession = Depends(get_session)) -> list[dict[
     return [_work_out(row) for row in rows]
 
 
+_WORK_LOAD = (selectinload(Work.tags), selectinload(Work.cover))
+_POST_LOAD = (selectinload(Post.tags), selectinload(Post.category), selectinload(Post.cover))
+
+
+async def _reload_work(session: AsyncSession, work_id: int) -> Work:
+    """异步会话里不能懒加载关系，写入之后要连同关系一起重新查出来再返回。"""
+    work = await session.scalar(
+        select(Work).options(*_WORK_LOAD).where(Work.id == work_id).execution_options(populate_existing=True)
+    )
+    if work is None:
+        raise AppError(404, "not_found", "作品不存在")
+    return work
+
+
+async def _reload_post(session: AsyncSession, post_id: int) -> Post:
+    post = await session.scalar(
+        select(Post).options(*_POST_LOAD).where(Post.id == post_id).execution_options(populate_existing=True)
+    )
+    if post is None:
+        raise AppError(404, "not_found", "文章不存在")
+    return post
+
+
 @router.post("/works", operation_id="createAdminWork")
 async def create_work(body: WorkBody, session: AsyncSession = Depends(get_session)) -> dict[str, object]:
     ensure_slug(body.slug)
@@ -312,13 +335,12 @@ async def create_work(body: WorkBody, session: AsyncSession = Depends(get_sessio
         work.published_at = datetime.now(UTC)
     await replace_work_tags(session, work, body.tag_slugs)
     await save_row(session, work)
-    await session.refresh(work)
-    return _work_out(work)
+    return _work_out(await _reload_work(session, work.id))
 
 
 @router.put("/works/{item_id}", operation_id="updateAdminWork")
 async def update_work(item_id: int, body: WorkBody, session: AsyncSession = Depends(get_session)) -> dict[str, object]:
-    work = await session.get(Work, item_id)
+    work = await session.get(Work, item_id, options=[selectinload(Work.tags)])
     if work is None:
         raise AppError(404, "not_found", "作品不存在")
     ensure_slug(body.slug)
@@ -329,12 +351,17 @@ async def update_work(item_id: int, body: WorkBody, session: AsyncSession = Depe
     if work.status == "published" and work.published_at is None:
         work.published_at = datetime.now(UTC)
     await replace_work_tags(session, work, body.tag_slugs)
-    try:
-        await session.commit()
-    except Exception as exc:
-        await session.rollback()
-        raise AppError(409, "slug_taken", "slug 已被占用") from exc
-    return _work_out(work)
+    await save_row(session, work)
+    return _work_out(await _reload_work(session, item_id))
+
+
+@router.delete("/works/{item_id}", operation_id="deleteAdminWork", status_code=204)
+async def delete_work(item_id: int, session: AsyncSession = Depends(get_session)) -> None:
+    # 用 Core 删除，work_tags 由外键的 ON DELETE CASCADE 清理，避免在异步会话里懒加载关系。
+    result = await session.execute(delete(Work).where(Work.id == item_id))
+    if result.rowcount == 0:
+        raise AppError(404, "not_found", "作品不存在")
+    await session.commit()
 
 
 @router.post("/categories", operation_id="createAdminCategory")
@@ -363,7 +390,37 @@ async def create_post(body: PostBody, session: AsyncSession = Depends(get_sessio
         post.published_at = datetime.now(UTC)
     await replace_post_tags(session, post, body.tag_slugs)
     await save_row(session, post)
-    return _post_out(post)
+    return _post_out(await _reload_post(session, post.id))
+
+
+@router.put("/posts/{item_id}", operation_id="updateAdminPost")
+async def update_post(item_id: int, body: PostBody, session: AsyncSession = Depends(get_session)) -> dict[str, object]:
+    post = await session.get(Post, item_id, options=[selectinload(Post.tags)])
+    if post is None:
+        raise AppError(404, "not_found", "文章不存在")
+    ensure_slug(body.slug)
+    _require_publishable(body.slug, body.title, body.meta_description, body.status)
+    for key, value in body.model_dump(exclude={"tag_slugs"}).items():
+        setattr(post, key, value)
+    if post.status == "published" and post.published_at is None:
+        post.published_at = datetime.now(UTC)
+    await replace_post_tags(session, post, body.tag_slugs)
+    await save_row(session, post)
+    return _post_out(await _reload_post(session, item_id))
+
+
+@router.delete("/posts/{item_id}", operation_id="deleteAdminPost", status_code=204)
+async def delete_post(item_id: int, session: AsyncSession = Depends(get_session)) -> None:
+    result = await session.execute(delete(Post).where(Post.id == item_id))
+    if result.rowcount == 0:
+        raise AppError(404, "not_found", "文章不存在")
+    await session.commit()
+
+
+@router.get("/categories", operation_id="listAdminCategories")
+async def list_categories(session: AsyncSession = Depends(get_session)) -> list[dict[str, object]]:
+    rows = (await session.scalars(select(PostCategory).order_by(PostCategory.name))).all()
+    return [{"id": row.id, "name": row.name, "slug": row.slug} for row in rows]
 
 
 async def replace_post_tags(session: AsyncSession, post: Post, slugs: list[str]) -> None:

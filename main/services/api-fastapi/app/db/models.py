@@ -12,7 +12,6 @@ from sqlalchemy import (
     Integer,
     String,
     Text,
-    UniqueConstraint,
     func,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
@@ -143,8 +142,8 @@ class Work(Base):
 
 class WorkTag(Base):
     __tablename__ = "work_tags"
-    __table_args__ = (UniqueConstraint("work_id", "tag_id"),)
 
+    # 联合主键已经保证 (work_id, tag_id) 唯一，不需要再声明唯一约束。
     work_id: Mapped[int] = mapped_column(ForeignKey("works.id", ondelete="CASCADE"), primary_key=True)
     tag_id: Mapped[int] = mapped_column(ForeignKey("tags.id", ondelete="CASCADE"), primary_key=True)
 
@@ -177,7 +176,6 @@ class Post(Base):
 
 class PostTag(Base):
     __tablename__ = "post_tags"
-    __table_args__ = (UniqueConstraint("post_id", "tag_id"),)
 
     post_id: Mapped[int] = mapped_column(ForeignKey("posts.id", ondelete="CASCADE"), primary_key=True)
     tag_id: Mapped[int] = mapped_column(ForeignKey("tags.id", ondelete="CASCADE"), primary_key=True)

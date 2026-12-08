@@ -28,7 +28,14 @@ server {
     root /usr/share/nginx/html;
     gzip on;
     gzip_types text/plain text/css application/javascript application/json image/svg+xml;
+    # 带哈希的资源可以长期缓存；入口 HTML 每次都向服务器确认，发布新版后立刻生效。
+    location /admin/assets/ {
+        add_header Cache-Control "public, max-age=31536000, immutable";
+        try_files $uri =404;
+    }
+
     location /admin/ {
+        add_header Cache-Control "no-cache";
         try_files $uri $uri/ /admin/index.html;
     }
 }

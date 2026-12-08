@@ -17,6 +17,8 @@ tags:
   description: 公开只读接口，路径前缀 /api/v1/public。
 - name: admin
   description: 后台接口，路径前缀 /api/v1/admin，必须鉴权。
+security:
+- bearerAuth: []
 paths:
   /api/v1/health:
     get:
@@ -24,6 +26,7 @@ paths:
       - health
       summary: Get Health
       operationId: getHealth
+      security: []
       responses:
         '200':
           description: Successful Response
@@ -43,6 +46,7 @@ paths:
       - public
       summary: Resume
       operationId: getPublicResume
+      security: []
       responses:
         '200':
           description: Successful Response
@@ -58,6 +62,7 @@ paths:
       - public
       summary: Works
       operationId: listPublicWorks
+      security: []
       responses:
         '200':
           description: Successful Response
@@ -73,6 +78,7 @@ paths:
       - public
       summary: Work Detail
       operationId: getPublicWork
+      security: []
       parameters:
       - name: slug
         in: path
@@ -101,6 +107,7 @@ paths:
       - public
       summary: Tags
       operationId: listPublicTags
+      security: []
       responses:
         '200':
           description: Successful Response
@@ -118,6 +125,7 @@ paths:
       - public
       summary: Posts
       operationId: listPublicPosts
+      security: []
       responses:
         '200':
           description: Successful Response
@@ -133,6 +141,7 @@ paths:
       - public
       summary: Post Detail
       operationId: getPublicPost
+      security: []
       parameters:
       - name: slug
         in: path
@@ -160,6 +169,7 @@ paths:
       - public
       summary: Categories
       operationId: listPublicCategories
+      security: []
       responses:
         '200':
           description: Successful Response
@@ -177,6 +187,7 @@ paths:
       - public
       summary: Home
       operationId: getPublicHome
+      security: []
       responses:
         '200':
           description: Successful Response
@@ -192,6 +203,7 @@ paths:
       - public
       summary: Create Inquiry
       operationId: createPublicInquiry
+      security: []
       requestBody:
         content:
           application/json:
@@ -219,6 +231,7 @@ paths:
       - admin
       summary: Login
       operationId: loginAdmin
+      security: []
       requestBody:
         content:
           application/json:
@@ -249,6 +262,7 @@ paths:
       - admin
       summary: Refresh
       operationId: refreshAdminSession
+      security: []
       parameters:
       - name: dxhub_refresh
         in: cookie
@@ -282,6 +296,7 @@ paths:
       - admin
       summary: Logout
       operationId: logoutAdmin
+      security: []
       parameters:
       - name: dxhub_refresh
         in: cookie
@@ -1029,6 +1044,29 @@ paths:
           content:
             application/json:
               schema: *id001
+    delete:
+      tags:
+      - admin
+      summary: Delete Work
+      operationId: deleteAdminWork
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: item_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Item Id
+      responses:
+        '204':
+          description: Successful Response
+        '422':
+          description: Request validation failed
+          content:
+            application/json:
+              schema: &id002
+                $ref: '#/components/schemas/ErrorResponse'
   /api/v1/admin/categories:
     post:
       tags:
@@ -1055,6 +1093,24 @@ paths:
           content:
             application/json:
               schema: *id001
+      security:
+      - bearerAuth: []
+    get:
+      tags:
+      - admin
+      summary: List Categories
+      operationId: listAdminCategories
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                items:
+                  additionalProperties: true
+                  type: object
+                type: array
+                title: Response Listadmincategories
       security:
       - bearerAuth: []
   /api/v1/admin/posts:
@@ -1155,6 +1211,63 @@ paths:
           content:
             application/json:
               schema: *id001
+  /api/v1/admin/posts/{item_id}:
+    put:
+      tags:
+      - admin
+      summary: Update Post
+      operationId: updateAdminPost
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: item_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Item Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PostBody'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+                title: Response Updateadminpost
+        '422':
+          description: Request validation failed
+          content:
+            application/json:
+              schema: *id002
+    delete:
+      tags:
+      - admin
+      summary: Delete Post
+      operationId: deleteAdminPost
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: item_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Item Id
+      responses:
+        '204':
+          description: Successful Response
+        '422':
+          description: Request validation failed
+          content:
+            application/json:
+              schema: *id002
 components:
   securitySchemes:
     bearerAuth:
@@ -1308,15 +1421,6 @@ components:
       - field
       - message
       title: FieldError
-    HTTPValidationError:
-      properties:
-        detail:
-          items:
-            $ref: '#/components/schemas/ValidationError'
-          type: array
-          title: Detail
-      type: object
-      title: HTTPValidationError
     HealthResponse:
       properties:
         status:
@@ -1568,32 +1672,6 @@ components:
       - accessToken
       - expiresIn
       title: TokenResponse
-    ValidationError:
-      properties:
-        loc:
-          items:
-            anyOf:
-            - type: string
-            - type: integer
-          type: array
-          title: Location
-        msg:
-          type: string
-          title: Message
-        type:
-          type: string
-          title: Error Type
-        input:
-          title: Input
-        ctx:
-          type: object
-          title: Context
-      type: object
-      required:
-      - loc
-      - msg
-      - type
-      title: ValidationError
     WorkBody:
       properties:
         slug:

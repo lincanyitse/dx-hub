@@ -36,6 +36,8 @@ package = false
 line-length = 120
 target-version = "py312"
 src = ["app", "migrations", "tests"]
+# Alembic 生成的迁移文件不手工整理格式。
+extend-exclude = ["migrations/versions"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B"]

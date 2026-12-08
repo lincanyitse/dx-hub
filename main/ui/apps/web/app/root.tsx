@@ -1,31 +1,70 @@
 import type { ReactNode } from "react";
-import { isRouteErrorResponse, Links, Meta, Outlet, Scripts, ScrollRestoration } from "react-router";
+import {
+  isRouteErrorResponse,
+  Links,
+  Meta,
+  NavLink,
+  Outlet,
+  Scripts,
+  ScrollRestoration,
+} from "react-router";
+
+import { ThemeToggle } from "~/components/theme-toggle";
+import { siteConfig } from "~/site.config";
 
 import type { Route } from "./+types/root";
 
 import "./styles/global.css";
 
+// 在首屏绘制前恢复手动选择的主题，避免闪烁。以后加 CSP 时需要给这段脚本加 nonce 或 hash。
+const THEME_SCRIPT = `try{var t=localStorage.getItem("dxhub-theme");if(t==="light"||t==="dark"){document.documentElement.dataset.theme=t}}catch(e){}`;
+
+const NAV_ITEMS = [
+  { to: "/", label: "首页", end: true },
+  { to: "/resume", label: "简历" },
+  { to: "/works", label: "作品" },
+  { to: "/blog", label: "博客" },
+  { to: "/contact", label: "联系" },
+];
+
 export function Layout({ children }: { children: ReactNode }) {
   return (
-    <html lang="zh-CN">
+    <html lang="zh-CN" suppressHydrationWarning>
       <head>
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
         <Meta />
         <Links />
       </head>
-        <body>
-        <a href="#main">跳到正文</a>
-        <header>
-          <nav>
-            <a href="/">首页</a>
-            <a href="/resume">简历</a>
-            <a href="/works">作品</a>
-            <a href="/blog">博客</a>
-            <a href="/contact">联系</a>
-          </nav>
+      <body>
+        <a className="skip-link" href="#main">
+          跳到正文
+        </a>
+        <header className="site-header">
+          <div className="inner">
+            <NavLink to="/" className="brand">
+              {siteConfig.name}
+            </NavLink>
+            <nav className="nav" aria-label="主导航">
+              {NAV_ITEMS.map((item) => (
+                <NavLink key={item.to} to={item.to} end={item.end}>
+                  {item.label}
+                </NavLink>
+              ))}
+              <ThemeToggle />
+            </nav>
+          </div>
         </header>
-        <div id="main">{children}</div>
+        <main id="main" className="container">
+          {children}
+        </main>
+        <footer className="site-footer">
+          <div className="inner">
+            <span>© 2026 {siteConfig.name}</span>
+            <NavLink to="/contact">发起合作</NavLink>
+          </div>
+        </footer>
         <ScrollRestoration />
         <Scripts />
       </body>
@@ -34,11 +73,7 @@ export function Layout({ children }: { children: ReactNode }) {
 }
 
 export function HydrateFallback() {
-  return (
-    <main>
-      <p>加载中</p>
-    </main>
-  );
+  return <p>加载中…</p>;
 }
 
 export default function App() {
@@ -59,7 +94,7 @@ export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
   }
 
   return (
-    <main>
+    <section>
       <h1>{title}</h1>
       <p>{details}</p>
       {stack ? (
@@ -67,6 +102,6 @@ export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
           <code>{stack}</code>
         </pre>
       ) : null}
-    </main>
+    </section>
   );
 }

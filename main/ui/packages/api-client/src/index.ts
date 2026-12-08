@@ -9,14 +9,18 @@ export function createApiClient(baseUrl = "") {
   return createClient<paths>({ baseUrl });
 }
 
+export type FieldError = { field: string; message: string };
+
 export class ApiError extends Error {
   status: number;
   code: string;
+  details: FieldError[];
 
-  constructor(status: number, code: string, message: string) {
+  constructor(status: number, code: string, message: string, details: FieldError[] = []) {
     super(message);
     this.status = status;
     this.code = code;
+    this.details = details;
   }
 }
 
@@ -66,9 +70,18 @@ export async function adminFetch(path: string, init: RequestInit = {}, allowRefr
 }
 
 export async function readJson<T>(response: Response): Promise<T> {
-  const body = (await response.json().catch(() => ({}))) as { code?: string; message?: string };
+  const body = (await response.json().catch(() => ({}))) as {
+    code?: string;
+    message?: string;
+    details?: FieldError[] | null;
+  };
   if (!response.ok) {
-    throw new ApiError(response.status, body.code ?? "http_error", body.message ?? "请求失败");
+    throw new ApiError(
+      response.status,
+      body.code ?? "http_error",
+      body.message ?? "请求失败",
+      Array.isArray(body.details) ? body.details : [],
+    );
   }
   return body as T;
 }
