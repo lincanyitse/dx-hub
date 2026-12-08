@@ -30,3 +30,15 @@ up:
 
 down:
 	docker compose down
+
+remote-sync:
+	bash scripts/remote.sh sync
+
+remote-up:
+	bash scripts/remote.sh up
+
+remote-site-build:
+	bash scripts/remote.sh site-build
+
+remote-down:
+	bash scripts/remote.sh down
