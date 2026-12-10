@@ -82,11 +82,13 @@
 
 | 层 | 选型 |
 | --- | --- |
-| 公开站 | Vite、React、TypeScript，SSG / 预渲染（具体方案待定） |
+| 公开站 | Astro、TypeScript，SSG（静态输出） |
 | 管理后台 | Vite、React、TypeScript，SPA |
-| 前端工程 | pnpm workspace（`main/ui`）：`apps` 放应用，`packages` 放 `api-client`、`ui-kit`、`config` |
+| 前端工程 | pnpm workspace（`main/ui`）：`apps/public`、`apps/admin`，`packages/api`（API client + 类型）、`packages/shared`（工具函数、常量、校验） |
+| 样式 | UnoCSS `presetWind3`（Tailwind 兼容写法），workspace 共享配置 |
+| 代码格式化 | Prettier + `prettier-plugin-astro` |
 | SEO | 每页 Meta、Sitemap、RSS、结构化数据 |
-| 接口契约 | OpenAPI，唯一契约文件为 `contracts/openapi.yaml`，前端 `api-client` 由它生成 |
+| 接口契约 | OpenAPI，唯一契约文件为 `contracts/openapi.yaml`，`packages/api` 承载生成的客户端与类型 |
 | 后端 | FastAPI（Python），依赖用 uv 管理，数据库迁移用 Alembic |
 | 后端演进 | 业务定型后迁移到 Go（`main/services/api-go` 仅作预留，不主动实现）。Java 仅为备选，同样不主动实现 |
 | 部署 | Docker、Docker Compose、Nginx |
@@ -137,7 +139,7 @@
 
 ## 项目结构
 
-以下目录是规划，代码落地后按实际结构更新。
+前端 workspace 已落地（骨架），`services`、`contracts`、`infra`、`scripts` 尚为规划。
 
 ```text
 dx-hub/
@@ -176,13 +178,20 @@ dx-hub/
     │   ├── package.json
     │   ├── pnpm-workspace.yaml
     │   ├── pnpm-lock.yaml
+    │   ├── uno.config.ts         # UnoCSS presetWind3，workspace 共享
+    │   ├── .prettierrc.json      # Prettier + prettier-plugin-astro，workspace 共享
     │   ├── apps/
-    │   │   ├── web/              # 公开展示站，SSG / 预渲染
-    │   │   └── admin/            # 管理后台，SPA
+    │   │   ├── public/           # 公开展示站，Astro SSG
+    │   │   │   ├── astro.config.mjs
+    │   │   │   ├── src/pages/
+    │   │   │   └── package.json
+    │   │   └── admin/            # 管理后台，Vite + React SPA
+    │   │       ├── vite.config.ts
+    │   │       ├── src/
+    │   │       └── package.json
     │   └── packages/
-    │       ├── api-client/       # OpenAPI 生成
-    │       ├── ui-kit/           # 共享基础组件
-    │       └── config/           # eslint / tsconfig
+    │       ├── api/              # API client + 请求/响应类型
+    │       └── shared/           # 纯工具函数、常量、校验逻辑
     └── services/
         ├── api-fastapi/          # 当前后端
         │   ├── pyproject.toml
@@ -202,48 +211,51 @@ dx-hub/
 
 ## 快速开始
 
-应用代码尚未落地，下面是预期流程。脚手架和脚本就绪后，把命令补进本节。
+前端 workspace 已搭好骨架（空白页），后端尚未落地。
 
 ### 前置要求
 
-- Node.js 20 或更高版本
+- Node.js 22 或更高版本
 - pnpm（前端 workspace 配置在 `main/ui/pnpm-workspace.yaml`）
-- Python 3.12 或更高版本，以及 [uv](https://docs.astral.sh/uv/)
+- Python 3.12 或更高版本，以及 [uv](https://docs.astral.sh/uv/)（后端落地后需要）
 - Docker 与 Docker Compose（部署与本地依赖服务）
 
 ### 安装与运行
-
-首次运行前先启动依赖服务（数据库等），服务名以 `compose.yml` 为准：
-
-```bash
-docker compose up -d db
-```
 
 ```bash
 # 前端（工作目录：main/ui）
 cd main/ui
 pnpm install
-pnpm --filter @dx-hub/web dev
-pnpm --filter @dx-hub/admin dev
-pnpm -r build
 
+# 同时启动两个应用（public:4321 / admin:5173）
+pnpm dev
+
+# 或分别启动
+pnpm dev:public   # http://localhost:4321
+pnpm dev:admin    # http://localhost:5173
+```
+
+开发时访问 `http://localhost:4321` 即可；`/admin` 会被 public 的 dev server 代理到 admin 应用（`http://localhost:4321/admin/`）。
+
+```bash
+# 构建、类型检查、格式化（工作目录：main/ui）
+pnpm build
+pnpm typecheck
+pnpm format        # prettier --write .
+pnpm format:check  # prettier --check .
+```
+
+```bash
 # 后端（工作目录：main/services/api-fastapi）
 cd main/services/api-fastapi
 uv sync
 uv run alembic upgrade head
 uv run uvicorn app.main:app --reload --port 8000
-
-# 契约变更后重新生成前端 API 客户端（工作目录：仓库根）
-cd "$(git rev-parse --show-toplevel)"
-bash scripts/gen-api-client.sh
-
-# 整体容器编排（工作目录：仓库根）
-docker compose up
 ```
 
-`apps/web` 和 `apps/admin` 的 `package.json` 中 `name` 分别设为 `@dx-hub/web`、`@dx-hub/admin`。脚本为 bash，Windows 下请在 Git Bash 或 WSL 中运行。
+`apps/public` 和 `apps/admin` 的 `package.json` 中 `name` 分别为 `@dx-hub/public`、`@dx-hub/admin`。两个应用都配置了 `@/*` 指向各自 `src/` 的路径别名。
 
-`Makefile` 和 `scripts/dev.sh` 会封装常用命令，具体目标在代码落地后补充。入口模块以实际结构为准。
+工具选型：格式化用 Prettier（`prettier-plugin-astro` 覆盖 `.astro` 文件；oxfmt 目前仍为 0.x 且不处理 `.astro`）。CSS 用 UnoCSS 的 `presetWind3`（Tailwind 兼容写法），配置在 `main/ui/uno.config.ts`，两个应用共享。
 
 ### 环境变量
 

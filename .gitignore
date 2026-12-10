@@ -16,6 +16,7 @@ pnpm-debug.log*
 dist/
 build/
 .output/
+.astro/
 *.tsbuildinfo
 coverage/
 

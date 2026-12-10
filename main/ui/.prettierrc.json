@@ -1,0 +1,11 @@
+{
+  "$schema": "https://json.schemastore.org/prettierrc",
+  "semi": false,
+  "singleQuote": true,
+  "trailingComma": "all",
+  "printWidth": 180,
+  "plugins": ["@ianvs/prettier-plugin-sort-imports", "prettier-plugin-astro"],
+  "importOrder": ["<BUILTIN_MODULES>", "", "<THIRD_PARTY_MODULES>", "", "^@dx-hub/", "", "^(?!.*[.](css|scss|sass|less|styl)$)(@/|[./])", "", "[.](css|scss|sass|less|styl)$"],
+  "importOrderSafeSideEffects": ["[.](css|scss|sass|less|styl)$"],
+  "importOrderTypeScriptVersion": "5.0.0"
+}

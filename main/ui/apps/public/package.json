@@ -1,0 +1,28 @@
+{
+  "name": "@dx-hub/public",
+  "type": "module",
+  "version": "0.0.1",
+  "private": true,
+  "engines": {
+    "node": ">=22.23.4"
+  },
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "typecheck": "astro check",
+    "preview": "astro preview",
+    "astro": "astro"
+  },
+  "dependencies": {
+    "@dx-hub/api": "workspace:*",
+    "@dx-hub/shared": "workspace:*",
+    "astro": "^7.4.14"
+  },
+  "devDependencies": {
+    "@astrojs/check": "^0.9.12",
+    "@unocss/astro": "^66.14.0",
+    "@unocss/reset": "^66.14.0",
+    "typescript": "~6.0.3",
+    "unocss": "^66.14.0"
+  }
+}

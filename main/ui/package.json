@@ -1,0 +1,25 @@
+{
+  "name": "@dx-hub/ui",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@12.26.0",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "pnpm -r --parallel dev",
+    "dev:public": "pnpm --filter @dx-hub/public dev",
+    "dev:admin": "pnpm --filter @dx-hub/admin dev",
+    "build": "pnpm -r --parallel build",
+    "typecheck": "pnpm -r --parallel typecheck",
+    "lint": "pnpm -r lint",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
+  },
+  "devDependencies": {
+    "@ianvs/prettier-plugin-sort-imports": "^4.7.1",
+    "prettier": "^3.10.2",
+    "prettier-plugin-astro": "^1.1.2",
+    "unocss": "^66.14.0"
+  }
+}
