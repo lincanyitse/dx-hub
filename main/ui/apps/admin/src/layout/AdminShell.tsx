@@ -14,14 +14,24 @@ import { useAuth } from '@/auth/useAuth'
 
 /** Route → nav code, so the shell can highlight the current module. */
 function codeForPath(pathname: string): string | null {
-  if (pathname === '/works' || pathname === '/works/new') return 'works'
-  if (pathname.startsWith('/works/')) return 'works'
-  if (pathname === '/system/users') return 'users'
+  if (pathname === '/works' || pathname.startsWith('/works/')) return 'works'
+  if (pathname === '/posts' || pathname.startsWith('/posts/')) return 'blog'
+  if (pathname === '/inquiries' || pathname.startsWith('/inquiries/')) return 'inquiry-list'
+  if (pathname === '/resumes' || pathname.startsWith('/resumes/')) return 'resume-list'
+  if (pathname.startsWith('/system/users')) return 'users'
+  if (pathname.startsWith('/system/roles')) return 'roles'
+  if (pathname.startsWith('/system/menus')) return 'menus'
+  if (pathname.startsWith('/system/dicts')) return 'dicts'
+  if (pathname.startsWith('/system/logs')) return 'logs'
   return null
 }
 
 const CRUMB: Record<string, string> = {
   '/works/new': '新建作品',
+  '/posts/new': '新建文章',
+  '/resumes/new': '新建简历',
+  '/system/users/new': '新建用户',
+  '/system/roles/new': '新建角色',
 }
 
 function useNavItems(): NavItem[] {

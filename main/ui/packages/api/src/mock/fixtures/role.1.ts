@@ -1,0 +1,37 @@
+// source: docs/design/mockups/data/admin/role.1.json
+import type { RoleDetail } from '../../types'
+
+export const role1 = {
+  id: 1,
+  code: 'admin',
+  name: '超级管理员',
+  description: '内置角色，拥有全部权限',
+  is_system: true,
+  status: 'enabled',
+  user_count: 1,
+  permission_count: 21,
+  created_at: '2025-01-05T00:00:00Z',
+  permission_codes: [
+    'dashboard:read',
+    'work:read',
+    'work:write',
+    'post:read',
+    'post:write',
+    'post:publish',
+    'taxonomy:read',
+    'taxonomy:write',
+    'resume:read',
+    'resume:write',
+    'inquiry:read',
+    'inquiry:update',
+    'user:read',
+    'user:manage',
+    'role:read',
+    'role:manage',
+    'menu:read',
+    'menu:manage',
+    'dict:read',
+    'dict:manage',
+    'log:read',
+  ],
+} satisfies RoleDetail

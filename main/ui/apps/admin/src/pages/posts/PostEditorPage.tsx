@@ -1,0 +1,296 @@
+import { useEffect, useMemo, useState, type FormEvent } from 'react'
+import { Link, useNavigate, useParams } from 'react-router'
+
+import { ApiError, type Category, type PostCreate, type PostDetail, type PostUpdate, type Tag } from '@dx-hub/api'
+
+import { Can } from '@/auth/guards'
+import { useAuth } from '@/auth/useAuth'
+import { ConfirmDialog } from '@/components/ConfirmDialog'
+import { isoToLocalInput, localInputToIso } from '@/lib/format'
+
+interface FormState {
+  title: string
+  slug: string
+  body_md: string
+  category_id: string
+  status: 'draft' | 'published'
+  published_at: string
+  seo_title: string
+  seo_description: string
+  tag_ids: number[]
+}
+
+const EMPTY: FormState = {
+  title: '',
+  slug: '',
+  body_md: '',
+  category_id: '',
+  status: 'draft',
+  published_at: '',
+  seo_title: '',
+  seo_description: '',
+  tag_ids: [],
+}
+
+const SLUG_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
+
+function fromDetail(p: PostDetail): FormState {
+  return {
+    title: p.title,
+    slug: p.slug,
+    body_md: p.body_md ?? '',
+    category_id: p.category ? String(p.category.id) : '',
+    status: p.status,
+    published_at: isoToLocalInput(p.published_at),
+    seo_title: p.seo_title ?? '',
+    seo_description: p.seo_description ?? '',
+    tag_ids: p.tags.map((t) => t.id),
+  }
+}
+
+export function PostEditorPage() {
+  const { client } = useAuth()
+  const { id } = useParams()
+  const navigate = useNavigate()
+  const isNew = !id
+
+  const [form, setForm] = useState<FormState>(EMPTY)
+  const [tags, setTags] = useState<Tag[]>([])
+  const [categories, setCategories] = useState<Category[]>([])
+  const [loading, setLoading] = useState(!isNew)
+  const [busy, setBusy] = useState(false)
+  const [saved, setSaved] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({})
+  const [confirmDelete, setConfirmDelete] = useState(false)
+
+  useEffect(() => {
+    if (!client) return
+    void client
+      .listTags()
+      .then(setTags)
+      .catch(() => setTags([]))
+    void client
+      .listCategories()
+      .then(setCategories)
+      .catch(() => setCategories([]))
+  }, [client])
+
+  useEffect(() => {
+    if (!client || isNew) return
+    let cancelled = false
+    setLoading(true)
+    client
+      .getPost(Number(id))
+      .then((p) => {
+        if (!cancelled) setForm(fromDetail(p))
+      })
+      .catch((e: unknown) => {
+        if (!cancelled) setError(e instanceof Error ? e.message : '加载失败')
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [client, id, isNew])
+
+  const set = <K extends keyof FormState>(key: K, value: FormState[K]) => {
+    setForm((f) => ({ ...f, [key]: value }))
+    setSaved(false)
+  }
+
+  const counts = useMemo(() => ({ title: form.seo_title.length, desc: form.seo_description.length }), [form.seo_title, form.seo_description])
+
+  async function submit(e: FormEvent, status?: 'draft' | 'published') {
+    e.preventDefault()
+    if (!client) return
+
+    const errs: Record<string, string> = {}
+    if (!form.title.trim()) errs.title = '标题不能为空'
+    if (!SLUG_RE.test(form.slug.trim())) errs.slug = 'slug 只能是小写字母、数字与连字符'
+    if (status === 'published' && !form.category_id) errs.category_id = '发布前必须选择分类'
+    if (form.seo_title.length > 70) errs.seo_title = '不超过 70 字'
+    if (form.seo_description.length > 160) errs.seo_description = '不超过 160 字'
+    setFieldErrors(errs)
+    if (Object.keys(errs).length) return
+
+    const payload: PostCreate = {
+      title: form.title.trim(),
+      slug: form.slug.trim(),
+      body_md: form.body_md || null,
+      category_id: form.category_id ? Number(form.category_id) : null,
+      status: status ?? form.status,
+      published_at: localInputToIso(form.published_at),
+      seo_title: form.seo_title.trim() || null,
+      seo_description: form.seo_description.trim() || null,
+      tag_ids: form.tag_ids,
+    }
+
+    setBusy(true)
+    setError(null)
+    try {
+      if (isNew) {
+        const created = await client.createPost(payload)
+        navigate(`/posts/${created.id}`, { replace: true })
+        return
+      }
+      const updated = await client.updatePost(Number(id), payload as PostUpdate)
+      setForm(fromDetail(updated))
+      setSaved(true)
+    } catch (err) {
+      if (err instanceof ApiError && err.issues.length) {
+        const mapped: Record<string, string> = {}
+        for (const issue of err.issues) mapped[String(issue.loc[issue.loc.length - 1])] = issue.msg
+        setFieldErrors(mapped)
+      } else {
+        setError(err instanceof Error ? err.message : '保存失败')
+      }
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function remove() {
+    if (!client || isNew) return
+    setBusy(true)
+    try {
+      await client.deletePost(Number(id))
+      navigate('/posts', { replace: true })
+    } catch (err) {
+      setError(err instanceof Error ? err.message : '删除失败')
+      setConfirmDelete(false)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  if (loading) return <div className="empty-row">加载中…</div>
+
+  return (
+    <form onSubmit={(e) => void submit(e)}>
+      <div className="page-head">
+        <div>
+          <h1 className="page-title">{isNew ? '新建文章' : '编辑文章'}</h1>
+          <p className="page-sub">
+            <Link to="/posts">← 返回博客列表</Link>
+            {saved ? (
+              <span className="muted" style={{ marginLeft: 12 }}>
+                已保存
+              </span>
+            ) : null}
+          </p>
+        </div>
+        <div className="page-actions">
+          <Can code="post:write">
+            <button className="btn" disabled={busy} onClick={(e) => void submit(e, 'draft')} type="button">
+              存草稿
+            </button>
+            <button className="btn btn--primary" disabled={busy} onClick={(e) => void submit(e, 'published')} type="button">
+              发布
+            </button>
+          </Can>
+        </div>
+      </div>
+
+      {error ? <div className="login-error">{error}</div> : null}
+
+      <div className="form-grid">
+        <section className="card">
+          <div className="card__body">
+            <div className="field">
+              <label htmlFor="title">标题</label>
+              <input id="title" onChange={(e) => set('title', e.target.value)} value={form.title} />
+              {fieldErrors.title ? <span className="hint field-error">{fieldErrors.title}</span> : null}
+            </div>
+            <div className="field-row">
+              <div className="field">
+                <label htmlFor="slug">Slug</label>
+                <input id="slug" onChange={(e) => set('slug', e.target.value)} value={form.slug} />
+                {fieldErrors.slug ? <span className="hint field-error">{fieldErrors.slug}</span> : <span className="hint">公开地址：/blog/{form.slug || '…'}</span>}
+              </div>
+              <div className="field">
+                <label htmlFor="published">发布时间</label>
+                <input id="published" onChange={(e) => set('published_at', e.target.value)} type="datetime-local" value={form.published_at} />
+              </div>
+            </div>
+            <div className="field">
+              <label htmlFor="body">正文（Markdown）</label>
+              <textarea id="body" onChange={(e) => set('body_md', e.target.value)} style={{ minHeight: 320, fontFamily: 'var(--font-mono, monospace)' }} value={form.body_md} />
+            </div>
+          </div>
+        </section>
+
+        <aside className="rail">
+          <section className="card">
+            <div className="card__head">
+              <span>发布设置</span>
+            </div>
+            <div className="card__body">
+              <label htmlFor="status">状态</label>
+              <select id="status" onChange={(e) => set('status', e.target.value as FormState['status'])} value={form.status}>
+                <option value="draft">草稿</option>
+                <option value="published">已发布</option>
+              </select>
+              <label htmlFor="category">分类</label>
+              <select id="category" onChange={(e) => set('category_id', e.target.value)} value={form.category_id}>
+                <option value="">未分类</option>
+                {categories.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name}
+                  </option>
+                ))}
+              </select>
+              {fieldErrors.category_id ? <span className="hint field-error">{fieldErrors.category_id}</span> : null}
+            </div>
+          </section>
+
+          <section className="card">
+            <div className="card__head">
+              <span>标签</span>
+            </div>
+            <div className="card__body">
+              {tags.map((t) => (
+                <label className="perm-item" key={t.id} style={{ display: 'flex', gap: 8, marginBottom: 6 }}>
+                  <input
+                    checked={form.tag_ids.includes(t.id)}
+                    onChange={(e) => set('tag_ids', e.target.checked ? [...form.tag_ids, t.id] : form.tag_ids.filter((x) => x !== t.id))}
+                    type="checkbox"
+                  />
+                  <span>{t.name}</span>
+                </label>
+              ))}
+            </div>
+          </section>
+
+          <section className="card">
+            <div className="card__head">
+              <span>SEO</span>
+            </div>
+            <div className="card__body">
+              <label htmlFor="seo-title">Title（{counts.title}/70）</label>
+              <input id="seo-title" onChange={(e) => set('seo_title', e.target.value)} value={form.seo_title} />
+              <label htmlFor="seo-desc">Meta 描述（{counts.desc}/160）</label>
+              <input id="seo-desc" onChange={(e) => set('seo_description', e.target.value)} value={form.seo_description} />
+            </div>
+          </section>
+
+          <Can code="post:write">
+            {isNew ? null : (
+              <section className="card">
+                <div className="card__body">
+                  <button className="btn btn--danger" onClick={() => setConfirmDelete(true)} type="button">
+                    删除文章
+                  </button>
+                </div>
+              </section>
+            )}
+          </Can>
+        </aside>
+      </div>
+
+      <ConfirmDialog busy={busy} message="删除后无法恢复。" onCancel={() => setConfirmDelete(false)} onConfirm={() => void remove()} open={confirmDelete} title="删除这篇文章？" />
+    </form>
+  )
+}

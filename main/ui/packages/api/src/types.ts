@@ -17,11 +17,6 @@ export type RoleRef = S['RoleRef']
 export type Tag = S['Tag']
 export type Category = S['Category']
 
-/** `{ items: T[] }` 形状（无分页的清单接口）。 */
-export type ItemList<T> = { items: T[] }
-export type TagList = ItemList<Tag>
-export type PermissionList = ItemList<Permission>
-
 export type WorkList = S['WorkList']
 export type WorkSummary = S['WorkSummary']
 export type WorkDetail = S['WorkDetail']
@@ -31,8 +26,66 @@ export type WorkUpdate = S['WorkUpdate']
 export type ContentStatus = S['ContentStatus']
 export type WorkStatus = NonNullable<paths['/api/admin/works']['get']['parameters']['query']>['status']
 
+export type PostList = S['PostList']
+export type PostSummary = S['PostSummary']
+export type PostDetail = S['PostDetail']
+export type PostInput = S['PostInput']
+export type PostCreate = S['PostCreate']
+export type PostUpdate = S['PostUpdate']
+
+export type InquiryList = S['InquiryList']
+export type InquirySummary = S['InquirySummary']
+export type InquiryDetail = S['InquiryDetail']
+export type InquiryNote = S['InquiryNote']
+export type InquiryUpdate = S['InquiryUpdate']
+export type InquiryStatus = S['InquiryStatus']
+export type InquiryCounts = S['InquiryCounts']
+
+export type ResumeSummary = S['ResumeSummary']
+export type ResumeDetail = S['ResumeDetail']
+export type ResumeInput = S['ResumeInput']
+export type ResumeCreate = S['ResumeCreate']
+export type ResumeUpdate = S['ResumeUpdate']
+export type ResumeContent = S['ResumeContent']
+export type ResumeExperience = S['ResumeExperience']
+export type ResumeEducation = S['ResumeEducation']
+export type ResumeLanguage = S['ResumeLanguage']
+
+export type UserList = S['UserList']
+export type UserSummary = S['UserSummary']
+export type UserDetail = S['UserDetail']
+export type UserCreate = S['UserCreate']
+export type UserUpdate = S['UserUpdate']
+
+export type RoleSummary = S['RoleSummary']
+export type RoleDetail = S['RoleDetail']
+export type RoleInput = S['RoleInput']
+
+export type MenuInput = S['MenuInput']
+export type MenuType = S['MenuType']
+
+export type DictType = S['DictType']
+export type DictTypeInput = S['DictTypeInput']
+export type DictItem = S['DictItem']
+export type DictItemInput = S['DictItemInput']
+
+export type OperationLog = S['OperationLog']
+export type OperationLogList = S['OperationLogList']
+export type LogAction = S['LogAction']
+export type EntityStatus = S['EntityStatus']
+
 export type LoginRequest = S['LoginRequest']
 export type LoginResponse = S['LoginResponse']
+
+/** `{ items: T[] }` 形状（无分页的清单接口）。 */
+export type ItemList<T> = { items: T[] }
+export type TagList = ItemList<Tag>
+export type PermissionList = ItemList<Permission>
+export type CategoryList = ItemList<Category>
+export type RoleSummaryList = ItemList<RoleSummary>
+export type ResumeSummaryList = ItemList<ResumeSummary>
+export type DictTypeListFixture = ItemList<DictType>
+export type DictItemListFixture = ItemList<DictItem>
 
 export type Paginated<T> = {
   items: T[]

@@ -1,4 +1,45 @@
-import type { CurrentUser, LayoutPreference, LoginRequest, LoginResponse, NavigationTree, Permission, Tag, WorkCreate, WorkDetail, WorkList, WorkUpdate } from './types'
+import type {
+  Category,
+  CurrentUser,
+  DictItem,
+  DictItemInput,
+  DictType,
+  DictTypeInput,
+  InquiryDetail,
+  InquiryList,
+  InquiryNote,
+  InquiryUpdate,
+  LayoutPreference,
+  LoginRequest,
+  LoginResponse,
+  MenuInput,
+  MenuNode,
+  MenuTree,
+  NavigationTree,
+  OperationLogList,
+  Permission,
+  PermissionCode,
+  PostCreate,
+  PostDetail,
+  PostList,
+  PostUpdate,
+  ResumeCreate,
+  ResumeDetail,
+  ResumeSummary,
+  ResumeUpdate,
+  RoleDetail,
+  RoleInput,
+  RoleSummary,
+  Tag,
+  UserCreate,
+  UserDetail,
+  UserList,
+  UserUpdate,
+  WorkCreate,
+  WorkDetail,
+  WorkList,
+  WorkUpdate,
+} from './types'
 
 export type ApiMode = 'mock' | 'http'
 
@@ -8,6 +49,22 @@ export interface WorkListQuery {
   status?: 'draft' | 'published'
   q?: string
   tag?: string
+}
+
+export interface PostListQuery {
+  page?: number
+  size?: number
+  status?: 'draft' | 'published' | 'scheduled'
+  q?: string
+  category?: string
+  tag?: string
+}
+
+export interface InquiryListQuery {
+  page?: number
+  size?: number
+  status?: 'new' | 'following' | 'won' | 'closed'
+  q?: string
 }
 
 export interface AdminClient {
@@ -22,12 +79,78 @@ export interface AdminClient {
   setLayoutPreference(pref: LayoutPreference): Promise<LayoutPreference>
 
   listTags(): Promise<Tag[]>
+  listCategories(): Promise<Category[]>
 
   listWorks(query?: WorkListQuery): Promise<WorkList>
   getWork(id: number): Promise<WorkDetail>
   createWork(body: WorkCreate): Promise<WorkDetail>
   updateWork(id: number, body: WorkUpdate): Promise<WorkDetail>
   deleteWork(id: number): Promise<void>
+
+  listPosts(query?: PostListQuery): Promise<PostList>
+  getPost(id: number): Promise<PostDetail>
+  createPost(body: PostCreate): Promise<PostDetail>
+  updatePost(id: number, body: PostUpdate): Promise<PostDetail>
+  deletePost(id: number): Promise<void>
+
+  listInquiries(query?: InquiryListQuery): Promise<InquiryList>
+  getInquiry(id: number): Promise<InquiryDetail>
+  updateInquiry(id: number, body: InquiryUpdate): Promise<InquiryDetail>
+  addInquiryNote(id: number, body: string): Promise<InquiryNote>
+
+  listResumes(): Promise<ResumeSummary[]>
+  getResume(id: number): Promise<ResumeDetail>
+  createResume(body: ResumeCreate): Promise<ResumeDetail>
+  updateResume(id: number, body: ResumeUpdate): Promise<ResumeDetail>
+  deleteResume(id: number): Promise<void>
+  setDefaultResume(id: number): Promise<ResumeDetail>
+
+  listUsers(query?: UserListQuery): Promise<UserList>
+  getUser(id: number): Promise<UserDetail>
+  createUser(body: UserCreate): Promise<UserDetail>
+  updateUser(id: number, body: UserUpdate): Promise<UserDetail>
+  resetUserPassword(id: number, password: string): Promise<void>
+
+  listRoles(): Promise<RoleSummary[]>
+  getRole(id: number): Promise<RoleDetail>
+  createRole(body: RoleInput): Promise<RoleDetail>
+  updateRole(id: number, body: RoleInput): Promise<RoleDetail>
+  deleteRole(id: number): Promise<void>
+  setRolePermissions(id: number, codes: PermissionCode[]): Promise<RoleDetail>
+
+  listMenus(): Promise<MenuTree>
+  createMenu(body: MenuInput): Promise<MenuNode>
+  updateMenu(id: number, body: MenuInput): Promise<MenuNode>
+  deleteMenu(id: number): Promise<void>
+
+  listDictTypes(): Promise<DictType[]>
+  createDictType(body: DictTypeInput): Promise<DictType>
+  updateDictType(id: number, body: DictTypeInput): Promise<DictType>
+  deleteDictType(id: number): Promise<void>
+  listDictItems(typeId: number): Promise<DictItem[]>
+  createDictItem(typeId: number, body: DictItemInput): Promise<DictItem>
+  updateDictItem(typeId: number, itemId: number, body: DictItemInput): Promise<DictItem>
+  deleteDictItem(typeId: number, itemId: number): Promise<void>
+
+  listLogs(query?: LogListQuery): Promise<OperationLogList>
+}
+
+export interface UserListQuery {
+  page?: number
+  size?: number
+  q?: string
+  status?: 'enabled' | 'disabled'
+  role_id?: number
+}
+
+export interface LogListQuery {
+  page?: number
+  size?: number
+  q?: string
+  user_id?: number
+  action?: string
+  from?: string
+  to?: string
 }
 
 export interface ApiIssue {

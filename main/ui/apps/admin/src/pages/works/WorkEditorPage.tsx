@@ -357,10 +357,7 @@ export function WorkEditorPage() {
             zIndex: 900,
           }}
         >
-          <div
-            className="card"
-            style={{ padding: 24, maxWidth: 400, width: 'calc(100% - 32px)', boxShadow: 'var(--shadow-lg)' }}
-          >
+          <div className="card" style={{ padding: 24, maxWidth: 400, width: 'calc(100% - 32px)', boxShadow: 'var(--shadow-lg)' }}>
             <h2 style={{ fontSize: 16, marginTop: 0 }}>删除这条作品？</h2>
             <p className="muted">删除后无法恢复。</p>
             <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>

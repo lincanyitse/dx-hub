@@ -2,9 +2,22 @@ import { createBrowserRouter, Navigate } from 'react-router'
 
 import { RequireAuth, RequirePermission } from '@/auth/guards'
 import { AdminShell } from '@/layout/AdminShell'
+import { InquiriesListPage } from '@/pages/inquiries/InquiriesListPage'
+import { InquiryDetailPage } from '@/pages/inquiries/InquiryDetailPage'
 import { LoginPage } from '@/pages/login/LoginPage'
 import { NotFoundPage } from '@/pages/NotFoundPage'
-import { UsersPlaceholderPage } from '@/pages/system/UsersPlaceholderPage'
+import { PostEditorPage } from '@/pages/posts/PostEditorPage'
+import { PostsListPage } from '@/pages/posts/PostsListPage'
+import { ResumeEditorPage } from '@/pages/resumes/ResumeEditorPage'
+import { ResumesListPage } from '@/pages/resumes/ResumesListPage'
+import { DictItemsPage } from '@/pages/system/DictItemsPage'
+import { DictTypesPage } from '@/pages/system/DictTypesPage'
+import { LogsPage } from '@/pages/system/LogsPage'
+import { MenusPage } from '@/pages/system/MenusPage'
+import { RoleEditorPage } from '@/pages/system/RoleEditorPage'
+import { RolesListPage } from '@/pages/system/RolesListPage'
+import { UserEditorPage } from '@/pages/system/UserEditorPage'
+import { UsersListPage } from '@/pages/system/UsersListPage'
 import { WorkEditorPage } from '@/pages/works/WorkEditorPage'
 import { WorksListPage } from '@/pages/works/WorksListPage'
 
@@ -19,10 +32,8 @@ export const router = createBrowserRouter(
         {
           element: <AdminShell />,
           children: [
-            {
-              path: '/',
-              element: <Navigate replace to="/works" />,
-            },
+            { path: '/', element: <Navigate replace to="/works" /> },
+
             {
               path: '/works',
               element: (
@@ -47,14 +58,155 @@ export const router = createBrowserRouter(
                 </RequirePermission>
               ),
             },
+
+            {
+              path: '/posts',
+              element: (
+                <RequirePermission codes={['post:read']}>
+                  <PostsListPage />
+                </RequirePermission>
+              ),
+            },
+            {
+              path: '/posts/new',
+              element: (
+                <RequirePermission codes={['post:read']}>
+                  <PostEditorPage />
+                </RequirePermission>
+              ),
+            },
+            {
+              path: '/posts/:id',
+              element: (
+                <RequirePermission codes={['post:read']}>
+                  <PostEditorPage />
+                </RequirePermission>
+              ),
+            },
+
+            {
+              path: '/inquiries',
+              element: (
+                <RequirePermission codes={['inquiry:read']}>
+                  <InquiriesListPage />
+                </RequirePermission>
+              ),
+            },
+            {
+              path: '/inquiries/:id',
+              element: (
+                <RequirePermission codes={['inquiry:read']}>
+                  <InquiryDetailPage />
+                </RequirePermission>
+              ),
+            },
+
+            {
+              path: '/resumes',
+              element: (
+                <RequirePermission codes={['resume:read']}>
+                  <ResumesListPage />
+                </RequirePermission>
+              ),
+            },
+            {
+              path: '/resumes/new',
+              element: (
+                <RequirePermission codes={['resume:read']}>
+                  <ResumeEditorPage />
+                </RequirePermission>
+              ),
+            },
+            {
+              path: '/resumes/:id',
+              element: (
+                <RequirePermission codes={['resume:read']}>
+                  <ResumeEditorPage />
+                </RequirePermission>
+              ),
+            },
+
             {
               path: '/system/users',
               element: (
                 <RequirePermission codes={['user:read']}>
-                  <UsersPlaceholderPage />
+                  <UsersListPage />
                 </RequirePermission>
               ),
             },
+            {
+              path: '/system/users/new',
+              element: (
+                <RequirePermission codes={['user:manage']}>
+                  <UserEditorPage />
+                </RequirePermission>
+              ),
+            },
+            {
+              path: '/system/users/:id',
+              element: (
+                <RequirePermission codes={['user:read']}>
+                  <UserEditorPage />
+                </RequirePermission>
+              ),
+            },
+            {
+              path: '/system/roles',
+              element: (
+                <RequirePermission codes={['role:read']}>
+                  <RolesListPage />
+                </RequirePermission>
+              ),
+            },
+            {
+              path: '/system/roles/new',
+              element: (
+                <RequirePermission codes={['role:manage']}>
+                  <RoleEditorPage />
+                </RequirePermission>
+              ),
+            },
+            {
+              path: '/system/roles/:id',
+              element: (
+                <RequirePermission codes={['role:read']}>
+                  <RoleEditorPage />
+                </RequirePermission>
+              ),
+            },
+            {
+              path: '/system/menus',
+              element: (
+                <RequirePermission codes={['menu:read']}>
+                  <MenusPage />
+                </RequirePermission>
+              ),
+            },
+            {
+              path: '/system/dicts',
+              element: (
+                <RequirePermission codes={['dict:read']}>
+                  <DictTypesPage />
+                </RequirePermission>
+              ),
+            },
+            {
+              path: '/system/dicts/:id',
+              element: (
+                <RequirePermission codes={['dict:read']}>
+                  <DictItemsPage />
+                </RequirePermission>
+              ),
+            },
+            {
+              path: '/system/logs',
+              element: (
+                <RequirePermission codes={['log:read']}>
+                  <LogsPage />
+                </RequirePermission>
+              ),
+            },
+
             { path: '*', element: <NotFoundPage /> },
           ],
         },

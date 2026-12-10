@@ -7,16 +7,23 @@ export interface NavItem {
   label: string
   /** Route path; null when the page has no implemented route. */
   to: string | null
-  /** True when the page exists but is not implemented yet. */
+  /** True when the page exists in the contract but has no route yet. */
   pending?: boolean
   children: NavItem[]
 }
 
-/** Mockup page paths → SPA routes. Unmapped pages render as disabled entries. */
+/** Mockup menu paths → SPA routes. */
 const ROUTES: Record<string, string> = {
   'dashboard.html': '/works',
   'works.html': '/works',
+  'blog.html': '/posts',
+  'inquiries.html': '/inquiries',
+  'resume-list.html': '/resumes',
   'users.html': '/system/users',
+  'roles.html': '/system/roles',
+  'menus.html': '/system/menus',
+  'dict-types.html': '/system/dicts',
+  'logs.html': '/system/logs',
 }
 
 export function routeFor(path: string | null | undefined): string | null {
@@ -42,10 +49,7 @@ function visible(nodes: MenuNode[], user: CurrentUser | null): NavItem[] {
     .filter((n) => n.to !== null || n.pending || n.children.length > 0)
 }
 
-/**
- * Sidebar/topnav model: a directory with a single page collapses into one link.
- * Two or more pages stay expandable.
- */
+/** A directory with a single page collapses into one link. */
 export function toNav(nodes: MenuNode[], user: CurrentUser | null): NavItem[] {
   return visible(nodes, user).map((n) => {
     if (n.to === null && !n.pending && n.children.length === 1) {

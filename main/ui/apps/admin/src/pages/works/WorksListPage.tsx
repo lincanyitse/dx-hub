@@ -5,7 +5,7 @@ import type { WorkList } from '@dx-hub/api'
 
 import { Can } from '@/auth/guards'
 import { useAuth } from '@/auth/useAuth'
-import { Pagination, StatusPill, TagNames } from '@/components/table'
+import { ContentPill, Pagination, TagNames } from '@/components/table'
 import { fmtDateTime } from '@/lib/format'
 
 export function WorksListPage() {
@@ -100,7 +100,7 @@ export function WorksListPage() {
                     <TagNames tags={w.tags} />
                   </td>
                   <td>
-                    <StatusPill status={w.status} />
+                    <ContentPill publishedAt={w.published_at} status={w.status} />
                   </td>
                   <td className="num">{w.sort_order}</td>
                   <td className="num">{fmtDateTime(w.updated_at)}</td>

@@ -1,77 +1,99 @@
-import { ApiError, type AdminClient, type ClientOptions, type WorkListQuery } from '../client'
-import type { CurrentUser, LoginRequest, LoginResponse, NavigationTree, Permission, PermissionCode, Tag, WorkCreate, WorkDetail, WorkList, WorkSummary, WorkUpdate } from '../types'
+import { ApiError, type AdminClient, type ClientOptions, type InquiryListQuery, type LogListQuery, type PostListQuery, type UserListQuery, type WorkListQuery } from '../client'
+import type {
+  CurrentUser,
+  DictItemInput,
+  DictTypeInput,
+  InquiryNote,
+  LoginRequest,
+  LoginResponse,
+  MenuInput,
+  NavigationTree,
+  OperationLog,
+  PermissionCode,
+  PostCreate,
+  PostDetail,
+  PostUpdate,
+  ResumeCreate,
+  ResumeDetail,
+  ResumeUpdate,
+  RoleInput,
+  Tag,
+  UserCreate,
+  UserUpdate,
+  WorkCreate,
+  WorkDetail,
+  WorkSummary,
+  WorkUpdate,
+} from '../types'
 import { authLogin } from './fixtures/auth.login'
 import { authLoginEditor } from './fixtures/auth.login.editor'
 import { authMe } from './fixtures/auth.me'
 import { authMeEditor } from './fixtures/auth.me.editor'
-import { menusList } from './fixtures/menus.list'
-import { permissionsList } from './fixtures/permissions.list'
-import { tagsList } from './fixtures/tags.list'
-import { work1 } from './fixtures/work.1'
-import { worksList } from './fixtures/works.list'
+import { logsList } from './fixtures/logs.list'
+import { loadStore, persist, staticData } from './store'
 
 const LATENCY = 120
 
-function delay<T>(value: T): Promise<T> {
-  return new Promise((resolve) => setTimeout(() => resolve(value), LATENCY))
+const delay = <T>(value: T): Promise<T> => new Promise((r) => setTimeout(() => r(value), LATENCY))
+const clone = <T>(v: T): T => structuredClone(v)
+const now = () => new Date().toISOString().replace(/\.\d{3}Z$/, 'Z')
+
+function page<T>(items: T[], p = 1, size = 20) {
+  const start = (p - 1) * size
+  return { items: items.slice(start, start + size), total: items.length, page: p, size }
 }
 
-function clone<T>(value: T): T {
-  return structuredClone(value)
-}
+export function createMockClient(options: ClientOptions): AdminClient {
+  const restored = options.getToken()
+  let currentUser: CurrentUser | null = restored ? clone(restored.includes('editor') ? authMeEditor : authMe) : null
 
-// ---- in-memory store -------------------------------------------------------
+  const store = loadStore()
+  const logs: OperationLog[] = clone(logsList.items)
+  let nextLogId = Math.max(...logs.map((l) => l.id)) + 1
 
-type Store = {
-  works: WorkDetail[]
-  nextWorkId: number
-}
-
-const STORE_KEY = 'dxh.mock.works'
-
-function seed(): Store {
-  const list = clone(worksList.items)
-  const works: WorkDetail[] = list.map((w) => {
-    if (w.id === work1.id) return clone(work1)
-    return {
-      ...clone(w),
-      body_md: null,
-      cover_url: null,
-      role: null,
-      tech_stack: [],
-      period: null,
-      external_url: null,
-      seo_title: null,
-      seo_description: null,
-    }
-  })
-  return { works, nextWorkId: Math.max(...works.map((w) => w.id)) + 1 }
-}
-
-function loadStore(): Store {
-  try {
-    const raw = sessionStorage.getItem(STORE_KEY)
-    if (raw) return JSON.parse(raw) as Store
-  } catch {
-    /* storage unavailable */
+  function can(code: PermissionCode): boolean {
+    const perms: readonly string[] = currentUser?.permissions ?? []
+    if (perms.includes(code)) return true
+    const manage = code.replace(/:read$/, ':manage')
+    return manage !== code && perms.includes(manage)
   }
-  return seed()
-}
 
-function persist(s: Store) {
-  try {
-    sessionStorage.setItem(STORE_KEY, JSON.stringify(s))
-  } catch {
-    /* storage unavailable */
+  const requireAuth = () => {
+    if (!currentUser) throw new ApiError(401, '未登录或登录已过期')
+    return currentUser
   }
-}
 
-let store: Store = loadStore()
+  const requirePerm = (code: PermissionCode) => {
+    requireAuth()
+    if (!can(code)) throw new ApiError(403, `缺少权限：${code}`)
+  }
 
-// ---- helpers ---------------------------------------------------------------
+  function log(action: string, targetType: string | null, targetId: string | null, summary: string) {
+    logs.unshift({
+      id: nextLogId++,
+      user_id: currentUser?.id ?? null,
+      user_email: currentUser?.email ?? 'system',
+      action: action as OperationLog['action'],
+      target_type: targetType,
+      target_id: targetId,
+      summary,
+      ip: '127.0.0.1',
+      user_agent: navigator.userAgent,
+      created_at: now(),
+    })
+  }
 
-function toSummary(w: WorkDetail): WorkSummary {
-  return {
+  function tagsFor(ids: number[] | undefined): Tag[] {
+    const all = staticData.tags()
+    return (ids ?? []).map((id) => all.find((t) => t.id === id)).filter((t): t is Tag => Boolean(t))
+  }
+
+  function resolveCategory(id: number | null | undefined) {
+    if (id == null) return null
+    return staticData.categories().find((c) => c.id === id) ?? null
+  }
+
+  const toWorkSummary = (w: WorkDetail): WorkSummary => ({
     id: w.id,
     slug: w.slug,
     title: w.title,
@@ -83,83 +105,16 @@ function toSummary(w: WorkDetail): WorkSummary {
     tags: w.tags,
     created_at: w.created_at,
     updated_at: w.updated_at,
-  }
-}
+  })
 
-function nowIso(): string {
-  return new Date().toISOString().replace(/\.\d{3}Z$/, 'Z')
-}
-
-function matches(w: WorkDetail, query: WorkListQuery): boolean {
-  if (query.status && w.status !== query.status) return false
-  if (query.q) {
-    const q = query.q.toLowerCase()
-    const hay = `${w.title} ${w.summary ?? ''}`.toLowerCase()
-    if (!hay.includes(q)) return false
-  }
-  if (query.tag && !w.tags.some((t) => t.slug === query.tag)) return false
-  return true
-}
-
-function visibleMenus(nodes: NavigationTree['items'], can: (code: PermissionCode) => boolean): NavigationTree['items'] {
-  return nodes
-    .filter((n) => n.menu_type !== 'button' && !n.hidden && (!n.permission_code || can(n.permission_code)))
-    .map((n) => ({ ...n, children: visibleMenus(n.children ?? [], can) }))
-    .filter((n) => n.menu_type !== 'directory' || n.children.length > 0)
-}
-
-// ---- client ----------------------------------------------------------------
-
-export function createMockClient(options: ClientOptions): AdminClient {
-  // Restore the identity from a persisted token so a page reload stays signed in.
-  function userForToken(): CurrentUser | null {
-    const token = options.getToken()
-    if (!token) return null
-    return token.includes('editor') ? clone(authMeEditor) : clone(authMe)
+  function visibleMenus(nodes: NavigationTree['items']): NavigationTree['items'] {
+    return nodes
+      .filter((n) => n.menu_type !== 'button' && !n.hidden && (!n.permission_code || can(n.permission_code)))
+      .map((n) => ({ ...n, children: visibleMenus(n.children ?? []) }))
+      .filter((n) => n.menu_type !== 'directory' || n.children.length > 0)
   }
 
-  let currentUser: CurrentUser | null = userForToken()
-
-  function can(code: PermissionCode): boolean {
-    const perms: readonly string[] = currentUser?.permissions ?? []
-    if (perms.includes(code)) return true
-    const manage = code.replace(/:read$/, ':manage')
-    return manage !== code && perms.includes(manage)
-  }
-
-  function requireAuth(): CurrentUser {
-    if (!currentUser) throw new ApiError(401, '未登录或登录已过期')
-    return currentUser
-  }
-
-  function requirePerm(code: PermissionCode): void {
-    requireAuth()
-    if (!can(code)) throw new ApiError(403, `缺少权限：${code}`)
-  }
-
-  function allowedTags(): Tag[] {
-    return clone(tagsList.items)
-  }
-
-  function applyTags(ids: number[] | undefined): WorkDetail['tags'] {
-    if (!ids) return []
-    const all = allowedTags()
-    return ids.map((id) => all.find((t) => t.id === id)).filter((t): t is Tag => Boolean(t))
-  }
-
-  function pickUser(req: LoginRequest): LoginResponse {
-    const editorByEmail = req.email.toLowerCase().startsWith('editor')
-    const forced = sessionStorage.getItem('dxh.mock.role')
-    const isEditor = forced === 'editor' || (!forced && editorByEmail)
-    return clone(isEditor ? loginEditorPayload() : authLogin)
-  }
-
-  function loginEditorPayload(): LoginResponse {
-    // auth.login.editor shares the user object with auth.me.editor.
-    return { token: authLoginEditor.token, user: authMeEditor }
-  }
-
-  function userFor(req: LoginRequest): CurrentUser {
+  function loginUser(req: LoginRequest): CurrentUser {
     const forced = sessionStorage.getItem('dxh.mock.role')
     const isEditor = forced === 'editor' || (!forced && req.email.toLowerCase().startsWith('editor'))
     return clone(isEditor ? authMeEditor : authMe)
@@ -170,12 +125,15 @@ export function createMockClient(options: ClientOptions): AdminClient {
       if (!body.password || body.password.length < 8) {
         throw new ApiError(422, '请求校验失败', [{ loc: ['body', 'password'], msg: '密码至少 8 位', type: 'value_error' }])
       }
-      if (!body.email || !body.email.includes('@')) {
+      if (!body.email?.includes('@')) {
         throw new ApiError(422, '请求校验失败', [{ loc: ['body', 'email'], msg: '邮箱格式不正确', type: 'value_error' }])
       }
-      const base = pickUser(body)
-      currentUser = userFor(body)
-      return delay({ ...base, user: clone(currentUser) })
+      currentUser = loginUser(body)
+      const isEditor = currentUser.email.startsWith('editor')
+      return delay({
+        token: isEditor ? authLoginEditor.token : authLogin.token,
+        user: clone(currentUser),
+      } as LoginResponse)
     },
 
     async logout() {
@@ -189,12 +147,12 @@ export function createMockClient(options: ClientOptions): AdminClient {
 
     async navigation() {
       requireAuth()
-      return delay({ items: visibleMenus(clone(menusList.items), can) })
+      return delay({ items: visibleMenus(staticData.menus()) })
     },
 
     async listPermissions() {
       requireAuth()
-      return delay(clone(permissionsList.items) as Permission[])
+      return delay(staticData.permissions())
     },
 
     async getLayoutPreference() {
@@ -209,21 +167,24 @@ export function createMockClient(options: ClientOptions): AdminClient {
 
     async listTags() {
       requireAuth()
-      return delay(allowedTags())
+      return delay(staticData.tags())
     },
 
-    async listWorks(query = {}) {
+    async listCategories() {
+      requireAuth()
+      return delay(staticData.categories())
+    },
+
+    // ---- works ----
+    async listWorks(query: WorkListQuery = {}) {
       requirePerm('work:read')
-      const page = query.page ?? 1
-      const size = query.size ?? 20
-      const filtered = store.works.filter((w) => matches(w, query)).sort((a, b) => a.sort_order - b.sort_order || a.id - b.id)
-      const start = (page - 1) * size
-      return delay({
-        items: filtered.slice(start, start + size).map(toSummary),
-        total: filtered.length,
-        page,
-        size,
-      } satisfies WorkList)
+      const list = store.works
+        .filter((w) => (!query.status ? true : w.status === query.status))
+        .filter((w) => (!query.q ? true : `${w.title} ${w.summary ?? ''}`.toLowerCase().includes(query.q.toLowerCase())))
+        .filter((w) => (!query.tag ? true : w.tags.some((t) => t.slug === query.tag)))
+        .sort((a, b) => a.sort_order - b.sort_order || a.id - b.id)
+        .map(toWorkSummary)
+      return delay(page(list, query.page, query.size))
     },
 
     async getWork(id) {
@@ -235,7 +196,7 @@ export function createMockClient(options: ClientOptions): AdminClient {
 
     async createWork(body: WorkCreate) {
       requirePerm('work:write')
-      const ts = nowIso()
+      const ts = now()
       const work: WorkDetail = {
         id: store.nextWorkId++,
         slug: body.slug,
@@ -245,7 +206,7 @@ export function createMockClient(options: ClientOptions): AdminClient {
         status: body.status ?? 'draft',
         sort_order: body.sort_order ?? 0,
         published_at: body.published_at ?? null,
-        tags: applyTags(body.tag_ids),
+        tags: tagsFor(body.tag_ids),
         created_at: ts,
         updated_at: ts,
         body_md: body.body_md ?? null,
@@ -258,6 +219,7 @@ export function createMockClient(options: ClientOptions): AdminClient {
         seo_description: body.seo_description ?? null,
       }
       store.works.push(work)
+      log('work.create', 'work', String(work.id), `新建作品《${work.title}》`)
       persist(store)
       return delay(clone(work))
     },
@@ -266,28 +228,14 @@ export function createMockClient(options: ClientOptions): AdminClient {
       requirePerm('work:write')
       const idx = store.works.findIndex((x) => x.id === id)
       if (idx < 0) throw new ApiError(404, '作品不存在')
-      const prev = store.works[idx]
       const next: WorkDetail = {
-        ...prev,
-        ...(body.title !== undefined ? { title: body.title } : {}),
-        ...(body.slug !== undefined ? { slug: body.slug } : {}),
-        ...(body.summary !== undefined ? { summary: body.summary } : {}),
-        ...(body.year !== undefined ? { year: body.year } : {}),
-        ...(body.status !== undefined ? { status: body.status } : {}),
-        ...(body.sort_order !== undefined ? { sort_order: body.sort_order } : {}),
-        ...(body.published_at !== undefined ? { published_at: body.published_at } : {}),
-        ...(body.body_md !== undefined ? { body_md: body.body_md } : {}),
-        ...(body.cover_url !== undefined ? { cover_url: body.cover_url } : {}),
-        ...(body.role !== undefined ? { role: body.role } : {}),
-        ...(body.tech_stack !== undefined ? { tech_stack: body.tech_stack } : {}),
-        ...(body.period !== undefined ? { period: body.period } : {}),
-        ...(body.external_url !== undefined ? { external_url: body.external_url } : {}),
-        ...(body.seo_title !== undefined ? { seo_title: body.seo_title } : {}),
-        ...(body.seo_description !== undefined ? { seo_description: body.seo_description } : {}),
-        ...(body.tag_ids !== undefined ? { tags: applyTags(body.tag_ids) } : {}),
-        updated_at: nowIso(),
+        ...store.works[idx],
+        ...body,
+        ...(body.tag_ids !== undefined ? { tags: tagsFor(body.tag_ids) } : {}),
+        updated_at: now(),
       }
       store.works[idx] = next
+      log('work.update', 'work', String(id), `更新作品《${next.title}》`)
       persist(store)
       return delay(clone(next))
     },
@@ -296,9 +244,536 @@ export function createMockClient(options: ClientOptions): AdminClient {
       requirePerm('work:write')
       const idx = store.works.findIndex((x) => x.id === id)
       if (idx < 0) throw new ApiError(404, '作品不存在')
-      store.works.splice(idx, 1)
+      const [removed] = store.works.splice(idx, 1)
+      log('work.delete', 'work', String(id), `删除作品《${removed.title}》`)
       persist(store)
       return delay(undefined)
+    },
+
+    // ---- posts ----
+    async listPosts(query: PostListQuery = {}) {
+      requirePerm('post:read')
+      const list = store.posts
+        .filter((p) => {
+          if (!query.status) return true
+          if (query.status === 'scheduled') return p.status === 'published' && !!p.published_at && new Date(p.published_at) > new Date()
+          if (query.status === 'published') return p.status === 'published' && (!p.published_at || new Date(p.published_at) <= new Date())
+          return p.status === 'draft'
+        })
+        .filter((p) => (!query.q ? true : p.title.toLowerCase().includes(query.q.toLowerCase())))
+        .filter((p) => (!query.category ? true : p.category?.slug === query.category))
+        .filter((p) => (!query.tag ? true : p.tags.some((t) => t.slug === query.tag)))
+        .sort((a, b) => (b.published_at ?? '').localeCompare(a.published_at ?? '') || b.id - a.id)
+      return delay(page(list, query.page, query.size))
+    },
+
+    async getPost(id) {
+      requirePerm('post:read')
+      const p = store.posts.find((x) => x.id === id)
+      if (!p) throw new ApiError(404, '文章不存在')
+      return delay(clone(p))
+    },
+
+    async createPost(body: PostCreate) {
+      requirePerm('post:write')
+      if (body.status === 'published' && !can('post:publish')) {
+        throw new ApiError(403, '缺少权限：post:publish')
+      }
+      const ts = now()
+      const post: PostDetail = {
+        id: store.nextPostId++,
+        slug: body.slug,
+        title: body.title,
+        status: body.status ?? 'draft',
+        category: resolveCategory(body.category_id),
+        tags: tagsFor(body.tag_ids),
+        published_at: body.published_at ?? null,
+        reading_minutes: body.body_md ? Math.max(1, Math.round(body.body_md.length / 400)) : null,
+        created_at: ts,
+        updated_at: ts,
+        body_md: body.body_md ?? null,
+        cover_url: body.cover_url ?? null,
+        seo_title: body.seo_title ?? null,
+        seo_description: body.seo_description ?? null,
+      }
+      store.posts.push(post)
+      log('post.create', 'post', String(post.id), `新建文章《${post.title}》`)
+      persist(store)
+      return delay(clone(post))
+    },
+
+    async updatePost(id, body: PostUpdate) {
+      requirePerm('post:write')
+      if (body.status === 'published' && !can('post:publish')) {
+        throw new ApiError(403, '缺少权限：post:publish')
+      }
+      const idx = store.posts.findIndex((x) => x.id === id)
+      if (idx < 0) throw new ApiError(404, '文章不存在')
+      const next: PostDetail = {
+        ...store.posts[idx],
+        ...body,
+        ...(body.category_id !== undefined ? { category: resolveCategory(body.category_id) } : {}),
+        ...(body.tag_ids !== undefined ? { tags: tagsFor(body.tag_ids) } : {}),
+        updated_at: now(),
+      }
+      store.posts[idx] = next
+      log(body.status === 'published' ? 'post.publish' : 'post.update', 'post', String(id), `更新文章《${next.title}》`)
+      persist(store)
+      return delay(clone(next))
+    },
+
+    async deletePost(id) {
+      requirePerm('post:write')
+      const idx = store.posts.findIndex((x) => x.id === id)
+      if (idx < 0) throw new ApiError(404, '文章不存在')
+      const [removed] = store.posts.splice(idx, 1)
+      log('post.delete', 'post', String(id), `删除文章《${removed.title}》`)
+      persist(store)
+      return delay(undefined)
+    },
+
+    // ---- inquiries ----
+    async listInquiries(query: InquiryListQuery = {}) {
+      requirePerm('inquiry:read')
+      const all = store.inquiries
+      const filtered = all
+        .filter((q) => (!query.status ? true : q.status === query.status))
+        .filter((q) => (!query.q ? true : `${q.name} ${q.email}`.toLowerCase().includes(query.q.toLowerCase())))
+        .sort((a, b) => b.created_at.localeCompare(a.created_at))
+      const counts = {
+        all: all.length,
+        new: all.filter((q) => q.status === 'new').length,
+        following: all.filter((q) => q.status === 'following').length,
+        won: all.filter((q) => q.status === 'won').length,
+        closed: all.filter((q) => q.status === 'closed').length,
+      }
+      const paged = page(filtered, query.page, query.size)
+      return delay({
+        items: paged.items.map(({ message: _m, notes: _n, ...rest }) => rest),
+        total: paged.total,
+        page: paged.page,
+        size: paged.size,
+        counts,
+      })
+    },
+
+    async getInquiry(id) {
+      requirePerm('inquiry:read')
+      const q = store.inquiries.find((x) => x.id === id)
+      if (!q) throw new ApiError(404, '询盘不存在')
+      return delay(clone(q))
+    },
+
+    async updateInquiry(id, body) {
+      requirePerm('inquiry:update')
+      const idx = store.inquiries.findIndex((x) => x.id === id)
+      if (idx < 0) throw new ApiError(404, '询盘不存在')
+      const next = { ...store.inquiries[idx], status: body.status, updated_at: now() }
+      store.inquiries[idx] = next
+      log('inquiry.update_status', 'inquiry', String(id), `询盘状态：${body.status}`)
+      persist(store)
+      return delay(clone(next))
+    },
+
+    async addInquiryNote(id, text) {
+      requirePerm('inquiry:update')
+      const idx = store.inquiries.findIndex((x) => x.id === id)
+      if (idx < 0) throw new ApiError(404, '询盘不存在')
+      const note: InquiryNote = {
+        id: Math.max(0, ...store.inquiries[idx].notes.map((n) => n.id)) + 1,
+        body: text,
+        created_at: now(),
+      }
+      store.inquiries[idx] = {
+        ...store.inquiries[idx],
+        notes: [note, ...store.inquiries[idx].notes],
+        updated_at: now(),
+      }
+      log('inquiry.add_note', 'inquiry', String(id), '添加备注')
+      persist(store)
+      return delay(clone(note))
+    },
+
+    // ---- resumes ----
+    async listResumes() {
+      requirePerm('resume:read')
+      const list = [...store.resumes].sort((a, b) => Number(b.is_default) - Number(a.is_default) || b.updated_at.localeCompare(a.updated_at))
+      return delay(
+        list.map(({ id, slug, name, full_name, headline, language, is_default, updated_at }) => ({
+          id,
+          slug,
+          name,
+          full_name,
+          headline,
+          language,
+          is_default,
+          updated_at,
+        })),
+      )
+    },
+
+    async getResume(id) {
+      requirePerm('resume:read')
+      const r = store.resumes.find((x) => x.id === id)
+      if (!r) throw new ApiError(404, '简历不存在')
+      return delay(clone(r))
+    },
+
+    async createResume(body: ResumeCreate) {
+      requirePerm('resume:write')
+      const ts = now()
+      const isFirst = store.resumes.length === 0
+      const resume: ResumeDetail = {
+        id: store.nextResumeId++,
+        slug: body.slug,
+        name: body.name,
+        full_name: body.full_name,
+        headline: body.headline,
+        language: body.language,
+        email: body.email,
+        location: body.location ?? null,
+        summary: body.summary ?? null,
+        content: body.content ?? { experiences: [], education: [], skills: [] },
+        pdf_url: body.pdf_url ?? null,
+        is_default: isFirst,
+        created_at: ts,
+        updated_at: ts,
+      }
+      store.resumes.push(resume)
+      log('resume.create', 'resume', String(resume.id), `新建简历《${resume.name}》`)
+      persist(store)
+      return delay(clone(resume))
+    },
+
+    async updateResume(id, body: ResumeUpdate) {
+      requirePerm('resume:write')
+      const idx = store.resumes.findIndex((x) => x.id === id)
+      if (idx < 0) throw new ApiError(404, '简历不存在')
+      const next = { ...store.resumes[idx], ...body, updated_at: now() }
+      store.resumes[idx] = next
+      log('resume.update', 'resume', String(id), `更新简历《${next.name}》`)
+      persist(store)
+      return delay(clone(next))
+    },
+
+    async deleteResume(id) {
+      requirePerm('resume:write')
+      const idx = store.resumes.findIndex((x) => x.id === id)
+      if (idx < 0) throw new ApiError(404, '简历不存在')
+      if (store.resumes[idx].is_default && store.resumes.length > 1) {
+        throw new ApiError(409, '不能删除默认简历，请先切换默认')
+      }
+      const [removed] = store.resumes.splice(idx, 1)
+      log('resume.delete', 'resume', String(id), `删除简历《${removed.name}》`)
+      persist(store)
+      return delay(undefined)
+    },
+
+    async setDefaultResume(id) {
+      requirePerm('resume:write')
+      const idx = store.resumes.findIndex((x) => x.id === id)
+      if (idx < 0) throw new ApiError(404, '简历不存在')
+      store.resumes = store.resumes.map((r) => ({ ...r, is_default: r.id === id }))
+      log('resume.set_default', 'resume', String(id), `设为默认：${store.resumes[idx].name}`)
+      persist(store)
+      return delay(clone(store.resumes[idx]))
+    },
+
+    // ---- users ----
+    async listUsers(query: UserListQuery = {}) {
+      requirePerm('user:read')
+      const list = store.users
+        .filter((u) => (!query.status ? true : u.status === query.status))
+        .filter((u) => (!query.q ? true : `${u.display_name} ${u.email}`.toLowerCase().includes(query.q.toLowerCase())))
+        .filter((u) => (!query.role_id ? true : u.roles.some((r) => r.id === query.role_id)))
+      return delay(page(list, query.page, query.size))
+    },
+
+    async getUser(id) {
+      requirePerm('user:read')
+      const u = store.users.find((x) => x.id === id)
+      if (!u) throw new ApiError(404, '用户不存在')
+      return delay(clone(u))
+    },
+
+    async createUser(body: UserCreate) {
+      requirePerm('user:manage')
+      if (store.users.some((u) => u.email === body.email)) {
+        throw new ApiError(409, '邮箱已存在')
+      }
+      const ts = now()
+      const roles = store.roles.filter((r) => (body.role_ids ?? []).includes(r.id)).map(({ id, code, name }) => ({ id, code, name }))
+      const user = {
+        id: store.nextUserId++,
+        email: body.email,
+        display_name: body.display_name,
+        status: body.status ?? 'enabled',
+        roles,
+        last_login_at: null,
+        created_at: ts,
+        updated_at: ts,
+      }
+      store.users.push(user)
+      log('user.create', 'user', String(user.id), `新建用户《${user.display_name}》`)
+      persist(store)
+      return delay(clone(user))
+    },
+
+    async updateUser(id, body: UserUpdate) {
+      requirePerm('user:manage')
+      const idx = store.users.findIndex((x) => x.id === id)
+      if (idx < 0) throw new ApiError(404, '用户不存在')
+      const prev = store.users[idx]
+      if (id === currentUser?.id && body.status === 'disabled') {
+        throw new ApiError(409, '不能禁用自己')
+      }
+      const roles = body.role_ids !== undefined ? store.roles.filter((r) => body.role_ids!.includes(r.id)).map(({ id: rid, code, name }) => ({ id: rid, code, name })) : prev.roles
+      const next = { ...prev, ...body, roles, updated_at: now() }
+      store.users[idx] = next
+      log(body.status !== undefined ? 'user.change_status' : 'user.update', 'user', String(id), `更新用户《${next.display_name}》`)
+      persist(store)
+      return delay(clone(next))
+    },
+
+    async resetUserPassword(id, password) {
+      requirePerm('user:manage')
+      if (!store.users.some((u) => u.id === id)) throw new ApiError(404, '用户不存在')
+      if (password.length < 8) {
+        throw new ApiError(422, '请求校验失败', [{ loc: ['body', 'new_password'], msg: '密码至少 8 位', type: 'value_error' }])
+      }
+      log('user.reset_password', 'user', String(id), '重置密码')
+      persist(store)
+      return delay(undefined)
+    },
+
+    // ---- roles ----
+    async listRoles() {
+      requirePerm('role:read')
+      return delay(
+        store.roles.map((r) => ({
+          id: r.id,
+          code: r.code,
+          name: r.name,
+          description: r.description,
+          is_system: r.is_system,
+          status: r.status,
+          user_count: store.users.filter((u) => u.roles.some((ur) => ur.id === r.id)).length,
+          permission_count: r.permission_codes.length,
+          created_at: r.created_at,
+        })),
+      )
+    },
+
+    async getRole(id) {
+      requirePerm('role:read')
+      const r = store.roles.find((x) => x.id === id)
+      if (!r) throw new ApiError(404, '角色不存在')
+      return delay(clone(r))
+    },
+
+    async createRole(body: RoleInput) {
+      requirePerm('role:manage')
+      if (!body.code || !body.name) {
+        throw new ApiError(422, '请求校验失败', [{ loc: ['body', 'code'], msg: 'code 与名称必填', type: 'value_error' }])
+      }
+      if (store.roles.some((r) => r.code === body.code)) throw new ApiError(409, '角色 code 已存在')
+      const role = {
+        id: store.nextRoleId++,
+        code: body.code,
+        name: body.name,
+        description: body.description ?? null,
+        is_system: false,
+        status: body.status ?? 'enabled',
+        user_count: 0,
+        permission_count: 0,
+        permission_codes: [] as PermissionCode[],
+        created_at: now(),
+      }
+      store.roles.push(role)
+      log('role.create', 'role', String(role.id), `新建角色《${role.name}》`)
+      persist(store)
+      return delay(clone(role))
+    },
+
+    async updateRole(id, body: RoleInput) {
+      requirePerm('role:manage')
+      const idx = store.roles.findIndex((x) => x.id === id)
+      if (idx < 0) throw new ApiError(404, '角色不存在')
+      const prev = store.roles[idx]
+      if (prev.is_system && body.code && body.code !== prev.code) {
+        throw new ApiError(409, '系统角色 code 不可修改')
+      }
+      const next = { ...prev, name: body.name ?? prev.name, description: body.description ?? prev.description, status: body.status ?? prev.status }
+      store.roles[idx] = next
+      log('role.update', 'role', String(id), `更新角色《${next.name}》`)
+      persist(store)
+      return delay(clone(next))
+    },
+
+    async deleteRole(id) {
+      requirePerm('role:manage')
+      const idx = store.roles.findIndex((x) => x.id === id)
+      if (idx < 0) throw new ApiError(404, '角色不存在')
+      if (store.roles[idx].is_system) throw new ApiError(409, '系统角色不可删除')
+      if (store.users.some((u) => u.roles.some((r) => r.id === id))) {
+        throw new ApiError(409, '仍有用户使用该角色')
+      }
+      const [removed] = store.roles.splice(idx, 1)
+      log('role.delete', 'role', String(id), `删除角色《${removed.name}》`)
+      persist(store)
+      return delay(undefined)
+    },
+
+    async setRolePermissions(id, codes) {
+      requirePerm('role:manage')
+      const idx = store.roles.findIndex((x) => x.id === id)
+      if (idx < 0) throw new ApiError(404, '角色不存在')
+      if (store.roles[idx].is_system) throw new ApiError(409, '系统角色权限不可修改')
+      const valid = new Set(staticData.permissions().map((p) => p.code))
+      const next = { ...store.roles[idx], permission_codes: codes.filter((c) => valid.has(c)), permission_count: codes.length }
+      store.roles[idx] = next
+      log('role.set_permissions', 'role', String(id), `更新角色权限《${next.name}》`)
+      persist(store)
+      return delay(clone(next))
+    },
+
+    // ---- menus ----
+    async listMenus() {
+      requirePerm('menu:read')
+      return delay({ items: staticData.menus() })
+    },
+
+    async createMenu(body: MenuInput) {
+      requirePerm('menu:manage')
+      log('menu.create', 'menu', null, `新建菜单《${body.label ?? ''}》`)
+      throw new ApiError(501, '菜单编辑在契约中已定义，视觉稿阶段的 mock 不落库')
+    },
+
+    async updateMenu(id, body: MenuInput) {
+      requirePerm('menu:manage')
+      log('menu.update', 'menu', String(id), `更新菜单《${body.label ?? ''}》`)
+      throw new ApiError(501, '菜单编辑在契约中已定义，视觉稿阶段的 mock 不落库')
+    },
+
+    async deleteMenu(id) {
+      requirePerm('menu:manage')
+      log('menu.delete', 'menu', String(id), '删除菜单')
+      throw new ApiError(501, '菜单编辑在契约中已定义，视觉稿阶段的 mock 不落库')
+    },
+
+    // ---- dicts ----
+    async listDictTypes() {
+      requirePerm('dict:read')
+      return delay(clone(store.dictTypes))
+    },
+
+    async createDictType(body: DictTypeInput) {
+      requirePerm('dict:manage')
+      if (!body.code || !body.name) throw new ApiError(422, '请求校验失败', [{ loc: ['body', 'code'], msg: 'code 与名称必填', type: 'value_error' }])
+      if (store.dictTypes.some((t) => t.code === body.code)) throw new ApiError(409, '字典 code 已存在')
+      const t = {
+        id: store.nextDictTypeId++,
+        code: body.code,
+        name: body.name,
+        description: body.description ?? null,
+        is_system: false,
+        status: body.status ?? 'enabled',
+        item_count: 0,
+        created_at: now(),
+        updated_at: now(),
+      }
+      store.dictTypes.push(t)
+      log('dict_type.create', 'dict_type', String(t.id), `新建字典《${t.name}》`)
+      persist(store)
+      return delay(clone(t))
+    },
+
+    async updateDictType(id, body: DictTypeInput) {
+      requirePerm('dict:manage')
+      const idx = store.dictTypes.findIndex((x) => x.id === id)
+      if (idx < 0) throw new ApiError(404, '字典不存在')
+      const prev = store.dictTypes[idx]
+      if (prev.is_system && body.code && body.code !== prev.code) throw new ApiError(409, '系统字典 code 不可修改')
+      const next = { ...prev, name: body.name ?? prev.name, description: body.description ?? prev.description, status: body.status ?? prev.status, updated_at: now() }
+      store.dictTypes[idx] = next
+      log('dict_type.update', 'dict_type', String(id), `更新字典《${next.name}》`)
+      persist(store)
+      return delay(clone(next))
+    },
+
+    async deleteDictType(id) {
+      requirePerm('dict:manage')
+      const idx = store.dictTypes.findIndex((x) => x.id === id)
+      if (idx < 0) throw new ApiError(404, '字典不存在')
+      if (store.dictTypes[idx].is_system) throw new ApiError(409, '系统字典不可删除')
+      const [removed] = store.dictTypes.splice(idx, 1)
+      store.dictItems = store.dictItems.filter((i) => i.type_id !== id)
+      log('dict_type.delete', 'dict_type', String(id), `删除字典《${removed.name}》`)
+      persist(store)
+      return delay(undefined)
+    },
+
+    async listDictItems(typeId) {
+      requirePerm('dict:read')
+      return delay(clone(store.dictItems.filter((i) => i.type_id === typeId)))
+    },
+
+    async createDictItem(typeId, body: DictItemInput) {
+      requirePerm('dict:manage')
+      if (!store.dictTypes.some((t) => t.id === typeId)) throw new ApiError(404, '字典不存在')
+      if (store.dictItems.some((i) => i.type_id === typeId && i.value === body.value)) throw new ApiError(409, '值已存在')
+      const item = {
+        id: store.nextDictItemId++,
+        type_id: typeId,
+        value: body.value,
+        label: body.label,
+        sort_order: body.sort_order ?? 0,
+        is_default: body.is_default ?? false,
+        status: body.status ?? 'enabled',
+        created_at: now(),
+        updated_at: now(),
+      }
+      store.dictItems.push(item)
+      const t = store.dictTypes.find((x) => x.id === typeId)!
+      t.item_count += 1
+      log('dict_item.create', 'dict_item', String(item.id), `新建字典项《${item.label}》`)
+      persist(store)
+      return delay(clone(item))
+    },
+
+    async updateDictItem(typeId, itemId, body: DictItemInput) {
+      requirePerm('dict:manage')
+      const idx = store.dictItems.findIndex((i) => i.id === itemId && i.type_id === typeId)
+      if (idx < 0) throw new ApiError(404, '字典项不存在')
+      const next = { ...store.dictItems[idx], ...body, updated_at: now() }
+      store.dictItems[idx] = next
+      log('dict_item.update', 'dict_item', String(itemId), `更新字典项《${next.label}》`)
+      persist(store)
+      return delay(clone(next))
+    },
+
+    async deleteDictItem(typeId, itemId) {
+      requirePerm('dict:manage')
+      const idx = store.dictItems.findIndex((i) => i.id === itemId && i.type_id === typeId)
+      if (idx < 0) throw new ApiError(404, '字典项不存在')
+      const [removed] = store.dictItems.splice(idx, 1)
+      const t = store.dictTypes.find((x) => x.id === typeId)
+      if (t) t.item_count = Math.max(0, t.item_count - 1)
+      log('dict_item.delete', 'dict_item', String(itemId), `删除字典项《${removed.label}》`)
+      persist(store)
+      return delay(undefined)
+    },
+
+    // ---- logs ----
+    async listLogs(query: LogListQuery = {}) {
+      requirePerm('log:read')
+      const list = logs
+        .filter((l) => (!query.action ? true : l.action === query.action))
+        .filter((l) => (!query.user_id ? true : l.user_id === query.user_id))
+        .filter((l) => (!query.q ? true : `${l.user_email} ${l.summary}`.toLowerCase().includes(query.q.toLowerCase())))
+        .filter((l) => (!query.from ? true : l.created_at >= query.from))
+        .filter((l) => (!query.to ? true : l.created_at <= query.to))
+      return delay(page(list, query.page, query.size))
     },
   }
 }
