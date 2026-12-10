@@ -62,6 +62,24 @@ paths:
       - public
       summary: Works
       operationId: listPublicWorks
+      parameters:
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+          default: 1
+          title: Page
+      - name: pageSize
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 100
+          default: 20
+          title: Pagesize
       security: []
       responses:
         '200':
@@ -72,6 +90,13 @@ paths:
                 $ref: '#/components/schemas/PublicWorkPage'
                 type: object
                 title: Response Listpublicworks
+        '422':
+          description: Request validation failed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
   /api/v1/public/works/{slug}:
     get:
       tags:
@@ -125,6 +150,24 @@ paths:
       - public
       summary: Posts
       operationId: listPublicPosts
+      parameters:
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+          default: 1
+          title: Page
+      - name: pageSize
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 100
+          default: 20
+          title: Pagesize
       security: []
       responses:
         '200':
@@ -135,6 +178,12 @@ paths:
                 $ref: '#/components/schemas/PublicPostPage'
                 type: object
                 title: Response Listpublicposts
+        '422':
+          description: Request validation failed
+          content:
+            application/json:
+              schema: *id001
+
   /api/v1/public/posts/{slug}:
     get:
       tags:
@@ -930,6 +979,23 @@ paths:
             application/json:
               schema: *id001
   /api/v1/admin/tags:
+    get:
+      tags:
+      - admin
+      summary: List Tags
+      operationId: listAdminTags
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/AdminTag'
+                title: Response Listadmintags
+      security:
+      - bearerAuth: []
     post:
       tags:
       - admin
@@ -950,6 +1016,63 @@ paths:
                 $ref: '#/components/schemas/AdminTag'
                 type: object
                 title: Response Createadmintag
+        '422':
+          description: Request validation failed
+          content:
+            application/json:
+              schema: *id001
+      security:
+      - bearerAuth: []
+  /api/v1/admin/tags/{item_id}:
+    put:
+      tags:
+      - admin
+      summary: Update Tag
+      description: 改名会同步 slug；旧的标签链接会 404。
+      operationId: updateAdminTag
+      parameters:
+      - name: item_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Item Id
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TagBody'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminTag'
+        '422':
+          description: Request validation failed
+          content:
+            application/json:
+              schema: *id001
+      security:
+      - bearerAuth: []
+    delete:
+      tags:
+      - admin
+      summary: Delete Tag
+      description: 删除标签前自动解除作品与文章的关联，之后删除标签本身。
+      operationId: deleteAdminTag
+      parameters:
+      - name: item_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Item Id
+      responses:
+        '204':
+          description: Successful Response
         '422':
           description: Request validation failed
           content:
@@ -1159,6 +1282,24 @@ paths:
       - admin
       summary: List Inquiries
       operationId: listAdminInquiries
+      parameters:
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+          default: 1
+          title: Page
+      - name: pageSize
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 100
+          default: 20
+          title: Pagesize
       responses:
         '200':
           description: Successful Response
@@ -1168,6 +1309,12 @@ paths:
                 $ref: '#/components/schemas/AdminInquiryPage'
                 type: object
                 title: Response Listadmininquiries
+        '422':
+          description: Request validation failed
+          content:
+            application/json:
+              schema: *id001
+
       security:
       - bearerAuth: []
   /api/v1/admin/inquiries/{item_id}:

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { BrowserRouter, NavLink, Outlet, Route, Routes } from "react-router";
 import { adminFetch, getAccessToken, setAccessToken } from "@dx-hub/api-client";
+import { ToastProvider } from "@dx-hub/ui-kit/toast";
 
 import { AccountPage } from "~/pages/account";
 import { Dashboard } from "~/pages/dashboard";
@@ -9,6 +10,7 @@ import { LoginPage } from "~/pages/login";
 import { NotFound } from "~/pages/not-found";
 import { PostsPage } from "~/pages/posts";
 import { ResumePage } from "~/pages/resume";
+import { TagsPage } from "~/pages/tags";
 import { WorksPage } from "~/pages/works";
 
 const NAV = [
@@ -17,6 +19,7 @@ const NAV = [
   { to: "/works", label: "作品" },
   { to: "/posts", label: "博客" },
   { to: "/inquiries", label: "询盘" },
+  { to: "/tags", label: "标签" },
   { to: "/account", label: "账号" },
 ];
 
@@ -64,22 +67,29 @@ export function App() {
     return <p className="boot">加载中…</p>;
   }
   if (!authed || !getAccessToken()) {
-    return <LoginPage onSuccess={() => setAuthed(true)} />;
+    return (
+      <ToastProvider>
+        <LoginPage onSuccess={() => setAuthed(true)} />
+      </ToastProvider>
+    );
   }
 
   return (
-    <BrowserRouter basename="/admin">
-      <Routes>
-        <Route element={<Layout onLogout={() => void logout()} />}>
-          <Route index element={<Dashboard />} />
-          <Route path="resume" element={<ResumePage />} />
-          <Route path="works" element={<WorksPage />} />
-          <Route path="posts" element={<PostsPage />} />
-          <Route path="inquiries" element={<InquiriesPage />} />
-          <Route path="account" element={<AccountPage />} />
-          <Route path="*" element={<NotFound />} />
-        </Route>
-      </Routes>
-    </BrowserRouter>
+    <ToastProvider>
+      <BrowserRouter basename="/admin">
+        <Routes>
+          <Route element={<Layout onLogout={() => void logout()} />}>
+            <Route index element={<Dashboard />} />
+            <Route path="resume" element={<ResumePage />} />
+            <Route path="works" element={<WorksPage />} />
+            <Route path="posts" element={<PostsPage />} />
+            <Route path="inquiries" element={<InquiriesPage />} />
+            <Route path="tags" element={<TagsPage />} />
+            <Route path="account" element={<AccountPage />} />
+            <Route path="*" element={<NotFound />} />
+          </Route>
+        </Routes>
+      </BrowserRouter>
+    </ToastProvider>
   );
 }

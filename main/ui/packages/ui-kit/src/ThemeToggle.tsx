@@ -1,8 +1,10 @@
 import { useSyncExternalStore } from "react";
 
+import styles from "./ThemeToggle.module.css";
+
 type Theme = "system" | "light" | "dark";
 
-const STORAGE_KEY = "dxhub-theme";
+const DEFAULT_STORAGE_KEY = "dxhub-theme";
 const LABELS: Record<Theme, string> = { system: "跟随系统", light: "浅色", dark: "深色" };
 const NEXT: Record<Theme, Theme> = { system: "light", light: "dark", dark: "system" };
 
@@ -15,19 +17,19 @@ function subscribe(listener: () => void) {
   };
 }
 
-/** 页面 head 里的内联脚本已经把保存的主题写到了 <html data-theme>，这里直接读它。 */
+/** 首屏内联脚本已经把保存的主题写到 <html data-theme>，这里直接读它。 */
 function readTheme(): Theme {
   const current = document.documentElement.dataset.theme;
   return current === "light" || current === "dark" ? current : "system";
 }
 
-function applyTheme(next: Theme) {
+function applyTheme(storageKey: string, next: Theme) {
   try {
     if (next === "system") {
-      localStorage.removeItem(STORAGE_KEY);
+      localStorage.removeItem(storageKey);
       delete document.documentElement.dataset.theme;
     } else {
-      localStorage.setItem(STORAGE_KEY, next);
+      localStorage.setItem(storageKey, next);
       document.documentElement.dataset.theme = next;
     }
   } catch {
@@ -36,13 +38,13 @@ function applyTheme(next: Theme) {
   listeners.forEach((listener) => listener());
 }
 
-export function ThemeToggle() {
+export function ThemeToggle({ storageKey = DEFAULT_STORAGE_KEY }: { storageKey?: string }) {
   const theme = useSyncExternalStore(subscribe, readTheme, () => "system" as Theme);
   return (
     <button
       type="button"
-      className="theme-toggle"
-      onClick={() => applyTheme(NEXT[theme])}
+      className={styles.toggle}
+      onClick={() => applyTheme(storageKey, NEXT[theme])}
       aria-label={`主题：${LABELS[theme]}，点击切换`}
     >
       {LABELS[theme]}

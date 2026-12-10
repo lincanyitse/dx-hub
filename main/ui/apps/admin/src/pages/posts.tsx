@@ -1,8 +1,9 @@
+import { SkeletonText } from "@dx-hub/ui-kit";
+import type { AdminCategory, AdminPost } from "@dx-hub/api-client";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 
-import type { AdminCategory, AdminPost } from "@dx-hub/api-client";
-
 import { DeleteWithConfirm } from "~/components/confirm-button";
+import { CoverField, type CoverValue } from "~/components/cover-field";
 import { Feedback, useFeedback } from "~/components/feedback";
 import { ConfirmDialog, Modal } from "~/components/modal";
 import { fromLocalInput, parseTagSlugs, sendJson, toLocalInput } from "~/lib/api";
@@ -98,6 +99,7 @@ function PostForm({
     : EMPTY,
   );
   const [form, setForm] = useState(initial);
+  const [cover, setCover] = useState<CoverValue>(editing?.cover ?? null);
   const [initialSnapshot] = useState(() => snapshotOf(initial));
   const dirty = isDirty(initialSnapshot, form);
   useEffect(() => {
@@ -122,7 +124,7 @@ function PostForm({
       summary: form.summary,
       metaDescription: form.metaDescription,
       bodyMd: form.bodyMd,
-      coverMediaId: editing?.cover?.id ?? null,
+      coverMediaId: cover?.id ?? null,
       categoryId: form.categoryId ? Number(form.categoryId) : null,
       status: form.status,
       publishedAt: fromLocalInput(form.publishedAt),
@@ -178,6 +180,9 @@ function PostForm({
         Meta 描述（发布必填，用于搜索结果摘要）
         <input value={form.metaDescription} onChange={(event) => set("metaDescription", event.target.value)} />
       </label>
+      <div className="wide">
+        <CoverField value={cover} onChange={setCover} />
+      </div>
       <label>
         分类
         <select value={form.categoryId} onChange={(event) => set("categoryId", event.target.value)}>
@@ -383,7 +388,7 @@ export function PostsPage() {
           </button>
         </p>
       ) : null}
-      {posts === null && !postList.failed ? <p className="muted">加载中…</p> : null}
+      {posts === null && !postList.failed ? <SkeletonText lines={6} /> : null}
       {posts !== null && posts.length === 0 ? <p className="muted">还没有文章。</p> : null}
       {posts !== null && posts.length > 0 ? (
         <table className="table">

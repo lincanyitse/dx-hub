@@ -1,8 +1,10 @@
+import { SkeletonText } from "@dx-hub/ui-kit";
+import type { AdminWork } from "@dx-hub/api-client";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 
-import type { AdminWork } from "@dx-hub/api-client";
-
 import { DeleteWithConfirm } from "~/components/confirm-button";
+import { CoverField, type CoverValue } from "~/components/cover-field";
+import { cleanLinks, LinksEditor } from "~/components/links-editor";
 import { Feedback, useFeedback } from "~/components/feedback";
 import { ConfirmDialog, Modal } from "~/components/modal";
 import { fromLocalInput, parseTagSlugs, sendJson, toLocalInput } from "~/lib/api";
@@ -71,10 +73,12 @@ function WorkForm({
         featured: editing.featured,
         status: editing.status,
         publishedAt: toLocalInput(editing.publishedAt),
+        links: editing.links,
       }
-    : EMPTY,
+    : { ...EMPTY, links: [] },
   );
   const [form, setForm] = useState(initial);
+  const [cover, setCover] = useState<CoverValue>(editing?.cover ?? null);
   const [initialSnapshot] = useState(() => snapshotOf(initial));
   const dirty = isDirty(initialSnapshot, form);
   useEffect(() => {
@@ -97,12 +101,13 @@ function WorkForm({
       role: form.role,
       processMd: form.processMd,
       resultMd: form.resultMd,
-      coverMediaId: editing?.cover?.id ?? null,
+      coverMediaId: cover?.id ?? null,
       featured: form.featured,
       status: form.status,
       publishedAt: fromLocalInput(form.publishedAt),
       metaDescription: form.metaDescription,
       tagSlugs: parseTagSlugs(form.tags),
+      links: cleanLinks(form.links),
     };
     const ok = await submitFeedback.run(
       () =>
@@ -160,6 +165,12 @@ function WorkForm({
         Meta 描述（发布必填）
         <input value={form.metaDescription} onChange={(event) => set("metaDescription", event.target.value)} />
       </label>
+      <div className="wide">
+        <CoverField value={cover} onChange={setCover} />
+      </div>
+      <div className="wide">
+        <LinksEditor value={form.links} onChange={(links) => setForm((current) => ({ ...current, links }))} />
+      </div>
       <label>
         状态
         <select value={form.status} onChange={(event) => set("status", event.target.value)}>
@@ -294,7 +305,7 @@ export function WorksPage() {
           </button>
         </p>
       ) : null}
-      {data === null && !failed ? <p className="muted">加载中…</p> : null}
+      {data === null && !failed ? <SkeletonText lines={6} /> : null}
       {data !== null && data.length === 0 ? <p className="muted">还没有作品。</p> : null}
       {data !== null && data.length > 0 ? (
         <table className="table">

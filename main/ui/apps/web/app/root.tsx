@@ -1,3 +1,4 @@
+import { EmptyState, ThemeToggle } from "@dx-hub/ui-kit";
 import type { ReactNode } from "react";
 import {
   isRouteErrorResponse,
@@ -9,7 +10,6 @@ import {
   ScrollRestoration,
 } from "react-router";
 
-import { ThemeToggle } from "~/components/theme-toggle";
 import { siteConfig } from "~/site.config";
 
 import type { Route } from "./+types/root";
@@ -38,6 +38,9 @@ export function Layout({ children }: { children: ReactNode }) {
         <Links />
       </head>
       <body>
+        <noscript>
+          <p className="noscript-note">本站的大部分内容无需 JavaScript 即可阅读；联系表单与标签筛选需要开启 JavaScript。</p>
+        </noscript>
         <a className="skip-link" href="#main">
           跳到正文
         </a>
@@ -46,14 +49,30 @@ export function Layout({ children }: { children: ReactNode }) {
             <NavLink to="/" className="brand">
               {siteConfig.name}
             </NavLink>
-            <nav className="nav" aria-label="主导航">
+            {/* 窄屏用原生 details 折叠，无 JS 也能展开。 */}
+            <details className="nav-disclosure">
+              <summary aria-label="展开导航">
+                <span className="nav-icon" aria-hidden="true">
+                  ☰
+                </span>
+                导航
+              </summary>
+              <nav className="nav" aria-label="主导航">
+                {NAV_ITEMS.map((item) => (
+                  <NavLink key={item.to} to={item.to} end={item.end}>
+                    {item.label}
+                  </NavLink>
+                ))}
+              </nav>
+            </details>
+            <nav className="nav nav-desktop" aria-label="主导航">
               {NAV_ITEMS.map((item) => (
                 <NavLink key={item.to} to={item.to} end={item.end}>
                   {item.label}
                 </NavLink>
               ))}
-              <ThemeToggle />
             </nav>
+            <ThemeToggle />
           </div>
         </header>
         <main id="main" className="container">
@@ -94,14 +113,21 @@ export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
   }
 
   return (
-    <section>
-      <h1>{title}</h1>
-      <p>{details}</p>
+    <>
+      <EmptyState
+        title={title}
+        description={details}
+        action={
+          <NavLink className="button" to="/">
+            返回首页
+          </NavLink>
+        }
+      />
       {stack ? (
         <pre>
           <code>{stack}</code>
         </pre>
       ) : null}
-    </section>
+    </>
   );
 }

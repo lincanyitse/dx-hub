@@ -1,0 +1,31 @@
+.nav {
+  font-size: var(--text-sm);
+}
+
+.list {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.item {
+  color: var(--color-muted);
+  text-decoration: none;
+}
+
+a.item:hover {
+  color: var(--color-accent-strong);
+}
+
+.current {
+  color: var(--color-text);
+  font-weight: 600;
+}
+
+.separator {
+  color: var(--color-border);
+}

@@ -1,3 +1,5 @@
+import { ChipList } from "@dx-hub/ui-kit";
+
 import { apiGet } from "~/lib/api.server";
 import { buildMeta } from "~/lib/seo";
 import type { Resume } from "~/lib/types";
@@ -42,13 +44,7 @@ export default function ResumePage({ loaderData }: Route.ComponentProps) {
           {[...groups].map(([group, names]) => (
             <div key={group}>
               <p className="meta">{group}</p>
-              <ul className="chips">
-                {names.map((name) => (
-                  <li key={name} className="chip">
-                    {name}
-                  </li>
-                ))}
-              </ul>
+              <ChipList items={names.map((name) => ({ key: name, label: name }))} />
             </div>
           ))}
         </section>

@@ -6,7 +6,7 @@ import time
 from collections import defaultdict
 from typing import Any
 
-from fastapi import APIRouter, Depends, Request
+from fastapi import APIRouter, Depends, Query, Request
 from pydantic import BaseModel, EmailStr, Field
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -36,6 +36,7 @@ from app.schemas.content import (
 from app.db.session import get_session
 from app.services.content import (
     current_resume,
+    paginate,
     get_or_create_profile,
     is_visible,
     list_ordered,
@@ -128,8 +129,12 @@ async def resume(session: AsyncSession = Depends(get_session)) -> PublicResume:
 
 
 @router.get("/works", operation_id="listPublicWorks", response_model=PublicWorkPage)
-async def works(session: AsyncSession = Depends(get_session)) -> PublicWorkPage:
-    rows = await public_works(session)
+async def works(
+    page: int = Query(1, ge=1),
+    page_size: int = Query(20, ge=1, le=100, alias="pageSize"),
+    session: AsyncSession = Depends(get_session),
+) -> PublicWorkPage:
+    rows, total = paginate(await public_works(session), page, page_size)
     items = [
         PublicWorkSummary(
             slug=row.slug,
@@ -141,7 +146,7 @@ async def works(session: AsyncSession = Depends(get_session)) -> PublicWorkPage:
         )
         for row in rows
     ]
-    return PublicWorkPage(items=items, total=len(items), page=1, page_size=100)
+    return PublicWorkPage(items=items, total=total, page=page, page_size=page_size)
 
 
 @router.get("/works/{slug}", operation_id="getPublicWork", response_model=PublicWorkDetail)
@@ -175,8 +180,12 @@ def select_tags() -> Any:
 
 
 @router.get("/posts", operation_id="listPublicPosts", response_model=PublicPostPage)
-async def posts(session: AsyncSession = Depends(get_session)) -> PublicPostPage:
-    rows = await public_posts(session)
+async def posts(
+    page: int = Query(1, ge=1),
+    page_size: int = Query(20, ge=1, le=100, alias="pageSize"),
+    session: AsyncSession = Depends(get_session),
+) -> PublicPostPage:
+    rows, total = paginate(await public_posts(session), page, page_size)
     items = [
         PublicPostSummary(
             slug=row.slug,
@@ -188,7 +197,7 @@ async def posts(session: AsyncSession = Depends(get_session)) -> PublicPostPage:
         )
         for row in rows
     ]
-    return PublicPostPage(items=items, total=len(items), page=1, page_size=20)
+    return PublicPostPage(items=items, total=total, page=page, page_size=page_size)
 
 
 @router.get("/posts/{slug}", operation_id="getPublicPost", response_model=PublicPostDetail)

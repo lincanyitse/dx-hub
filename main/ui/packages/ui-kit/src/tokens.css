@@ -1,62 +1,93 @@
+/*
+ * 设计 token。颜色用 light-dark() 一次定义明暗两套，
+ * 手动切换主题只改 color-scheme，不再复制整块变量。
+ */
 :root {
-  color-scheme: light;
-  --color-bg: #f7f6f3;
-  --color-surface: #ffffff;
-  --color-text: #1c1917;
-  --color-muted: #57534e;
-  --color-accent: #0f766e;
-  --color-accent-strong: #115e59;
-  --color-accent-soft: #f0fdfa;
-  --color-on-accent: #ffffff;
-  --color-border: #e7e5e4;
-  --color-ok: #15803d;
-  --color-degraded: #b45309;
-  --color-unknown: #78716c;
-  --shadow-sm: 0 1px 2px rgba(28, 25, 23, 0.05), 0 1px 3px rgba(28, 25, 23, 0.07);
-  --shadow-md: 0 4px 12px -2px rgba(28, 25, 23, 0.1), 0 2px 4px -2px rgba(28, 25, 23, 0.06);
-  --shadow-lg: 0 14px 34px -10px rgba(28, 25, 23, 0.18);
+  color-scheme: light dark;
+
+  --color-bg: light-dark(#f7f6f3, #1c1917);
+  --color-surface: light-dark(#ffffff, #292524);
+  --color-text: light-dark(#1c1917, #f5f5f4);
+  --color-muted: light-dark(#57534e, #a8a29e);
+  --color-accent: light-dark(#0f766e, #5eead4);
+  --color-accent-strong: light-dark(#115e59, #2dd4bf);
+  --color-accent-soft: light-dark(#f0fdfa, rgba(45, 212, 191, 0.09));
+  --color-on-accent: light-dark(#ffffff, #134e4a);
+  --color-border: light-dark(#e7e5e4, #44403c);
+  --color-neutral: light-dark(#78716c, #a8a29e);
+  --color-ok: light-dark(#15803d, #4ade80);
+  --color-ok-soft: light-dark(#f0fdf4, rgba(74, 222, 128, 0.1));
+  --color-degraded: light-dark(#b45309, #fdba74);
+  --color-degraded-soft: light-dark(#fffbeb, rgba(253, 186, 116, 0.1));
+  --color-danger: light-dark(#dc2626, #f87171);
+  --color-on-danger: light-dark(#ffffff, #450a0a);
+  --color-danger-soft: light-dark(#fef2f2, rgba(248, 113, 113, 0.1));
+
+  /* 兼容旧名。 */
+  --color-unknown: var(--color-neutral);
+
+  --shadow-sm: 0 1px 2px light-dark(rgba(28, 25, 23, 0.05), rgba(0, 0, 0, 0.45)),
+    0 1px 3px light-dark(rgba(28, 25, 23, 0.07), rgba(0, 0, 0, 0.4));
+  --shadow-md: 0 4px 12px -2px light-dark(rgba(28, 25, 23, 0.1), rgba(0, 0, 0, 0.55)),
+    0 2px 4px -2px light-dark(rgba(28, 25, 23, 0.06), rgba(0, 0, 0, 0.4));
+  --shadow-lg: 0 14px 34px -10px light-dark(rgba(28, 25, 23, 0.18), rgba(0, 0, 0, 0.65));
+
   --font-sans: "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
-  --space-page: 2rem;
+  --font-mono: ui-monospace, "Cascadia Mono", Consolas, monospace;
+
+  --text-xs: 0.8125rem;
+  --text-sm: 0.875rem;
+  --text-md: 1rem;
+  --text-lg: 1.125rem;
+  --text-xl: 1.375rem;
+  --text-2xl: 1.75rem;
+  --text-display: clamp(2.1rem, 1.5rem + 2.4vw, 2.7rem);
+  --leading-tight: 1.25;
+  --leading-normal: 1.6;
+  --leading-relaxed: 1.75;
+
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2rem;
+  --space-7: 3rem;
+  --space-8: 4rem;
+  --space-page: var(--space-5);
+  --space-section: var(--space-7);
+
+  --radius-sm: 0.35rem;
+  --radius-md: 0.65rem;
+  --radius-lg: 1rem;
+  --radius-xl: 1.25rem;
+  --radius-full: 999px;
+
+  --focus-ring-color: var(--color-accent);
+  --focus-ring-width: 2px;
+
+  --header-height: 3.75rem;
+  --container-narrow: 52rem;
+  --container-wide: 64rem;
+
+  --z-header: 20;
+  --z-toast: 50;
 }
 
-/* 跟随系统：没有手动选择主题时，系统是深色就用深色。 */
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    color-scheme: dark;
-    --color-bg: #1c1917;
-    --color-surface: #292524;
-    --color-text: #f5f5f4;
-    --color-muted: #a8a29e;
-    --color-accent: #5eead4;
-    --color-accent-strong: #2dd4bf;
-    --color-accent-soft: rgba(45, 212, 191, 0.09);
-    --color-on-accent: #134e4a;
-    --color-border: #44403c;
-    --color-ok: #4ade80;
-    --color-degraded: #fdba74;
-    --color-unknown: #a8a29e;
-    --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.45);
-    --shadow-md: 0 4px 14px -2px rgba(0, 0, 0, 0.55);
-    --shadow-lg: 0 16px 38px -10px rgba(0, 0, 0, 0.65);
-  }
+/* 手动选择主题：只改 color-scheme，light-dark() 会跟着换。 */
+:root[data-theme="light"] {
+  color-scheme: light;
 }
 
-/* 手动选择深色。 */
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --color-bg: #1c1917;
-  --color-surface: #292524;
-  --color-text: #f5f5f4;
-  --color-muted: #a8a29e;
-  --color-accent: #5eead4;
-  --color-accent-strong: #2dd4bf;
-  --color-accent-soft: rgba(45, 212, 191, 0.09);
-  --color-on-accent: #134e4a;
-  --color-border: #44403c;
-  --color-ok: #4ade80;
-  --color-degraded: #fdba74;
-  --color-unknown: #a8a29e;
-  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.45);
-  --shadow-md: 0 4px 14px -2px rgba(0, 0, 0, 0.55);
-  --shadow-lg: 0 16px 38px -10px rgba(0, 0, 0, 0.65);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition: none !important;
+    animation: none !important;
+  }
 }

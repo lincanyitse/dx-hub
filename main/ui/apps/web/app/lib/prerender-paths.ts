@@ -30,19 +30,39 @@ function orPlaceholder(slugs: string[]): string[] {
   return slugs.length > 0 ? slugs : [EMPTY_SLUG];
 }
 
-export function buildContentPaths(works: Slugged[], posts: PostListItem[]): string[] {
+export function buildContentPaths(works: Slugged[], posts: PostListItem[], postPageCount = 1): string[] {
   const categories = unique(posts.flatMap((post) => (post.category ? [post.category.slug] : [])));
   const tags = unique(posts.flatMap((post) => post.tags.map((tag) => tag.slug)));
+  const pages = Array.from({ length: Math.max(0, postPageCount - 1) }, (_, index) => `/blog/page/${index + 2}`);
   return [
     ...orPlaceholder(works.map((work) => work.slug)).map((slug) => `/works/${slug}`),
     ...orPlaceholder(posts.map((post) => post.slug)).map((slug) => `/blog/${slug}`),
     ...orPlaceholder(categories).map((slug) => `/blog/category/${slug}`),
     ...orPlaceholder(tags).map((slug) => `/blog/tag/${slug}`),
+    ...pages,
   ];
 }
 
+/** 分页枚举的上限：超过说明数据异常，构建时直接失败而不是无限翻页。 */
+const MAX_PAGES = 200;
+
 export async function collectContentPaths(base: string): Promise<string[]> {
-  const works = await getJson<{ items: Slugged[] }>(base, "/api/v1/public/works");
-  const posts = await getJson<{ items: PostListItem[] }>(base, "/api/v1/public/posts");
-  return buildContentPaths(works.items, posts.items);
+  const works = await getJson<{ items: Slugged[] }>(base, "/api/v1/public/works?pageSize=100");
+  const first = await getJson<{ items: PostListItem[]; total: number; pageSize: number }>(
+    base,
+    "/api/v1/public/posts?pageSize=100",
+  );
+  const pageSize = first.pageSize || 100;
+  const pageCount = Math.max(1, Math.ceil(first.total / pageSize));
+  if (pageCount > MAX_PAGES) {
+    throw new Error(`文章分页数异常：${pageCount} 页超过上限 ${MAX_PAGES}，请检查列表接口的 total/pageSize`);
+  }
+
+  const posts = [...first.items];
+  for (let page = 2; page <= pageCount; page += 1) {
+    const next = await getJson<{ items: PostListItem[] }>(base, `/api/v1/public/posts?page=${page}&pageSize=${pageSize}`);
+    posts.push(...next.items);
+  }
+  console.info(`[prerender] 抓取 ${pageCount} 页、${posts.length} 篇文章、${works.items.length} 个作品`);
+  return buildContentPaths(works.items, posts, pageCount);
 }

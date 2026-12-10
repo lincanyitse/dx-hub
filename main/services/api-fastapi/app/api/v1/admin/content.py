@@ -5,7 +5,7 @@ from __future__ import annotations
 from datetime import UTC, datetime
 from typing import Any
 
-from fastapi import APIRouter, Depends, File, UploadFile
+from fastapi import APIRouter, Depends, File, Query, UploadFile
 from pydantic import Field
 from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -39,10 +39,12 @@ from app.db.models import (
     Media,
     Post,
     PostCategory,
+    PostTag,
     ResumeFile,
     Skill,
     Tag,
     Work,
+    WorkTag,
 )
 from app.db.session import get_session  # noqa: F401
 from app.services.content import (
@@ -51,6 +53,7 @@ from app.services.content import (
     list_ordered,
     media_public,
     move_sort,
+    paginate,
     replace_work_tags,
     save_row,
     set_current_resume,
@@ -329,11 +332,39 @@ async def current_resume_file(item_id: int, session: AsyncSession = Depends(get_
     return OkResponse(ok=True)
 
 
+@router.get("/tags", operation_id="listAdminTags", response_model=list[AdminTag])
+async def list_tags(session: AsyncSession = Depends(get_session)) -> list[AdminTag]:
+    rows = (await session.scalars(select(Tag).order_by(Tag.name))).all()
+    return [AdminTag(id=row.id, name=row.name, slug=row.slug) for row in rows]
+
+
 @router.post("/tags", operation_id="createAdminTag", response_model=AdminTag)
 async def create_tag(body: TagBody, session: AsyncSession = Depends(get_session)) -> AdminTag:
     tag = await upsert_tag(session, body.name, ensure_slug(body.slug))
     await session.commit()
     return AdminTag(id=tag.id, name=tag.name, slug=tag.slug)
+
+
+@router.put("/tags/{item_id}", operation_id="updateAdminTag", response_model=AdminTag)
+async def update_tag(item_id: int, body: TagBody, session: AsyncSession = Depends(get_session)) -> AdminTag:
+    tag = await session.get(Tag, item_id)
+    if tag is None:
+        raise AppError(404, "not_found", "标签不存在")
+    tag.name = body.name
+    tag.slug = ensure_slug(body.slug)
+    await save_row(session, tag)
+    return AdminTag(id=tag.id, name=tag.name, slug=tag.slug)
+
+
+@router.delete("/tags/{item_id}", operation_id="deleteAdminTag", status_code=204)
+async def delete_tag(item_id: int, session: AsyncSession = Depends(get_session)) -> None:
+    # 先解除作品/文章关联再删标签；delete() 语句绕过异步会话的懒加载。
+    await session.execute(delete(WorkTag).where(WorkTag.tag_id == item_id))
+    await session.execute(delete(PostTag).where(PostTag.tag_id == item_id))
+    result = await session.execute(delete(Tag).where(Tag.id == item_id))
+    if result.rowcount == 0:  # type: ignore[attr-defined]
+        raise AppError(404, "not_found", "标签不存在")
+    await session.commit()
 
 
 @router.get("/works", operation_id="listAdminWorks", response_model=list[AdminWork])
@@ -473,8 +504,14 @@ async def replace_post_tags(session: AsyncSession, post: Post, slugs: list[str])
 
 
 @router.get("/inquiries", operation_id="listAdminInquiries", response_model=AdminInquiryPage)
-async def list_inquiries(session: AsyncSession = Depends(get_session)) -> AdminInquiryPage:
-    rows = (await session.scalars(select(Inquiry).order_by(Inquiry.id.desc()))).all()
+async def list_inquiries(
+    page: int = Query(1, ge=1),
+    page_size: int = Query(20, ge=1, le=100, alias="pageSize"),
+    session: AsyncSession = Depends(get_session),
+) -> AdminInquiryPage:
+    rows, total = paginate(
+        list((await session.scalars(select(Inquiry).order_by(Inquiry.id.desc()))).all()), page, page_size
+    )
     items = [
         AdminInquiry(
             id=row.id,
@@ -489,7 +526,7 @@ async def list_inquiries(session: AsyncSession = Depends(get_session)) -> AdminI
         )
         for row in rows
     ]
-    return AdminInquiryPage(items=items, total=len(items), page=1, page_size=20)
+    return AdminInquiryPage(items=items, total=total, page=page, page_size=page_size)
 
 
 @router.patch("/inquiries/{item_id}", operation_id="updateAdminInquiry", response_model=AdminInquiryPatch)

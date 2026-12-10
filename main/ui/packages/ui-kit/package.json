@@ -4,7 +4,9 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
-    "./tokens.css": "./src/tokens.css"
+    "./toast": "./src/toast.tsx",
+    "./tokens.css": "./src/tokens.css",
+    "./base.css": "./src/base.css"
   },
   "scripts": {
     "lint": "eslint .",
@@ -17,9 +19,12 @@
   },
   "devDependencies": {
     "@dx-hub/config": "workspace:*",
+    "@testing-library/dom": "catalog:",
+    "@testing-library/react": "catalog:",
     "@types/react": "catalog:",
     "@types/react-dom": "catalog:",
     "eslint": "catalog:",
+    "jsdom": "catalog:",
     "react": "catalog:",
     "react-dom": "catalog:",
     "typescript": "catalog:",

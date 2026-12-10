@@ -1,3 +1,4 @@
+import { SkeletonText } from "@dx-hub/ui-kit";
 import { useState, type FormEvent } from "react";
 
 import type {
@@ -28,7 +29,7 @@ function ProfileSection() {
     return <p className="feedback error">个人资料加载失败，请刷新重试。</p>;
   }
   if (!data) {
-    return <p className="muted">加载中…</p>;
+    return <SkeletonText lines={5} />;
   }
   return <ProfileForm initial={data} />;
 }
@@ -132,7 +133,7 @@ function SkillsSection() {
     <div className="panel">
       <h2>技能</h2>
       <p className="muted">勾选「核心」的技能会显示在首页。</p>
-      {items === null ? <p className="muted">加载中…</p> : null}
+      {items === null ? <SkeletonText lines={3} /> : null}
       <ul className="chip-list">
         {(items ?? []).map((skill) => (
           <li key={skill.id} className="chip-item">

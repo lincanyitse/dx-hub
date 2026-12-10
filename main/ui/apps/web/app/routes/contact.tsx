@@ -1,3 +1,4 @@
+import { Alert, Button } from "@dx-hub/ui-kit";
 import { useState, type FormEvent } from "react";
 
 import { buildMeta } from "~/lib/seo";
@@ -88,14 +89,12 @@ export default function ContactPage() {
           </label>
         </div>
         <div>
-          <button className="button" type="submit" disabled={state === "loading"}>
+          <Button type="submit" loading={state === "loading"}>
             {state === "loading" ? "提交中…" : "发送"}
-          </button>
+          </Button>
         </div>
         {state !== "idle" && state !== "loading" ? (
-          <p className={`notice${state === "ok" ? " ok" : ""}`} role="status">
-            {MESSAGES[state]}
-          </p>
+          <Alert tone={state === "ok" ? "ok" : "danger"}>{MESSAGES[state]}</Alert>
         ) : null}
       </form>
     </>

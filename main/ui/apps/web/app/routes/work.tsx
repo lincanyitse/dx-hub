@@ -1,4 +1,5 @@
 import { renderMarkdown } from "@dx-hub/markdown";
+import { Breadcrumbs, ChipList, EmptyState } from "@dx-hub/ui-kit";
 import { Link } from "react-router";
 
 import { apiGetOrNull } from "~/lib/api.server";
@@ -36,30 +37,25 @@ export default function WorkPage({ loaderData }: Route.ComponentProps) {
   const { work, processHtml, resultHtml } = loaderData;
   if (!work) {
     return (
-      <section>
-        <h1>作品不存在</h1>
-        <p>
-          <Link to="/works">返回作品列表</Link>
-        </p>
-      </section>
+      <EmptyState
+        title="作品不存在"
+        description="这个地址没有对应的作品，可能已经下线。"
+        action={
+          <Link className="button" to="/works">
+            返回作品列表
+          </Link>
+        }
+      />
     );
   }
   return (
     <article>
-      <p className="meta">
-        <Link to="/works">作品</Link>
-      </p>
+      <Breadcrumbs items={[{ label: "作品", href: "/works" }, { label: work.title }]} linkAs={Link} />
       <h1>{work.title}</h1>
       <p className="lead">{work.summary}</p>
       {work.role ? <p className="meta">我的角色：{work.role}</p> : null}
       {work.tags.length > 0 ? (
-        <ul className="chips">
-          {work.tags.map((tag) => (
-            <li key={tag.slug} className="chip">
-              {tag.name}
-            </li>
-          ))}
-        </ul>
+        <ChipList items={work.tags.map((tag) => ({ key: tag.slug, label: tag.name }))} />
       ) : null}
       {processHtml ? (
         <>

@@ -1,3 +1,4 @@
+import { buttonClassName, Card, CardGrid, ChipList } from "@dx-hub/ui-kit";
 import { Link } from "react-router";
 
 import { apiGet } from "~/lib/api.server";
@@ -25,41 +26,53 @@ export default function Home({ loaderData }: Route.ComponentProps) {
         {profile.headline ? <p className="lead">{profile.headline}</p> : null}
         {profile.bio ? <p>{profile.bio}</p> : null}
         <p className="hero-actions">
-          <Link className="button" to="/contact">
+          <Link className={buttonClassName()} to="/contact">
             发起合作
           </Link>
-          <Link className="button secondary" to="/works">
+          <Link className={buttonClassName({ variant: "secondary" })} to="/works">
             看看作品
           </Link>
         </p>
       </section>
 
+      {siteConfig.services.length > 0 ? (
+        <section aria-labelledby="services-title">
+          <h2 id="services-title">能提供什么</h2>
+          <CardGrid>
+            {siteConfig.services.map((service) => (
+              <li key={service.title}>
+                <Card interactive>
+                  <h3 className="card-title">{service.title}</h3>
+                  <p>{service.description}</p>
+                </Card>
+              </li>
+            ))}
+          </CardGrid>
+        </section>
+      ) : null}
+
       {profile.skills.length > 0 ? (
         <section aria-labelledby="skills-title">
           <h2 id="skills-title">核心技能</h2>
-          <ul className="chips">
-            {profile.skills.map((skill) => (
-              <li key={skill.id} className="chip">
-                {skill.name}
-              </li>
-            ))}
-          </ul>
+          <ChipList items={profile.skills.map((skill) => ({ key: String(skill.id), label: skill.name }))} />
         </section>
       ) : null}
 
       {works.length > 0 ? (
         <section aria-labelledby="works-title">
           <h2 id="works-title">精选作品</h2>
-          <ul className="cards">
+          <CardGrid>
             {works.map((work) => (
-              <li key={work.slug} className="card">
-                <h3>
-                  <Link to={`/works/${work.slug}`}>{work.title}</Link>
-                </h3>
-                <p>{work.summary}</p>
+              <li key={work.slug}>
+                <Card interactive>
+                  <h3 className="card-title">
+                    <Link to={`/works/${work.slug}`}>{work.title}</Link>
+                  </h3>
+                  <p>{work.summary}</p>
+                </Card>
               </li>
             ))}
-          </ul>
+          </CardGrid>
         </section>
       ) : null}
 

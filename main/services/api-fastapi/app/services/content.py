@@ -131,6 +131,12 @@ async def list_ordered(session: AsyncSession, model: type[Any]) -> list[Any]:
     return list((await session.scalars(select(model).order_by(model.sort_order, model.id))).all())
 
 
+def paginate(rows: list[Any], page: int, page_size: int) -> tuple[list[Any], int]:
+    """内存分页：返回当前页记录与总数。数据量增大后应下推到 SQL 的 LIMIT/OFFSET。"""
+    start = (page - 1) * page_size
+    return rows[start : start + page_size], len(rows)
+
+
 async def current_resume(session: AsyncSession) -> ResumeFile | None:
     return await session.scalar(
         select(ResumeFile).options(selectinload(ResumeFile.media)).where(ResumeFile.is_current.is_(True))

@@ -1,3 +1,4 @@
+import { Card, CardGrid, ChipButton, ChipList, EmptyState } from "@dx-hub/ui-kit";
 import { Link, useSearchParams } from "react-router";
 
 import { apiGet } from "~/lib/api.server";
@@ -32,52 +33,38 @@ export default function WorksPage({ loaderData }: Route.ComponentProps) {
     <>
       <h1>作品</h1>
       {tags.size > 0 ? (
-        <ul className="chips" aria-label="按标签筛选">
+        <ul className="chip-list" aria-label="按标签筛选">
           <li>
-            <button
-              type="button"
-              className="chip"
-              aria-pressed={!activeTag}
-              onClick={() => setParams({})}
-            >
+            <ChipButton pressed={!activeTag} onClick={() => setParams({})}>
               全部
-            </button>
+            </ChipButton>
           </li>
           {[...tags].map(([slug, name]) => (
             <li key={slug}>
-              <button
-                type="button"
-                className="chip"
-                aria-pressed={activeTag === slug}
-                onClick={() => setParams({ tag: slug })}
-              >
+              <ChipButton pressed={activeTag === slug} onClick={() => setParams({ tag: slug })}>
                 {name}
-              </button>
+              </ChipButton>
             </li>
           ))}
         </ul>
       ) : null}
 
       {items.length === 0 ? (
-        <p className="meta">还没有作品。</p>
+        <EmptyState title="还没有作品" description="发布作品后，这里会按标签筛选展示。" />
       ) : (
-        <ul className="cards" style={{ marginTop: "1rem" }}>
+        <CardGrid className="section-gap">
           {items.map((item) => (
-            <li key={item.slug} className="card">
-              <h3>
-                <Link to={`/works/${item.slug}`}>{item.title}</Link>
-              </h3>
-              <p>{item.summary}</p>
-              <ul className="chips">
-                {item.tags.map((tag) => (
-                  <li key={tag.slug} className="chip">
-                    {tag.name}
-                  </li>
-                ))}
-              </ul>
+            <li key={item.slug}>
+              <Card interactive>
+                <h3 className="card-title">
+                  <Link to={`/works/${item.slug}`}>{item.title}</Link>
+                </h3>
+                <p>{item.summary}</p>
+                <ChipList items={item.tags.map((tag) => ({ key: tag.slug, label: tag.name }))} />
+              </Card>
             </li>
           ))}
-        </ul>
+        </CardGrid>
       )}
     </>
   );

@@ -1,0 +1,18 @@
+/*
+ * 状态色的唯一来源：Alert、Badge 等组件共用。
+ * 每个 tone 提供边框、背景、前景三组值，组件只决定形状。
+ */
+:root {
+  --tone-ok-border: color-mix(in srgb, var(--color-ok) 45%, var(--color-border));
+  --tone-ok-bg: var(--color-ok-soft);
+  --tone-ok-fg: var(--color-ok);
+  --tone-warn-border: color-mix(in srgb, var(--color-degraded) 45%, var(--color-border));
+  --tone-warn-bg: var(--color-degraded-soft);
+  --tone-warn-fg: var(--color-degraded);
+  --tone-danger-border: color-mix(in srgb, var(--color-danger) 45%, var(--color-border));
+  --tone-danger-bg: var(--color-danger-soft);
+  --tone-danger-fg: var(--color-danger);
+  --tone-info-border: color-mix(in srgb, var(--color-accent) 45%, var(--color-border));
+  --tone-info-bg: var(--color-accent-soft);
+  --tone-info-fg: var(--color-accent-strong);
+}

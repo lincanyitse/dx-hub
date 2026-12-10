@@ -1,13 +1,14 @@
-import { PostList } from "~/components/post-list";
 import { apiGet } from "~/lib/api.server";
 import { buildMeta } from "~/lib/seo";
-import type { PostSummary } from "~/lib/types";
+import { BlogList, PAGE_SIZE, toPageData } from "~/components/blog-list";
 
 import type { Route } from "./+types/blog";
 
 export async function loader() {
-  const data = await apiGet<{ items: PostSummary[] }>("/api/v1/public/posts");
-  return { items: data.items };
+  const data = await apiGet<{ items: Parameters<typeof toPageData>[0]["items"]; total: number }>(
+    `/api/v1/public/posts?pageSize=${PAGE_SIZE}`,
+  );
+  return toPageData(data);
 }
 
 export function meta() {
@@ -18,7 +19,7 @@ export default function BlogPage({ loaderData }: Route.ComponentProps) {
   return (
     <>
       <h1>博客</h1>
-      <PostList posts={loaderData.items} />
+      <BlogList data={loaderData} page={1} />
     </>
   );
 }

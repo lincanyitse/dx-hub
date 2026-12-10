@@ -1,5 +1,6 @@
 import { useState } from "react";
 
+import { Pagination, SkeletonText } from "@dx-hub/ui-kit";
 import type { AdminInquiry } from "@dx-hub/api-client";
 
 import { Feedback, useFeedback } from "~/components/feedback";
@@ -78,9 +79,13 @@ function InquiryCard({ item, onSaved }: { item: Inquiry; onSaved: () => void }) 
 }
 
 export function InquiriesPage() {
-  const { data, failed: loadError, reload } = useRemote<{ items: Inquiry[] }>("/api/v1/admin/inquiries");
+  const [page, setPage] = useState(1);
+  const { data, failed: loadError, reload } = useRemote<{ items: Inquiry[]; total: number; page: number; pageSize: number }>(
+    `/api/v1/admin/inquiries?page=${page}&pageSize=20`,
+  );
   const [filter, setFilter] = useState("");
   const items = data?.items ?? null;
+  const pageCount = data ? Math.max(1, Math.ceil(data.total / data.pageSize)) : 1;
 
   const visible = (items ?? []).filter((item) => !filter || item.status === filter);
 
@@ -100,13 +105,14 @@ export function InquiriesPage() {
         </div>
       </div>
       {loadError ? <p className="feedback error">加载失败，请刷新重试。</p> : null}
-      {items === null && !loadError ? <p className="muted">加载中…</p> : null}
+      {items === null && !loadError ? <SkeletonText lines={3} /> : null}
       {items !== null && visible.length === 0 ? <p className="muted">没有符合条件的询盘。</p> : null}
       <ul className="stack-list">
         {visible.map((item) => (
           <InquiryCard key={item.id} item={item} onSaved={reload} />
         ))}
       </ul>
+      <Pagination page={page} pageCount={pageCount} onChange={setPage} label="询盘分页" />
     </section>
   );
 }
