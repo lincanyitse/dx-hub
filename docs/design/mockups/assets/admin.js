@@ -1,4 +1,6 @@
-// admin.js — renders both shells from SHELL_NAV and wires mock interactions.
+// admin.js — renders both shells from the menu fixture (permission-filtered)
+// and wires mock interactions. Falls back to SHELL_NAV when the fixture is
+// unreachable (file://).
 ;(function () {
   var cfg = window.DXH_ADMIN || {}
   var nav = window.SHELL_NAV || []
@@ -6,6 +8,28 @@
   var page = body.getAttribute('data-page') || ''
   var moduleId = body.getAttribute('data-module') || ''
   var activeNav = body.getAttribute('data-nav') || ''
+
+  // ---------- Permissions (mock) ----------
+  var params = new URLSearchParams(location.search)
+  var role = params.get('as') === 'editor' ? 'editor' : cfg.MOCK_ROLE || 'admin'
+  var ALL_PERMS = [
+    'dashboard:read', 'work:read', 'work:write', 'post:read', 'post:write', 'post:publish',
+    'taxonomy:read', 'taxonomy:write', 'resume:read', 'resume:write', 'inquiry:read', 'inquiry:update',
+    'user:read', 'user:manage', 'role:read', 'role:manage', 'menu:read', 'menu:manage',
+    'dict:read', 'dict:manage', 'log:read',
+  ]
+  var MY_PERMS = role === 'editor' ? ALL_PERMS.filter(function (c) {
+    return !/^(user|role|menu|dict|log):/.test(c)
+  }) : ALL_PERMS
+
+  function can(code) {
+    if (!code) return true
+    if (MY_PERMS.indexOf(code) !== -1) return true
+    // manage implies read
+    var manage = code.replace(/:read$/, ':manage')
+    return manage !== code && MY_PERMS.indexOf(manage) !== -1
+  }
+  window.DXH_PERM = { can: can, perms: MY_PERMS, role: role }
 
   // ---------- Shell rendering ----------
   function el(tag, attrs, children) {
@@ -175,10 +199,52 @@
     wrap.appendChild(actions)
   }
 
-  renderSidebar()
-  renderTopnav()
-  renderHeader()
-  renderSubnav()
+  // Menu fixture is the source; SHELL_NAV is the offline fallback.
+  // Filter by permission, drop hidden, and drop groups with no visible child.
+  function toNav(nodes) {
+    return nodes
+      .filter(function (n) {
+        return !n.hidden && can(n.permission_code)
+      })
+      .sort(function (a, b) {
+        return (a.sort_order || 0) - (b.sort_order || 0)
+      })
+      .map(function (n) {
+        var items = toNav(n.children || []).map(function (c) {
+          return { id: c.code, label: c.label, href: c.path, perm: c.permission_code }
+        })
+        // Keys are menu codes so data-module / data-nav keep matching.
+        return { id: n.code, label: n.label, href: n.path, perm: n.permission_code, items: items }
+      })
+      .filter(function (n) {
+        return n.href || n.items.length
+      })
+  }
+
+  function renderAll() {
+    document.querySelectorAll('[data-shell]').forEach(function (n) {
+      n.innerHTML = ''
+    })
+    renderSidebar()
+    renderTopnav()
+    renderHeader()
+    renderSubnav()
+  }
+
+  // Group ids used by pages/data-module must match menu codes; fallback first.
+  renderAll()
+
+  if (window.DXH_DATA) {
+    window.DXH_DATA.load('admin/menus.list').then(function (data) {
+      if (!data || !data.items) return
+      var next = toNav(data.items)
+      if (!next.length) return
+      nav = next
+      renderAll()
+      bindThemeButtons()
+      syncLayoutUi()
+    })
+  }
 
   // ---------- Drawer (sidebar shell, <1024) ----------
   var sidebar = document.querySelector('.shell-sidebar')
@@ -263,6 +329,45 @@
     hintTimer = setTimeout(function () {
       hintEl.classList.remove('is-visible')
     }, 1800)
+  }
+
+  // ---------- Page-level permission guard ----------
+  var PAGE_PERMS = {
+    dashboard: ['dashboard:read'],
+    works: ['work:read'],
+    'work-editor': ['work:write'],
+    blog: ['post:read'],
+    'post-editor': ['post:write'],
+    inquiries: ['inquiry:read'],
+    'inquiry-detail': ['inquiry:update'],
+    'resume-list': ['resume:read'],
+    'resume-editor': ['resume:write'],
+    users: ['user:read', 'role:read'],
+    'user-editor': ['user:manage', 'role:read'],
+    roles: ['role:read'],
+    'role-editor': ['role:read'],
+    menus: ['menu:read'],
+    'dict-types': ['dict:read'],
+    'dict-items': ['dict:read'],
+    logs: ['log:read'],
+  }
+  var needed = PAGE_PERMS[page] || []
+  var denied = needed.filter(function (c) {
+    return !can(c)
+  })
+  if (denied.length) {
+    var main = document.querySelector('.shell-main')
+    if (main) {
+      main.innerHTML =
+        '<div class="card"><div class="card__body" style="padding:48px 24px;text-align:center">' +
+        '<h2 class="page-title" style="margin-bottom:8px">没有访问权限</h2>' +
+        '<p class="page-sub">当前角色（' + (role === 'editor' ? '内容编辑' : '超级管理员') + '）缺少：' +
+        denied.map(function (c) { return '<code>' + c + '</code>' }).join('、') +
+        '</p></div></div>'
+      document.querySelectorAll('[data-table-body]').forEach(function (el) {
+        el.innerHTML = ''
+      })
+    }
   }
 
   // ---------- Query states ----------

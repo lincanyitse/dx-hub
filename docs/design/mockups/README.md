@@ -19,9 +19,10 @@ python -m http.server 8788 --directory docs/design/mockups
 | 区域 | 页面 |
 | --- | --- |
 | public | 首页、简历（默认）、简历（非默认）、作品列表、作品详情、博客列表、文章详情、联系、404 |
-| admin | 登录、概览、作品列表、作品编辑、博客列表、文章编辑、询盘列表、询盘详情、简历列表、简历编辑 |
+| admin 业务 | 登录、概览、作品列表/编辑、博客列表/编辑、询盘列表/详情、简历列表/编辑 |
+| admin 系统 | 用户列表/编辑、角色列表/权限编辑、菜单、字典类型、字典条目、操作日志 |
 
-两种 admin 外壳（`sidebar` / `topnav`）共用同一页面 DOM，只改摆放方式。
+admin 共 18 页，其中 login 无外壳，**17 个有外壳页面**支持 `sidebar` / `topnav` 两种摆放方式。
 
 ## 可交互清单
 
@@ -34,6 +35,9 @@ python -m http.server 8788 --directory docs/design/mockups
 | 交互态 | `?state=error\|empty\|success` | 登录错误、空表格、表单成功 |
 | 简历版本 | `resume.html` / `resume-alt.html` | 非默认版本带提示条 |
 | 移动端菜单 | public 汉堡按钮、admin 侧栏抽屉 | Esc 关闭 |
+| 导航与权限 | admin 导航来自 `data/admin/menus.list.json` | 按权限过滤、剔除 hidden；`?as=editor` 切换为编辑视角 |
+| 页面鉴权 | 任意 admin 页面加 `?as=editor` | 无权限页面显示提示；`data-needs` 控件自动隐藏 |
+| 操作日志详情 | `logs.html` 行内「详情」 | 打开 `<dialog>` 展示动作、对象、IP、UA |
 
 ## 占位 / 不可用
 
@@ -64,6 +68,7 @@ data/public/*.json   对应 /api/public/*
 ## 文档
 
 - [布局偏好契约](contracts/layout-preference.md)
+- [后台权限模型](contracts/admin-rbac.md)
 - [数据模型](../api/data-model.md) · [OpenAPI 契约](../../../contracts/openapi.yaml)
 - 本目录不参与 Prettier 格式化（位于 `main/ui` 之外），排版手工维护。
 

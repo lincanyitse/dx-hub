@@ -35,6 +35,8 @@ tags:
     description: 询盘管理
   - name: Public
     description: 公开站只读接口
+  - name: System
+    description: 用户、角色、菜单、字典与操作日志
 
 paths:
   /api/admin/auth/login:
@@ -66,11 +68,11 @@ paths:
       summary: 当前登录用户
       responses:
         '200':
-          description: 当前用户
+          description: 当前用户（含角色与权限码并集）
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/AdminUser'
+                $ref: '#/components/schemas/CurrentUser'
         '401':
           $ref: '#/components/responses/Unauthorized'
 
@@ -108,6 +110,7 @@ paths:
     get:
       tags: [Works]
       operationId: adminListWorks
+      x-required-permissions: [work:read]
       summary: 作品列表
       parameters:
         - $ref: '#/components/parameters/Page'
@@ -127,6 +130,7 @@ paths:
     post:
       tags: [Works]
       operationId: adminCreateWork
+      x-required-permissions: [work:write]
       summary: 创建作品
       requestBody:
         required: true
@@ -152,6 +156,7 @@ paths:
     get:
       tags: [Works]
       operationId: adminGetWork
+      x-required-permissions: [work:read]
       summary: 作品详情
       responses:
         '200':
@@ -167,6 +172,7 @@ paths:
     patch:
       tags: [Works]
       operationId: adminUpdateWork
+      x-required-permissions: [work:write]
       summary: 更新作品（部分字段）
       requestBody:
         required: true
@@ -190,6 +196,7 @@ paths:
     delete:
       tags: [Works]
       operationId: adminDeleteWork
+      x-required-permissions: [work:write]
       summary: 删除作品
       responses:
         '204':
@@ -203,6 +210,7 @@ paths:
     get:
       tags: [Posts]
       operationId: adminListPosts
+      x-required-permissions: [post:read]
       summary: 文章列表
       parameters:
         - $ref: '#/components/parameters/Page'
@@ -223,6 +231,10 @@ paths:
     post:
       tags: [Posts]
       operationId: adminCreatePost
+      x-required-permissions: [post:write]
+      x-conditional-permissions:
+        - when: "body.status == 'published'"
+          permissions: [post:publish]
       summary: 创建文章
       requestBody:
         required: true
@@ -248,6 +260,7 @@ paths:
     get:
       tags: [Posts]
       operationId: adminGetPost
+      x-required-permissions: [post:read]
       summary: 文章详情
       responses:
         '200':
@@ -263,6 +276,10 @@ paths:
     patch:
       tags: [Posts]
       operationId: adminUpdatePost
+      x-required-permissions: [post:write]
+      x-conditional-permissions:
+        - when: "body.status == 'published'"
+          permissions: [post:publish]
       summary: 更新文章（部分字段）
       requestBody:
         required: true
@@ -286,6 +303,7 @@ paths:
     delete:
       tags: [Posts]
       operationId: adminDeletePost
+      x-required-permissions: [post:write]
       summary: 删除文章
       responses:
         '204':
@@ -299,6 +317,7 @@ paths:
     get:
       tags: [Categories]
       operationId: adminListCategories
+      x-required-permissions: [taxonomy:read]
       summary: 分类列表
       responses:
         '200':
@@ -318,6 +337,7 @@ paths:
     post:
       tags: [Categories]
       operationId: adminCreateCategory
+      x-required-permissions: [taxonomy:write]
       summary: 创建分类
       requestBody:
         required: true
@@ -345,6 +365,7 @@ paths:
     patch:
       tags: [Categories]
       operationId: adminUpdateCategory
+      x-required-permissions: [taxonomy:write]
       summary: 更新分类
       requestBody:
         required: true
@@ -370,6 +391,7 @@ paths:
     delete:
       tags: [Categories]
       operationId: adminDeleteCategory
+      x-required-permissions: [taxonomy:write]
       summary: 删除分类
       responses:
         '204':
@@ -385,6 +407,7 @@ paths:
     get:
       tags: [Tags]
       operationId: adminListTags
+      x-required-permissions: [taxonomy:read]
       summary: 标签列表
       parameters:
         - $ref: '#/components/parameters/Keyword'
@@ -406,6 +429,7 @@ paths:
     post:
       tags: [Tags]
       operationId: adminCreateTag
+      x-required-permissions: [taxonomy:write]
       summary: 创建标签
       requestBody:
         required: true
@@ -433,6 +457,7 @@ paths:
     patch:
       tags: [Tags]
       operationId: adminUpdateTag
+      x-required-permissions: [taxonomy:write]
       summary: 更新标签
       requestBody:
         required: true
@@ -456,6 +481,7 @@ paths:
     delete:
       tags: [Tags]
       operationId: adminDeleteTag
+      x-required-permissions: [taxonomy:write]
       summary: 删除标签（关联关系级联删除）
       responses:
         '204':
@@ -469,6 +495,7 @@ paths:
     get:
       tags: [Resumes]
       operationId: adminListResumes
+      x-required-permissions: [resume:read]
       summary: 简历列表（默认在前）
       responses:
         '200':
@@ -488,6 +515,7 @@ paths:
     post:
       tags: [Resumes]
       operationId: adminCreateResume
+      x-required-permissions: [resume:write]
       summary: 创建简历（首份自动设为默认）
       requestBody:
         required: true
@@ -513,6 +541,7 @@ paths:
     get:
       tags: [Resumes]
       operationId: adminGetResume
+      x-required-permissions: [resume:read]
       summary: 简历详情
       responses:
         '200':
@@ -528,6 +557,7 @@ paths:
     patch:
       tags: [Resumes]
       operationId: adminUpdateResume
+      x-required-permissions: [resume:write]
       summary: 更新简历
       requestBody:
         required: true
@@ -551,6 +581,7 @@ paths:
     delete:
       tags: [Resumes]
       operationId: adminDeleteResume
+      x-required-permissions: [resume:write]
       summary: 删除简历（删除默认且非唯一时 409）
       responses:
         '204':
@@ -568,6 +599,7 @@ paths:
     post:
       tags: [Resumes]
       operationId: adminSetDefaultResume
+      x-required-permissions: [resume:write]
       summary: 设为默认简历（原子清除其他默认）
       responses:
         '200':
@@ -585,6 +617,7 @@ paths:
     get:
       tags: [Inquiries]
       operationId: adminListInquiries
+      x-required-permissions: [inquiry:read]
       summary: 询盘列表（含各状态计数）
       parameters:
         - $ref: '#/components/parameters/Page'
@@ -607,6 +640,7 @@ paths:
     get:
       tags: [Inquiries]
       operationId: adminGetInquiry
+      x-required-permissions: [inquiry:read]
       summary: 询盘详情（含备注）
       responses:
         '200':
@@ -622,6 +656,7 @@ paths:
     patch:
       tags: [Inquiries]
       operationId: adminUpdateInquiry
+      x-required-permissions: [inquiry:update]
       summary: 更新询盘状态
       requestBody:
         required: true
@@ -649,6 +684,7 @@ paths:
     post:
       tags: [Inquiries]
       operationId: adminAddInquiryNote
+      x-required-permissions: [inquiry:update]
       summary: 追加备注
       requestBody:
         required: true
@@ -675,6 +711,647 @@ paths:
           $ref: '#/components/responses/NotFound'
         '422':
           $ref: '#/components/responses/ValidationError'
+
+  /api/admin/navigation:
+    get:
+      tags: [System]
+      operationId: adminNavigation
+      summary: 当前用户可见菜单树
+      description: |
+        仅需登录。后端按当前用户的权限码过滤，**不返回 hidden 菜单**，
+        且不返回用户无权限的分组与子项。
+      x-required-permissions: []
+      responses:
+        '200':
+          description: 菜单树
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NavigationTree'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /api/admin/menus:
+    get:
+      tags: [System]
+      operationId: adminListMenus
+      summary: 全部菜单树（管理用，含 hidden）
+      x-required-permissions: [menu:read]
+      responses:
+        '200':
+          description: 菜单树
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MenuTree'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    post:
+      tags: [System]
+      operationId: adminCreateMenu
+      summary: 新建菜单
+      x-required-permissions: [menu:manage]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MenuInput'
+      responses:
+        '201':
+          description: 已创建
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MenuNode'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+
+  /api/admin/menus/{id}:
+    parameters:
+      - $ref: '#/components/parameters/IdPath'
+    patch:
+      tags: [System]
+      operationId: adminUpdateMenu
+      summary: 更新菜单
+      description: 父级不得指向自身或其后代；code 不可修改。
+      x-required-permissions: [menu:manage]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MenuInput'
+      responses:
+        '200':
+          description: 更新后的菜单
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MenuNode'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+    delete:
+      tags: [System]
+      operationId: adminDeleteMenu
+      summary: 删除菜单（存在子菜单返回 409）
+      x-required-permissions: [menu:manage]
+      responses:
+        '204':
+          description: 已删除
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /api/admin/users:
+    get:
+      tags: [System]
+      operationId: adminListUsers
+      summary: 用户列表
+      x-required-permissions: [user:read]
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Size'
+        - $ref: '#/components/parameters/Keyword'
+        - $ref: '#/components/parameters/EntityStatusFilter'
+        - $ref: '#/components/parameters/RoleIdFilter'
+      responses:
+        '200':
+          description: 用户分页
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserList'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    post:
+      tags: [System]
+      operationId: adminCreateUser
+      summary: 新建用户
+      x-required-permissions: [user:manage]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UserCreate'
+      responses:
+        '201':
+          description: 已创建
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserSummary'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+
+  /api/admin/users/{id}:
+    parameters:
+      - $ref: '#/components/parameters/IdPath'
+    get:
+      tags: [System]
+      operationId: adminGetUser
+      summary: 用户详情
+      x-required-permissions: [user:read]
+      responses:
+        '200':
+          description: 用户详情
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserDetail'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    patch:
+      tags: [System]
+      operationId: adminUpdateUser
+      summary: 更新用户（禁用自己或最后一个启用的管理员返回 409）
+      x-required-permissions: [user:manage]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UserUpdate'
+      responses:
+        '200':
+          description: 更新后的用户
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserDetail'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+
+  /api/admin/users/{id}/password:
+    parameters:
+      - $ref: '#/components/parameters/IdPath'
+    put:
+      tags: [System]
+      operationId: adminResetUserPassword
+      summary: 重置用户密码
+      x-required-permissions: [user:manage]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [new_password]
+              properties:
+                new_password:
+                  type: string
+                  minLength: 8
+      responses:
+        '204':
+          description: 已重置
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+
+  /api/admin/roles:
+    get:
+      tags: [System]
+      operationId: adminListRoles
+      summary: 角色列表
+      x-required-permissions: [role:read]
+      responses:
+        '200':
+          description: 角色
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RoleList'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    post:
+      tags: [System]
+      operationId: adminCreateRole
+      summary: 新建角色
+      x-required-permissions: [role:manage]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RoleInput'
+      responses:
+        '201':
+          description: 已创建
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RoleDetail'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+
+  /api/admin/roles/{id}:
+    parameters:
+      - $ref: '#/components/parameters/IdPath'
+    get:
+      tags: [System]
+      operationId: adminGetRole
+      summary: 角色详情（含权限码）
+      x-required-permissions: [role:read]
+      responses:
+        '200':
+          description: 角色详情
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RoleDetail'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    patch:
+      tags: [System]
+      operationId: adminUpdateRole
+      summary: 更新角色（code 不可改）
+      x-required-permissions: [role:manage]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RoleInput'
+      responses:
+        '200':
+          description: 更新后的角色
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RoleDetail'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+    delete:
+      tags: [System]
+      operationId: adminDeleteRole
+      summary: 删除角色（系统角色或仍被用户引用返回 409）
+      x-required-permissions: [role:manage]
+      responses:
+        '204':
+          description: 已删除
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /api/admin/roles/{id}/permissions:
+    parameters:
+      - $ref: '#/components/parameters/IdPath'
+    put:
+      tags: [System]
+      operationId: adminSetRolePermissions
+      summary: 整组替换角色权限（系统角色返回 409）
+      x-required-permissions: [role:manage]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [permission_codes]
+              properties:
+                permission_codes:
+                  type: array
+                  items:
+                    $ref: '#/components/schemas/PermissionCode'
+      responses:
+        '200':
+          description: 更新后的角色
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RoleDetail'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+
+  /api/admin/permissions:
+    get:
+      tags: [System]
+      operationId: adminListPermissions
+      summary: 权限码清单（按分组）
+      x-required-permissions: [role:read]
+      responses:
+        '200':
+          description: 权限码
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PermissionList'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /api/admin/dict-types:
+    get:
+      tags: [System]
+      operationId: adminListDictTypes
+      summary: 字典类型列表
+      x-required-permissions: [dict:read]
+      responses:
+        '200':
+          description: 字典类型
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DictTypeList'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    post:
+      tags: [System]
+      operationId: adminCreateDictType
+      summary: 新建字典类型
+      x-required-permissions: [dict:manage]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DictTypeInput'
+      responses:
+        '201':
+          description: 已创建
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DictType'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+
+  /api/admin/dict-types/{id}:
+    parameters:
+      - $ref: '#/components/parameters/IdPath'
+    patch:
+      tags: [System]
+      operationId: adminUpdateDictType
+      summary: 更新字典类型（code 不可改）
+      x-required-permissions: [dict:manage]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DictTypeInput'
+      responses:
+        '200':
+          description: 更新后的字典类型
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DictType'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+    delete:
+      tags: [System]
+      operationId: adminDeleteDictType
+      summary: 删除字典类型（系统类型返回 409，条目级联删除）
+      x-required-permissions: [dict:manage]
+      responses:
+        '204':
+          description: 已删除
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /api/admin/dict-types/{id}/items:
+    parameters:
+      - $ref: '#/components/parameters/IdPath'
+    get:
+      tags: [System]
+      operationId: adminListDictItems
+      summary: 字典条目列表
+      x-required-permissions: [dict:read]
+      responses:
+        '200':
+          description: 字典条目
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DictItemList'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    post:
+      tags: [System]
+      operationId: adminCreateDictItem
+      summary: 新建字典条目
+      x-required-permissions: [dict:manage]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DictItemInput'
+      responses:
+        '201':
+          description: 已创建
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DictItem'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+
+  /api/admin/dict-types/{id}/items/{item_id}:
+    parameters:
+      - $ref: '#/components/parameters/IdPath'
+      - name: item_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+    patch:
+      tags: [System]
+      operationId: adminUpdateDictItem
+      summary: 更新字典条目
+      x-required-permissions: [dict:manage]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DictItemInput'
+      responses:
+        '200':
+          description: 更新后的条目
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DictItem'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+    delete:
+      tags: [System]
+      operationId: adminDeleteDictItem
+      summary: 删除字典条目
+      x-required-permissions: [dict:manage]
+      responses:
+        '204':
+          description: 已删除
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/admin/logs:
+    get:
+      tags: [System]
+      operationId: adminListLogs
+      summary: 操作日志列表
+      x-required-permissions: [log:read]
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Size'
+        - $ref: '#/components/parameters/Keyword'
+        - $ref: '#/components/parameters/LogUserId'
+        - $ref: '#/components/parameters/LogActionFilter'
+        - $ref: '#/components/parameters/DateFrom'
+        - $ref: '#/components/parameters/DateTo'
+      responses:
+        '200':
+          description: 日志分页
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OperationLogList'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /api/public/dicts:
+    get:
+      tags: [Public]
+      operationId: publicListDicts
+      summary: 公开字典（启用条目，按类型 code 分组）
+      security: []
+      responses:
+        '200':
+          description: 字典
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicDicts'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
 
   /api/public/works:
     get:
@@ -928,6 +1605,42 @@ components:
       description: 分类 slug
       schema:
         type: string
+    EntityStatusFilter:
+      name: status
+      in: query
+      schema:
+        $ref: '#/components/schemas/EntityStatus'
+    RoleIdFilter:
+      name: role_id
+      in: query
+      schema:
+        type: integer
+        minimum: 1
+    LogUserId:
+      name: user_id
+      in: query
+      schema:
+        type: integer
+        minimum: 1
+    LogActionFilter:
+      name: action
+      in: query
+      schema:
+        $ref: '#/components/schemas/LogAction'
+    DateFrom:
+      name: from
+      in: query
+      description: 起始时间（含）
+      schema:
+        type: string
+        format: date-time
+    DateTo:
+      name: to
+      in: query
+      description: 结束时间（含）
+      schema:
+        type: string
+        format: date-time
 
   responses:
     Unauthorized:
@@ -943,7 +1656,13 @@ components:
           schema:
             $ref: '#/components/schemas/ErrorResponse'
     Conflict:
-      description: 资源冲突（重复、仍被引用等）
+      description: 资源冲突（重复、仍被引用、系统内置项等）
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    Forbidden:
+      description: 已登录但缺少所需权限码
       content:
         application/json:
           schema:
@@ -1083,7 +1802,7 @@ components:
         token:
           type: string
         user:
-          $ref: '#/components/schemas/AdminUser'
+          $ref: '#/components/schemas/CurrentUser'
 
     ChangePasswordRequest:
       type: object
@@ -1634,3 +2353,510 @@ components:
         created_at:
           type: string
           format: date-time
+
+    EntityStatus:
+      type: string
+      enum: [enabled, disabled]
+
+    PermissionCode:
+      type: string
+      enum:
+        - dashboard:read
+        - work:read
+        - work:write
+        - post:read
+        - post:write
+        - post:publish
+        - taxonomy:read
+        - taxonomy:write
+        - resume:read
+        - resume:write
+        - inquiry:read
+        - inquiry:update
+        - user:read
+        - user:manage
+        - role:read
+        - role:manage
+        - menu:read
+        - menu:manage
+        - dict:read
+        - dict:manage
+        - log:read
+
+    LogAction:
+      type: string
+      enum:
+        - auth.login
+        - work.create
+        - work.update
+        - work.delete
+        - post.create
+        - post.update
+        - post.delete
+        - post.publish
+        - category.create
+        - category.update
+        - category.delete
+        - tag.create
+        - tag.update
+        - tag.delete
+        - resume.create
+        - resume.update
+        - resume.delete
+        - resume.set_default
+        - inquiry.update_status
+        - inquiry.add_note
+        - user.create
+        - user.update
+        - user.reset_password
+        - user.change_status
+        - role.create
+        - role.update
+        - role.delete
+        - role.set_permissions
+        - menu.create
+        - menu.update
+        - menu.delete
+        - dict_type.create
+        - dict_type.update
+        - dict_type.delete
+        - dict_item.create
+        - dict_item.update
+        - dict_item.delete
+
+    RoleRef:
+      type: object
+      required: [id, code, name]
+      properties:
+        id:
+          type: integer
+        code:
+          type: string
+        name:
+          type: string
+
+    CurrentUser:
+      allOf:
+        - $ref: '#/components/schemas/AdminUser'
+        - type: object
+          required: [status, roles, permissions]
+          properties:
+            status:
+              $ref: '#/components/schemas/EntityStatus'
+            roles:
+              type: array
+              items:
+                $ref: '#/components/schemas/RoleRef'
+            permissions:
+              type: array
+              description: 多角色权限并集（仅启用角色）；系统角色展开为全部权限码
+              items:
+                $ref: '#/components/schemas/PermissionCode'
+
+    UserSummary:
+      type: object
+      required: [id, email, display_name, status, roles, created_at, updated_at]
+      properties:
+        id:
+          type: integer
+        email:
+          type: string
+          format: email
+        display_name:
+          type: string
+        status:
+          $ref: '#/components/schemas/EntityStatus'
+        roles:
+          type: array
+          items:
+            $ref: '#/components/schemas/RoleRef'
+        last_login_at:
+          type: [string, 'null']
+          format: date-time
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+
+    UserDetail:
+      $ref: '#/components/schemas/UserSummary'
+
+    UserCreate:
+      type: object
+      required: [email, display_name, password]
+      properties:
+        email:
+          type: string
+          format: email
+        display_name:
+          type: string
+          minLength: 1
+          maxLength: 80
+        password:
+          type: string
+          minLength: 8
+        role_ids:
+          type: array
+          items:
+            type: integer
+        status:
+          $ref: '#/components/schemas/EntityStatus'
+
+    UserUpdate:
+      type: object
+      properties:
+        display_name:
+          type: string
+          minLength: 1
+          maxLength: 80
+        status:
+          $ref: '#/components/schemas/EntityStatus'
+        role_ids:
+          type: array
+          description: 整组替换
+          items:
+            type: integer
+
+    UserList:
+      allOf:
+        - $ref: '#/components/schemas/PageMeta'
+        - type: object
+          required: [items]
+          properties:
+            items:
+              type: array
+              items:
+                $ref: '#/components/schemas/UserSummary'
+
+    RoleSummary:
+      type: object
+      required: [id, code, name, is_system, status, user_count, permission_count]
+      properties:
+        id:
+          type: integer
+        code:
+          type: string
+        name:
+          type: string
+        description:
+          type: [string, 'null']
+        is_system:
+          type: boolean
+        status:
+          $ref: '#/components/schemas/EntityStatus'
+        user_count:
+          type: integer
+        permission_count:
+          type: integer
+        created_at:
+          type: string
+          format: date-time
+
+    RoleDetail:
+      allOf:
+        - $ref: '#/components/schemas/RoleSummary'
+        - type: object
+          required: [permission_codes]
+          properties:
+            permission_codes:
+              type: array
+              description: 系统角色返回全部权限码，其余返回已授予集合
+              items:
+                $ref: '#/components/schemas/PermissionCode'
+
+    RoleInput:
+      type: object
+      properties:
+        code:
+          type: string
+          minLength: 2
+          maxLength: 31
+          pattern: '^[a-z][a-z0-9_-]{1,30}$'
+        name:
+          type: string
+          minLength: 1
+          maxLength: 50
+        description:
+          type: [string, 'null']
+        status:
+          $ref: '#/components/schemas/EntityStatus'
+
+    RoleList:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/RoleSummary'
+
+    Permission:
+      type: object
+      required: [code, name, group_code, group_name, sort_order]
+      properties:
+        code:
+          $ref: '#/components/schemas/PermissionCode'
+        name:
+          type: string
+        group_code:
+          type: string
+        group_name:
+          type: string
+        sort_order:
+          type: integer
+
+    PermissionList:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Permission'
+
+    MenuNode:
+      type: object
+      required: [id, code, label, sort_order, hidden]
+      properties:
+        id:
+          type: integer
+        parent_id:
+          type: [integer, 'null']
+        code:
+          type: string
+        label:
+          type: string
+        path:
+          type: [string, 'null']
+        icon:
+          type: [string, 'null']
+        sort_order:
+          type: integer
+        permission_code:
+          oneOf:
+            - $ref: '#/components/schemas/PermissionCode'
+            - type: 'null'
+        hidden:
+          type: boolean
+        children:
+          type: array
+          items:
+            $ref: '#/components/schemas/MenuNode'
+
+    MenuTree:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/MenuNode'
+
+    NavigationTree:
+      allOf:
+        - $ref: '#/components/schemas/MenuTree'
+        - type: object
+          description: 仅含当前用户可见且未隐藏的菜单
+
+    MenuInput:
+      type: object
+      properties:
+        parent_id:
+          type: [integer, 'null']
+        code:
+          type: string
+          minLength: 2
+          maxLength: 50
+          pattern: '^[a-z][a-z0-9_-]{1,49}$'
+        label:
+          type: string
+          minLength: 1
+          maxLength: 50
+        path:
+          type: [string, 'null']
+        icon:
+          type: [string, 'null']
+        sort_order:
+          type: integer
+        permission_code:
+          oneOf:
+            - $ref: '#/components/schemas/PermissionCode'
+            - type: 'null'
+        hidden:
+          type: boolean
+
+    DictType:
+      type: object
+      required: [id, code, name, is_system, status, item_count]
+      properties:
+        id:
+          type: integer
+        code:
+          type: string
+        name:
+          type: string
+        description:
+          type: [string, 'null']
+        is_system:
+          type: boolean
+        status:
+          $ref: '#/components/schemas/EntityStatus'
+        item_count:
+          type: integer
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+
+    DictTypeInput:
+      type: object
+      properties:
+        code:
+          type: string
+          minLength: 2
+          maxLength: 51
+          pattern: '^[a-z][a-z0-9_]{1,50}$'
+        name:
+          type: string
+          minLength: 1
+          maxLength: 50
+        description:
+          type: [string, 'null']
+        status:
+          $ref: '#/components/schemas/EntityStatus'
+
+    DictTypeList:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/DictType'
+
+    DictItem:
+      type: object
+      required: [id, type_id, value, label, sort_order, is_default, status]
+      properties:
+        id:
+          type: integer
+        type_id:
+          type: integer
+        value:
+          type: string
+        label:
+          type: string
+        sort_order:
+          type: integer
+        is_default:
+          type: boolean
+        status:
+          $ref: '#/components/schemas/EntityStatus'
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+
+    DictItemInput:
+      type: object
+      required: [value, label]
+      properties:
+        value:
+          type: string
+          minLength: 1
+          maxLength: 50
+        label:
+          type: string
+          minLength: 1
+          maxLength: 50
+        sort_order:
+          type: integer
+        is_default:
+          type: boolean
+        status:
+          $ref: '#/components/schemas/EntityStatus'
+
+    DictItemList:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/DictItem'
+
+    PublicDictItem:
+      type: object
+      required: [value, label]
+      properties:
+        value:
+          type: string
+        label:
+          type: string
+        is_default:
+          type: boolean
+
+    PublicDictGroup:
+      type: object
+      required: [code, name, items]
+      properties:
+        code:
+          type: string
+        name:
+          type: string
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/PublicDictItem'
+
+    PublicDicts:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/PublicDictGroup'
+
+    OperationLog:
+      type: object
+      required: [id, user_email, action, summary, created_at]
+      properties:
+        id:
+          type: integer
+        user_id:
+          type: [integer, 'null']
+        user_email:
+          type: string
+        action:
+          $ref: '#/components/schemas/LogAction'
+        target_type:
+          type: [string, 'null']
+        target_id:
+          type: [string, 'null']
+        summary:
+          type: string
+        ip:
+          type: [string, 'null']
+        user_agent:
+          type: [string, 'null']
+        created_at:
+          type: string
+          format: date-time
+
+    OperationLogList:
+      allOf:
+        - $ref: '#/components/schemas/PageMeta'
+        - type: object
+          required: [items]
+          properties:
+            items:
+              type: array
+              items:
+                $ref: '#/components/schemas/OperationLog'

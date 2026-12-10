@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <link rel="icon" href="data:," />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>操作日志 — dx-hub 管理后台</title>
+    <script src="../assets/theme.js"></script>
+    <script src="../assets/admin-config.js"></script>
+    <script src="../assets/layout.js"></script>
+    <link rel="stylesheet" href="../assets/base.css" />
+    <link rel="stylesheet" href="../assets/admin-tokens.css" />
+    <link rel="stylesheet" href="../assets/admin.css" />
+  </head>
+  <body
+    class="shell-page"
+    data-page="logs"
+    data-module="system"
+    data-nav="logs"
+    data-crumb="操作日志"
+  >
+    <aside class="shell-sidebar" data-shell="sidebar"></aside>
+    <header class="shell-header" data-shell="header"></header>
+    <header class="shell-topnav" data-shell="topnav"></header>
+    <nav class="shell-subnav" data-shell="subnav" aria-label="二级导航"></nav>
+
+    <main class="shell-main">
+      <div class="page-head">
+        <div>
+          <h1 class="page-title">操作日志</h1>
+          <p class="page-sub">只记录写操作与登录；读请求不记录。</p>
+        </div>
+      </div>
+
+      <section class="card">
+        <div class="filter-bar">
+          <select aria-label="用户筛选" data-log-user>
+            <option value="">全部用户</option>
+          </select>
+          <select aria-label="动作筛选" data-log-action>
+            <option value="">全部动作</option>
+          </select>
+          <input type="date" aria-label="起始日期" />
+          <input type="date" aria-label="结束日期" />
+        </div>
+        <div class="table-wrap">
+          <table class="data">
+            <thead>
+              <tr>
+                <th>时间</th>
+                <th>用户</th>
+                <th>动作</th>
+                <th>对象</th>
+                <th>摘要</th>
+                <th>IP</th>
+                <th>操作</th>
+              </tr>
+            </thead>
+            <tbody data-table-body></tbody>
+          </table>
+          <div class="empty-row" data-empty hidden>
+            <strong>暂无日志</strong>
+            写操作发生后会出现在这里。
+          </div>
+        </div>
+        <div class="pager">
+          <span data-total>共 0 条</span>
+          <div class="pager__pages">
+            <button type="button" class="is-on">1</button>
+          </div>
+        </div>
+      </section>
+
+      <dialog id="log-detail" class="dialog-layout">
+        <div class="dialog-layout__body" data-log-detail></div>
+        <div class="dialog-layout__foot">
+          <button class="btn" type="button" data-close-log>关闭</button>
+        </div>
+      </dialog>
+    </main>
+
+    <div class="mock-bar" data-mock-bar data-mock-only></div>
+    <div class="mock-hint" data-mock-hint></div>
+
+    <dialog id="layout-contract" class="dialog-layout">
+      <div class="dialog-layout__body">
+        <h2>布局偏好契约</h2>
+        <pre>PAINT  = ?layout &gt; localStorage['dxh.ui.layout.&lt;userId&gt;'] &gt; 构建默认值
+RECON  = 登录后 GET 200 覆盖（除非 URL 指定）；404/401/失败保留本地
+TOGGLE = 立即生效并持久化；PUT 防抖；失败置 dirty
+ENV    = VITE_ADMIN_DEFAULT_LAYOUT = sidebar | topnav</pre>
+        <p>登录页不应用布局偏好；主题与公开站共用 <code>dxh.ui.theme</code>。</p>
+      </div>
+      <div class="dialog-layout__foot">
+        <button class="btn" type="button" data-close-contract>关闭</button>
+      </div>
+    </dialog>
+
+    <script src="../assets/data.js"></script>
+    <script src="../assets/admin.js"></script>
+    <script src="../assets/admin-data.js"></script>
+    <script>
+      document.querySelector('[data-close-contract]').addEventListener('click', function () {
+        document.querySelector('#layout-contract').close()
+      })
+    </script>
+  </body>
+</html>

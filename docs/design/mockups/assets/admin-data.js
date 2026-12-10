@@ -221,6 +221,280 @@
         })
       })
     },
+
+    users: function () {
+      D.load('admin/users.list').then(function (data) {
+        if (!data) return
+        setRows(
+          data.items
+            .map(function (u) {
+              var roleNames = u.roles.map(function (r) { return r.name }).join('、') || '—'
+              return (
+                '<tr><td class="cell-title"><a href="user-editor.html">' + D.esc(u.display_name) + '</a></td>' +
+                '<td>' + D.esc(u.email) + '</td>' +
+                '<td>' + D.esc(roleNames) + '</td>' +
+                '<td>' + D.pill({ enabled: '启用', disabled: '禁用' }, { enabled: 'pill--published', disabled: '' }, u.status) + '</td>' +
+                '<td class="num">' + D.fmtDateTime(u.last_login_at) + '</td>' +
+                '<td><div class="row-actions"><a href="user-editor.html">编辑</a>' +
+                '<button type="button" data-placeholder>重置密码</button></div></td></tr>'
+              )
+            })
+            .join(''),
+        )
+        setTotal(data.total)
+      })
+      D.load('admin/roles.list').then(function (data) {
+        if (!data) return
+        var sel = document.querySelector('[data-role-filter]')
+        if (sel) {
+          data.items.forEach(function (r) {
+            var o = document.createElement('option')
+            o.value = String(r.id)
+            o.textContent = r.name
+            sel.appendChild(o)
+          })
+        }
+      })
+    },
+
+    'user-editor': function () {
+      D.load('admin/user.1').then(function (u) {
+        if (!u) return
+        setVal('#u-name', u.display_name)
+        setVal('#u-email', u.email)
+        setVal('#u-status', u.status)
+      })
+      D.load('admin/roles.list').then(function (data) {
+        if (!data) return
+        var box = document.querySelector('[data-role-checks]')
+        if (!box) return
+        box.innerHTML = data.items
+          .map(function (r) {
+            return (
+              '<label style="display:flex;gap:8px;align-items:center;margin:8px 0">' +
+              '<input type="checkbox" value="' + r.id + '"' + (r.is_system ? ' checked' : '') + ' />' +
+              D.esc(r.name) + ' <span class="hint">' + D.esc(r.code) + '</span></label>'
+            )
+          })
+          .join('')
+      })
+    },
+
+    roles: function () {
+      D.load('admin/roles.list').then(function (data) {
+        if (!data) return
+        setRows(
+          data.items
+            .map(function (r) {
+              return (
+                '<tr><td><code>' + D.esc(r.code) + '</code></td>' +
+                '<td class="cell-title"><a href="role-editor.html">' + D.esc(r.name) + '</a></td>' +
+                '<td>' + (r.is_system ? '<span class="pill pill--default">系统</span>' : '—') + '</td>' +
+                '<td>' + D.pill({ enabled: '启用', disabled: '禁用' }, { enabled: 'pill--published', disabled: '' }, r.status) + '</td>' +
+                '<td class="num">' + r.user_count + '</td>' +
+                '<td class="num">' + r.permission_count + '</td>' +
+                '<td><div class="row-actions"><a href="role-editor.html">编辑权限</a></div></td></tr>'
+              )
+            })
+            .join(''),
+        )
+      })
+    },
+
+    'role-editor': function () {
+      Promise.all([D.load('admin/role.2'), D.load('admin/menus.list')]).then(function (arr) {
+        var role = arr[0]
+        var perms = window.DXH_PERM ? window.DXH_PERM.perms : []
+        var allPerms = [
+          ['dashboard', '概览'], ['content', '内容'], ['resume', '简历'], ['inquiry', '询盘'], ['system', '系统'],
+        ]
+        var granted = role ? role.permission_codes : perms
+        if (role) {
+          setVal('#r-code', role.code)
+          setVal('#r-rname', role.name)
+          setVal('#r-desc', role.description)
+          var nameEl = document.querySelector('[data-role-name]')
+          if (nameEl) nameEl.textContent = role.name
+          var locked = document.querySelector('[data-locked]')
+          if (locked && role.is_system) locked.hidden = false
+        }
+        // Permission matrix comes from the permissions fixture grouped by group_code.
+        D.load('admin/permissions.list').then(function (data) {
+          if (!data) return
+          var host = document.querySelector('[data-perm-matrix]')
+          if (!host) return
+          var groups = {}
+          data.items.forEach(function (p) {
+            ;(groups[p.group_code] = groups[p.group_code] || { name: p.group_name, items: [] }).items.push(p)
+          })
+          host.innerHTML = Object.keys(groups)
+            .map(function (g) {
+              var grp = groups[g]
+              var boxes = grp.items
+                .map(function (p) {
+                  return (
+                    '<label class="perm-item"><input type="checkbox" value="' + p.code + '"' +
+                    (granted.indexOf(p.code) !== -1 ? ' checked' : '') + ' />' +
+                    '<span>' + D.esc(p.name) + '<code>' + p.code + '</code></span></label>'
+                  )
+                })
+                .join('')
+              return '<section class="card perm-group"><div class="card__head">' + D.esc(grp.name) + '</div>' +
+                '<div class="card__body perm-grid">' + boxes + '</div></section>'
+            })
+            .join('')
+        })
+      })
+    },
+
+    menus: function () {
+      D.load('admin/menus.list').then(function (data) {
+        if (!data) return
+        var html = []
+        ;(function walk(nodes, depth) {
+          nodes.forEach(function (n) {
+            html.push(
+              '<tr><td class="cell-title" style="padding-left:' + (12 + depth * 20) + 'px">' + D.esc(n.label) + '</td>' +
+              '<td><code>' + D.esc(n.code) + '</code></td>' +
+              '<td>' + (n.path ? '<code>' + D.esc(n.path) + '</code>' : '—') + '</td>' +
+              '<td>' + (n.permission_code ? '<code>' + n.permission_code + '</code>' : '—') + '</td>' +
+              '<td class="num">' + n.sort_order + '</td>' +
+              '<td>' + (n.hidden ? '是' : '否') + '</td>' +
+              '<td><div class="row-actions"><button type="button" data-placeholder>编辑</button>' +
+              '<button type="button" class="danger" data-placeholder>删除</button></div></td></tr>',
+            )
+            walk(n.children || [], depth + 1)
+          })
+        })(data.items, 0)
+        setRows(html.join(''))
+      })
+    },
+
+    'dict-types': function () {
+      D.load('admin/dict-types.list').then(function (data) {
+        if (!data) return
+        setRows(
+          data.items
+            .map(function (t) {
+              return (
+                '<tr><td><code>' + D.esc(t.code) + '</code></td>' +
+                '<td class="cell-title"><a href="dict-items.html">' + D.esc(t.name) + '</a></td>' +
+                '<td>' + (t.is_system ? '<span class="pill pill--default">系统</span>' : '—') + '</td>' +
+                '<td class="num">' + t.item_count + '</td>' +
+                '<td>' + D.pill({ enabled: '启用', disabled: '禁用' }, { enabled: 'pill--published', disabled: '' }, t.status) + '</td>' +
+                '<td><div class="row-actions"><a href="dict-items.html">条目</a>' +
+                '<button type="button" data-placeholder>编辑</button>' +
+                (t.is_system ? '' : '<button type="button" class="danger" data-placeholder>删除</button>') +
+                '</div></td></tr>'
+              )
+            })
+            .join(''),
+        )
+      })
+    },
+
+    'dict-items': function () {
+      D.load('admin/dict-types.list').then(function (types) {
+        if (types && types.items[0]) {
+          var nameEl = document.querySelector('[data-dict-name]')
+          if (nameEl) nameEl.textContent = types.items[0].name
+        }
+      })
+      D.load('admin/dict-items.list').then(function (data) {
+        if (!data) return
+        setRows(
+          data.items
+            .map(function (i) {
+              return (
+                '<tr><td><code>' + D.esc(i.value) + '</code></td>' +
+                '<td class="cell-title">' + D.esc(i.label) + '</td>' +
+                '<td class="num">' + i.sort_order + '</td>' +
+                '<td>' + (i.is_default ? '<span class="pill pill--default">默认</span>' : '—') + '</td>' +
+                '<td>' + D.pill({ enabled: '启用', disabled: '禁用' }, { enabled: 'pill--published', disabled: '' }, i.status) + '</td>' +
+                '<td><div class="row-actions"><button type="button" data-placeholder>编辑</button>' +
+                '<button type="button" class="danger" data-placeholder>删除</button></div></td></tr>'
+              )
+            })
+            .join(''),
+        )
+      })
+    },
+
+    logs: function () {
+      D.load('admin/logs.list').then(function (data) {
+        if (!data) return
+        setRows(
+          data.items
+            .map(function (l) {
+              return (
+                '<tr><td class="num">' + D.fmtDateTime(l.created_at) + '</td>' +
+                '<td>' + D.esc(l.user_email) + '</td>' +
+                '<td><code>' + D.esc(l.action) + '</code></td>' +
+                '<td>' + (l.target_type ? D.esc(l.target_type) + ' #' + D.esc(l.target_id) : '—') + '</td>' +
+                '<td class="cell-title">' + D.esc(l.summary) + '</td>' +
+                '<td class="num">' + D.esc(l.ip) + '</td>' +
+                '<td><div class="row-actions"><button type="button" data-log-open="' + l.id + '">详情</button></div></td></tr>'
+              )
+            })
+            .join(''),
+        )
+        setTotal(data.total)
+        var userSel = document.querySelector('[data-log-user]')
+        if (userSel) {
+          var seen = {}
+          data.items.forEach(function (l) {
+            if (seen[l.user_email]) return
+            seen[l.user_email] = 1
+            var o = document.createElement('option')
+            o.textContent = l.user_email
+            userSel.appendChild(o)
+          })
+        }
+        var actSel = document.querySelector('[data-log-action]')
+        if (actSel) {
+          var seenA = {}
+          data.items.forEach(function (l) {
+            if (seenA[l.action]) return
+            seenA[l.action] = 1
+            var o = document.createElement('option')
+            o.textContent = l.action
+            actSel.appendChild(o)
+          })
+        }
+        var byId = {}
+        data.items.forEach(function (l) { byId[l.id] = l })
+        document.querySelectorAll('[data-log-open]').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            var l = byId[btn.getAttribute('data-log-open')]
+            var host = document.querySelector('[data-log-detail]')
+            if (!l || !host) return
+            host.innerHTML =
+              '<h2>' + D.esc(l.action) + '</h2>' +
+              '<p><strong>时间</strong> ' + D.fmtDateTime(l.created_at) + '</p>' +
+              '<p><strong>用户</strong> ' + D.esc(l.user_email) + '</p>' +
+              '<p><strong>对象</strong> ' + (l.target_type ? D.esc(l.target_type) + ' #' + D.esc(l.target_id) : '—') + '</p>' +
+              '<p><strong>摘要</strong> ' + D.esc(l.summary) + '</p>' +
+              '<p><strong>IP</strong> ' + D.esc(l.ip) + '</p>' +
+              '<p><strong>User-Agent</strong> ' + D.esc(l.user_agent) + '</p>'
+            var dlg = document.querySelector('#log-detail')
+            if (dlg && dlg.showModal) dlg.showModal()
+          })
+        })
+        var close = document.querySelector('[data-close-log]')
+        if (close) {
+          close.addEventListener('click', function () {
+            document.querySelector('#log-detail').close()
+          })
+        }
+      })
+    },
+  }
+
+  // Hide controls the current role cannot use.
+  if (window.DXH_PERM) {
+    document.querySelectorAll('[data-needs]').forEach(function (el) {
+      if (!window.DXH_PERM.can(el.getAttribute('data-needs'))) el.hidden = true
+    })
   }
 
   if (RENDERERS[page]) RENDERERS[page]()

@@ -1,0 +1,151 @@
+{
+  "items": [
+    {
+      "code": "dashboard:read",
+      "name": "查看概览",
+      "group_code": "dashboard",
+      "group_name": "概览",
+      "sort_order": 1
+    },
+    {
+      "code": "work:read",
+      "name": "查看作品",
+      "group_code": "content",
+      "group_name": "内容",
+      "sort_order": 1
+    },
+    {
+      "code": "work:write",
+      "name": "管理作品",
+      "group_code": "content",
+      "group_name": "内容",
+      "sort_order": 2
+    },
+    {
+      "code": "post:read",
+      "name": "查看文章",
+      "group_code": "content",
+      "group_name": "内容",
+      "sort_order": 3
+    },
+    {
+      "code": "post:write",
+      "name": "管理文章",
+      "group_code": "content",
+      "group_name": "内容",
+      "sort_order": 4
+    },
+    {
+      "code": "post:publish",
+      "name": "发布文章",
+      "group_code": "content",
+      "group_name": "内容",
+      "sort_order": 5
+    },
+    {
+      "code": "taxonomy:read",
+      "name": "查看分类标签",
+      "group_code": "content",
+      "group_name": "内容",
+      "sort_order": 6
+    },
+    {
+      "code": "taxonomy:write",
+      "name": "管理分类标签",
+      "group_code": "content",
+      "group_name": "内容",
+      "sort_order": 7
+    },
+    {
+      "code": "resume:read",
+      "name": "查看简历",
+      "group_code": "resume",
+      "group_name": "简历",
+      "sort_order": 1
+    },
+    {
+      "code": "resume:write",
+      "name": "管理简历",
+      "group_code": "resume",
+      "group_name": "简历",
+      "sort_order": 2
+    },
+    {
+      "code": "inquiry:read",
+      "name": "查看询盘",
+      "group_code": "inquiry",
+      "group_name": "询盘",
+      "sort_order": 1
+    },
+    {
+      "code": "inquiry:update",
+      "name": "处理询盘",
+      "group_code": "inquiry",
+      "group_name": "询盘",
+      "sort_order": 2
+    },
+    {
+      "code": "user:read",
+      "name": "查看用户",
+      "group_code": "system",
+      "group_name": "系统",
+      "sort_order": 1
+    },
+    {
+      "code": "user:manage",
+      "name": "管理用户",
+      "group_code": "system",
+      "group_name": "系统",
+      "sort_order": 2
+    },
+    {
+      "code": "role:read",
+      "name": "查看角色",
+      "group_code": "system",
+      "group_name": "系统",
+      "sort_order": 3
+    },
+    {
+      "code": "role:manage",
+      "name": "管理角色",
+      "group_code": "system",
+      "group_name": "系统",
+      "sort_order": 4
+    },
+    {
+      "code": "menu:read",
+      "name": "查看菜单",
+      "group_code": "system",
+      "group_name": "系统",
+      "sort_order": 5
+    },
+    {
+      "code": "menu:manage",
+      "name": "管理菜单",
+      "group_code": "system",
+      "group_name": "系统",
+      "sort_order": 6
+    },
+    {
+      "code": "dict:read",
+      "name": "查看字典",
+      "group_code": "system",
+      "group_name": "系统",
+      "sort_order": 7
+    },
+    {
+      "code": "dict:manage",
+      "name": "管理字典",
+      "group_code": "system",
+      "group_name": "系统",
+      "sort_order": 8
+    },
+    {
+      "code": "log:read",
+      "name": "查看日志",
+      "group_code": "system",
+      "group_name": "系统",
+      "sort_order": 9
+    }
+  ]
+}

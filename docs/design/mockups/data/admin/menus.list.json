@@ -1,0 +1,150 @@
+{
+  "items": [
+    {
+      "id": 1,
+      "parent_id": null,
+      "code": "dashboard",
+      "label": "概览",
+      "path": "dashboard.html",
+      "icon": null,
+      "sort_order": 1,
+      "permission_code": "dashboard:read",
+      "hidden": false,
+      "children": []
+    },
+    {
+      "id": 2,
+      "parent_id": null,
+      "code": "content",
+      "label": "内容管理",
+      "path": null,
+      "icon": null,
+      "sort_order": 2,
+      "permission_code": null,
+      "hidden": false,
+      "children": [
+        {
+          "id": 21,
+          "parent_id": 2,
+          "code": "works",
+          "label": "作品",
+          "path": "works.html",
+          "icon": null,
+          "sort_order": 1,
+          "permission_code": "work:read",
+          "hidden": false,
+          "children": []
+        },
+        {
+          "id": 22,
+          "parent_id": 2,
+          "code": "blog",
+          "label": "博客",
+          "path": "blog.html",
+          "icon": null,
+          "sort_order": 2,
+          "permission_code": "post:read",
+          "hidden": false,
+          "children": []
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "parent_id": null,
+      "code": "inquiries",
+      "label": "询盘管理",
+      "path": "inquiries.html",
+      "icon": null,
+      "sort_order": 3,
+      "permission_code": "inquiry:read",
+      "hidden": false,
+      "children": []
+    },
+    {
+      "id": 4,
+      "parent_id": null,
+      "code": "resume",
+      "label": "简历管理",
+      "path": "resume-list.html",
+      "icon": null,
+      "sort_order": 4,
+      "permission_code": "resume:read",
+      "hidden": false,
+      "children": []
+    },
+    {
+      "id": 5,
+      "parent_id": null,
+      "code": "system",
+      "label": "系统管理",
+      "path": null,
+      "icon": null,
+      "sort_order": 5,
+      "permission_code": null,
+      "hidden": false,
+      "children": [
+        {
+          "id": 51,
+          "parent_id": 5,
+          "code": "users",
+          "label": "用户",
+          "path": "users.html",
+          "icon": null,
+          "sort_order": 1,
+          "permission_code": "user:read",
+          "hidden": false,
+          "children": []
+        },
+        {
+          "id": 52,
+          "parent_id": 5,
+          "code": "roles",
+          "label": "角色",
+          "path": "roles.html",
+          "icon": null,
+          "sort_order": 2,
+          "permission_code": "role:read",
+          "hidden": false,
+          "children": []
+        },
+        {
+          "id": 53,
+          "parent_id": 5,
+          "code": "menus",
+          "label": "菜单",
+          "path": "menus.html",
+          "icon": null,
+          "sort_order": 3,
+          "permission_code": "menu:read",
+          "hidden": false,
+          "children": []
+        },
+        {
+          "id": 54,
+          "parent_id": 5,
+          "code": "dicts",
+          "label": "字典",
+          "path": "dict-types.html",
+          "icon": null,
+          "sort_order": 4,
+          "permission_code": "dict:read",
+          "hidden": false,
+          "children": []
+        },
+        {
+          "id": 55,
+          "parent_id": 5,
+          "code": "logs",
+          "label": "操作日志",
+          "path": "logs.html",
+          "icon": null,
+          "sort_order": 5,
+          "permission_code": "log:read",
+          "hidden": false,
+          "children": []
+        }
+      ]
+    }
+  ]
+}

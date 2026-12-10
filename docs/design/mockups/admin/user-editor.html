@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <link rel="icon" href="data:," />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>编辑用户 — dx-hub 管理后台</title>
+    <script src="../assets/theme.js"></script>
+    <script src="../assets/admin-config.js"></script>
+    <script src="../assets/layout.js"></script>
+    <link rel="stylesheet" href="../assets/base.css" />
+    <link rel="stylesheet" href="../assets/admin-tokens.css" />
+    <link rel="stylesheet" href="../assets/admin.css" />
+  </head>
+  <body
+    class="shell-page"
+    data-page="user-editor"
+    data-module="system"
+    data-nav="users"
+    data-crumb="编辑用户"
+  >
+    <aside class="shell-sidebar" data-shell="sidebar"></aside>
+    <header class="shell-header" data-shell="header"></header>
+    <header class="shell-topnav" data-shell="topnav"></header>
+    <nav class="shell-subnav" data-shell="subnav" aria-label="二级导航"></nav>
+
+    <main class="shell-main">
+      <div class="page-head">
+        <div>
+          <h1 class="page-title">编辑用户</h1>
+          <p class="page-sub"><a href="users.html">← 返回用户列表</a></p>
+        </div>
+        <div class="page-actions">
+          <a class="btn" href="users.html">取消</a>
+          <a class="btn btn--primary" href="users.html">保存</a>
+        </div>
+      </div>
+
+      <div class="form-grid">
+        <section class="card">
+          <div class="card__body">
+            <div class="field-row">
+              <div class="field">
+                <label for="u-name">显示名</label>
+                <input id="u-name" value="" />
+              </div>
+              <div class="field">
+                <label for="u-email">邮箱</label>
+                <input id="u-email" value="" />
+                <span class="hint">创建后不可修改</span>
+              </div>
+            </div>
+            <div class="field">
+              <label for="u-status">状态</label>
+              <select id="u-status">
+                <option value="enabled">启用</option>
+                <option value="disabled">禁用</option>
+              </select>
+            </div>
+          </div>
+        </section>
+
+        <aside class="rail">
+          <section class="card">
+            <div class="card__head"><span>角色</span></div>
+            <div class="card__body" data-role-checks></div>
+          </section>
+          <section class="card">
+            <div class="card__head"><span>重置密码</span></div>
+            <div class="card__body">
+              <div class="field">
+                <label for="u-pass">新密码</label>
+                <input id="u-pass" type="password" placeholder="至少 8 位" />
+              </div>
+              <button class="btn" type="button" data-placeholder>重置密码</button>
+            </div>
+          </section>
+        </aside>
+      </div>
+    </main>
+
+    <div class="mock-bar" data-mock-bar data-mock-only></div>
+    <div class="mock-hint" data-mock-hint></div>
+
+    <dialog id="layout-contract" class="dialog-layout">
+      <div class="dialog-layout__body">
+        <h2>布局偏好契约</h2>
+        <pre>PAINT  = ?layout &gt; localStorage['dxh.ui.layout.&lt;userId&gt;'] &gt; 构建默认值
+RECON  = 登录后 GET 200 覆盖（除非 URL 指定）；404/401/失败保留本地
+TOGGLE = 立即生效并持久化；PUT 防抖；失败置 dirty
+ENV    = VITE_ADMIN_DEFAULT_LAYOUT = sidebar | topnav</pre>
+        <p>登录页不应用布局偏好；主题与公开站共用 <code>dxh.ui.theme</code>。</p>
+      </div>
+      <div class="dialog-layout__foot">
+        <button class="btn" type="button" data-close-contract>关闭</button>
+      </div>
+    </dialog>
+
+    <script src="../assets/data.js"></script>
+    <script src="../assets/admin.js"></script>
+    <script src="../assets/admin-data.js"></script>
+    <script>
+      document.querySelector('[data-close-contract]').addEventListener('click', function () {
+        document.querySelector('#layout-contract').close()
+      })
+    </script>
+  </body>
+</html>

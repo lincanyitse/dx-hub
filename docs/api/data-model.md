@@ -174,6 +174,107 @@ ResumeLanguage zh-CN | en
 
 索引：`(inquiry_id, created_at DESC)`。
 
+## 后台基建
+
+### admin_users（扩展）
+
+新增 `status EntityStatus NOT NULL DEFAULT 'enabled'`，索引 `(status)`。email 创建后不可修改。
+
+### roles
+
+| 列 | 类型 | 约束 |
+| --- | --- | --- |
+| id | bigint identity | PK |
+| code | text | NOT NULL, UNIQUE，`^[a-z][a-z0-9_-]{1,30}$`，创建后不可改 |
+| name | text | NOT NULL |
+| description | text | NULL |
+| is_system | boolean | NOT NULL DEFAULT false |
+| status | EntityStatus | NOT NULL DEFAULT enabled |
+| created_at / updated_at | timestamptz | NOT NULL |
+
+### user_roles
+
+| 列 | 类型 | 约束 |
+| --- | --- | --- |
+| user_id | bigint | FK admin_users ON DELETE CASCADE |
+| role_id | bigint | FK roles ON DELETE RESTRICT |
+
+`PK(user_id, role_id)`、`INDEX(role_id)`。
+
+### permissions（种子数据，无 CRUD）
+
+| 列 | 类型 | 约束 |
+| --- | --- | --- |
+| code | text | PK |
+| name | text | NOT NULL |
+| group_code | text | NOT NULL |
+| group_name | text | NOT NULL |
+| sort_order | integer | NOT NULL DEFAULT 0 |
+
+共 21 条，分组为 dashboard(1) / content(7) / resume(2) / inquiry(2) / system(9)。
+
+### role_permissions
+
+| 列 | 类型 | 约束 |
+| --- | --- | --- |
+| role_id | bigint | FK roles ON DELETE CASCADE |
+| permission_code | text | FK permissions ON DELETE CASCADE |
+
+`PK(role_id, permission_code)`。
+
+**不落快照**：`is_system = true` 的角色运行时展开为全部权限码，不写 `role_permissions`，避免新增权限码后漏同步。`editor` 等普通角色存显式快照；新增非 system 权限码时由迁移脚本决定是否授予。
+
+### menus
+
+| 列 | 类型 | 约束 |
+| --- | --- | --- |
+| id | bigint identity | PK |
+| parent_id | bigint | NULL, FK menus(id) ON DELETE RESTRICT |
+| code | text | NOT NULL, UNIQUE |
+| label | text | NOT NULL |
+| path | text | NULL |
+| icon | text | NULL |
+| sort_order | integer | NOT NULL DEFAULT 0 |
+| permission_code | text | NULL, FK permissions(code) |
+| hidden | boolean | NOT NULL DEFAULT false |
+| created_at / updated_at | timestamptz | NOT NULL |
+
+规则：`parent_id` 不得指向自身或后代；存在子菜单时删除返回 409；`hidden` 菜单不出现在 `/api/admin/navigation`。
+
+### dict_types / dict_items
+
+| 表 | 列 | 约束 |
+| --- | --- | --- |
+| dict_types | id, code UNIQUE（`^[a-z][a-z0-9_]{1,50}$`）, name, description, is_system, status, timestamps | `is_system` 类型不可删除、code 不可改 |
+| dict_items | id, type_id FK CASCADE, value, label, sort_order, is_default, status, timestamps | `UNIQUE(type_id, value)`；`UNIQUE(type_id) WHERE is_default` |
+
+本轮仅提供能力与页面，**不接入**询盘等业务字段。
+
+### operation_logs
+
+| 列 | 类型 | 约束 |
+| --- | --- | --- |
+| id | bigint identity | PK |
+| user_id | bigint | NULL, FK admin_users ON DELETE SET NULL |
+| user_email | text | NOT NULL（快照） |
+| action | LogAction | NOT NULL |
+| target_type | text | NULL |
+| target_id | text | NULL |
+| summary | text | NOT NULL |
+| ip | inet | NULL |
+| user_agent | text | NULL |
+| created_at | timestamptz | NOT NULL |
+
+索引：`(created_at DESC)`、`(user_id, created_at DESC)`、`(action, created_at DESC)`。只记录写操作与 `auth.login`。
+
+## 权限与鉴权规则
+
+- 多角色权限取**并集**，只合并 `status = enabled` 的角色。
+- `*:manage` 隐含对应的 `*:read`（鉴权时 manage 满足 read 检查）。
+- 系统角色（`is_system`）运行时拥有全部 21 个权限码。
+- 用户 `disabled`：登录返回 401；已登录后调用管理接口返回 401。
+- 删除/禁用保护：不能禁用自己，不能禁用最后一个启用的管理员。
+
 ## 与视觉稿的字段对应
 
 | 页面 | 使用字段 |

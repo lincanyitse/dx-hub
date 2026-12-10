@@ -1271,3 +1271,49 @@ table.data td.num {
     width: 100%;
   }
 }
+
+/* Permission matrix + system pages */
+.locked-banner {
+  border: 1px solid var(--warning);
+  background: var(--warning-soft);
+  color: var(--warning);
+  border-radius: var(--radius);
+  padding: 10px 14px;
+  font-size: 13px;
+  margin-bottom: 16px;
+}
+
+.perm-matrix {
+  display: grid;
+  gap: 16px;
+  margin-top: 16px;
+}
+
+.perm-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 8px 16px;
+}
+
+.perm-item {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.perm-item code {
+  display: block;
+  font-size: 11px;
+  color: var(--text-secondary);
+}
+
+.perm-group .card__head {
+  font-size: 13px;
+}
+
+dialog .dialog-layout__body h2 {
+  font-size: 16px;
+  margin: 0 0 12px;
+}

@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <link rel="icon" href="data:," />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>编辑角色 — dx-hub 管理后台</title>
+    <script src="../assets/theme.js"></script>
+    <script src="../assets/admin-config.js"></script>
+    <script src="../assets/layout.js"></script>
+    <link rel="stylesheet" href="../assets/base.css" />
+    <link rel="stylesheet" href="../assets/admin-tokens.css" />
+    <link rel="stylesheet" href="../assets/admin.css" />
+  </head>
+  <body
+    class="shell-page"
+    data-page="role-editor"
+    data-module="system"
+    data-nav="roles"
+    data-crumb="编辑角色"
+  >
+    <aside class="shell-sidebar" data-shell="sidebar"></aside>
+    <header class="shell-header" data-shell="header"></header>
+    <header class="shell-topnav" data-shell="topnav"></header>
+    <nav class="shell-subnav" data-shell="subnav" aria-label="二级导航"></nav>
+
+    <main class="shell-main">
+      <div class="page-head">
+        <div>
+          <h1 class="page-title" data-role-name>编辑角色</h1>
+          <p class="page-sub"><a href="roles.html">← 返回角色列表</a></p>
+        </div>
+        <div class="page-actions">
+          <a class="btn" href="roles.html">取消</a>
+          <a class="btn btn--primary" href="roles.html" data-needs="role:manage">保存权限</a>
+        </div>
+      </div>
+
+      <div class="locked-banner" data-locked hidden>
+        系统角色：拥有全部 21 个权限，不可修改。
+      </div>
+
+      <section class="card">
+        <div class="card__body">
+          <div class="field-row">
+            <div class="field">
+              <label for="r-code">Code</label>
+              <input id="r-code" value="" disabled />
+            </div>
+            <div class="field">
+              <label for="r-rname">名称</label>
+              <input id="r-rname" value="" />
+            </div>
+          </div>
+          <div class="field">
+            <label for="r-desc">描述</label>
+            <input id="r-desc" value="" />
+          </div>
+        </div>
+      </section>
+
+      <div class="perm-matrix" data-perm-matrix></div>
+    </main>
+
+    <div class="mock-bar" data-mock-bar data-mock-only></div>
+    <div class="mock-hint" data-mock-hint></div>
+
+    <dialog id="layout-contract" class="dialog-layout">
+      <div class="dialog-layout__body">
+        <h2>布局偏好契约</h2>
+        <pre>PAINT  = ?layout &gt; localStorage['dxh.ui.layout.&lt;userId&gt;'] &gt; 构建默认值
+RECON  = 登录后 GET 200 覆盖（除非 URL 指定）；404/401/失败保留本地
+TOGGLE = 立即生效并持久化；PUT 防抖；失败置 dirty
+ENV    = VITE_ADMIN_DEFAULT_LAYOUT = sidebar | topnav</pre>
+        <p>登录页不应用布局偏好；主题与公开站共用 <code>dxh.ui.theme</code>。</p>
+      </div>
+      <div class="dialog-layout__foot">
+        <button class="btn" type="button" data-close-contract>关闭</button>
+      </div>
+    </dialog>
+
+    <script src="../assets/data.js"></script>
+    <script src="../assets/admin.js"></script>
+    <script src="../assets/admin-data.js"></script>
+    <script>
+      document.querySelector('[data-close-contract]').addEventListener('click', function () {
+        document.querySelector('#layout-contract').close()
+      })
+    </script>
+  </body>
+</html>
