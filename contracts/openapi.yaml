@@ -712,6 +712,48 @@ paths:
         '422':
           $ref: '#/components/responses/ValidationError'
 
+  /api/admin/preferences/layout:
+    get:
+      tags: [System]
+      operationId: adminGetLayoutPreference
+      summary: 读取当前用户的后台外壳偏好
+      description: |
+        未设置时返回 404，客户端应保留本地值。仅需登录。
+      x-required-permissions: []
+      responses:
+        '200':
+          description: 偏好
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LayoutPreference'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    put:
+      tags: [System]
+      operationId: adminSetLayoutPreference
+      summary: 保存当前用户的后台外壳偏好
+      x-required-permissions: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LayoutPreference'
+      responses:
+        '200':
+          description: 已保存
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LayoutPreference'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+
   /api/admin/navigation:
     get:
       tags: [System]
@@ -2664,10 +2706,8 @@ components:
             $ref: '#/components/schemas/MenuNode'
 
     NavigationTree:
-      allOf:
-        - $ref: '#/components/schemas/MenuTree'
-        - type: object
-          description: 仅含当前用户可见且未隐藏的菜单
+      $ref: '#/components/schemas/MenuTree'
+      description: 仅含当前用户可见且未隐藏的菜单
 
     MenuInput:
       type: object
@@ -2871,3 +2911,11 @@ components:
               type: array
               items:
                 $ref: '#/components/schemas/OperationLog'
+
+    LayoutPreference:
+      type: object
+      required: [layout]
+      properties:
+        layout:
+          type: string
+          enum: [sidebar, topnav]

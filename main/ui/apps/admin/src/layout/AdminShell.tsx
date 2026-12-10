@@ -1,0 +1,99 @@
+import { useEffect, useMemo, useState } from 'react'
+import { Outlet, useLocation } from 'react-router'
+
+import type { MenuNode } from '@dx-hub/api'
+
+import { useLayout } from './LayoutProvider'
+import { findGroup, toNav, type NavItem } from './nav'
+import { ShellHeader } from './ShellHeader'
+import { ShellSidebar } from './ShellSidebar'
+import { ShellSubnav } from './ShellSubnav'
+import { ShellTopnav } from './ShellTopnav'
+import { ThemeToggle } from './ThemeToggle'
+import { useAuth } from '@/auth/useAuth'
+
+/** Route → nav code, so the shell can highlight the current module. */
+function codeForPath(pathname: string): string | null {
+  if (pathname === '/works' || pathname === '/works/new') return 'works'
+  if (pathname.startsWith('/works/')) return 'works'
+  if (pathname === '/system/users') return 'users'
+  return null
+}
+
+const CRUMB: Record<string, string> = {
+  '/works/new': '新建作品',
+}
+
+function useNavItems(): NavItem[] {
+  const { client, user, status } = useAuth()
+  const [tree, setTree] = useState<MenuNode[] | null>(null)
+
+  useEffect(() => {
+    if (status !== 'authenticated' || !client) return
+    let cancelled = false
+    client
+      .navigation()
+      .then((res) => {
+        if (!cancelled) setTree(res.items)
+      })
+      .catch(() => {
+        if (!cancelled) setTree([])
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [client, status])
+
+  return useMemo(() => (tree ? toNav(tree, user) : []), [tree, user])
+}
+
+function LayoutSwitch() {
+  const { layout, setLayout } = useLayout()
+  return (
+    <div className="seg" role="group" aria-label="切换布局">
+      {(['sidebar', 'topnav'] as const).map((value) => (
+        <button className={layout === value ? 'is-on' : ''} key={value} onClick={() => setLayout(value)} type="button">
+          {value === 'sidebar' ? '侧栏' : '顶栏'}
+        </button>
+      ))}
+    </div>
+  )
+}
+
+export function AdminShell() {
+  const { user, logout } = useAuth()
+  const location = useLocation()
+  const items = useNavItems()
+
+  const currentCode = codeForPath(location.pathname)
+  const group = findGroup(items, currentCode)
+  const page = group?.children.find((c) => c.code === currentCode) ?? (group?.to ? group : null)
+
+  const actions = (
+    <>
+      <LayoutSwitch />
+      <ThemeToggle />
+      <div className="user-menu">
+        <span className="avatar">{(user?.display_name ?? '?').slice(0, 1)}</span>
+        <span className="name">{user?.display_name}</span>
+        <button className="btn btn--sm btn--ghost" onClick={() => void logout()} type="button">
+          退出
+        </button>
+      </div>
+    </>
+  )
+
+  const hasSubnav = (group?.children.length ?? 0) > 1
+
+  return (
+    <div className={'shell-app' + (hasSubnav ? ' has-subnav' : '')}>
+      <ShellSidebar currentCode={currentCode} items={items} />
+      <ShellHeader actions={actions} crumb={CRUMB[location.pathname]} group={group} page={page} />
+      <ShellTopnav actions={actions} currentCode={currentCode} items={items} />
+      <ShellSubnav currentCode={currentCode} group={group} />
+      <main className="shell-main">
+        <Outlet />
+      </main>
+    </div>
+  )
+}

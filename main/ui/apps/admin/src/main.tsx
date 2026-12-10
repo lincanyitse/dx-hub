@@ -3,6 +3,9 @@ import { createRoot } from 'react-dom/client'
 
 import App from '@/App.tsx'
 
+import '@/styles/admin.css'
+import '@/styles/base.css'
+import '@/styles/tokens.css'
 import '@unocss/reset/tailwind.css'
 import 'virtual:uno.css'
 
