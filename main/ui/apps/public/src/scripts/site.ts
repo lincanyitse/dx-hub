@@ -1,24 +1,29 @@
 // Public site interactions: theme toggle, mobile nav, list filtering.
 
-const THEME_KEY = 'dxh.ui.theme'
+import { nextTheme, THEME_KEY, type Theme } from '@dx-hub/shared'
 
-type Theme = 'light' | 'dark'
-
-function currentTheme(): Theme {
-  return document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light'
-}
-
-function toggleTheme() {
-  const next: Theme = currentTheme() === 'dark' ? 'light' : 'dark'
+function setTheme(next: Theme) {
   document.documentElement.setAttribute('data-theme', next)
   try {
     localStorage.setItem(THEME_KEY, next)
   } catch {
     /* storage unavailable */
   }
-  document.querySelectorAll<HTMLElement>('[data-theme-toggle]').forEach((btn) => {
-    btn.textContent = next === 'dark' ? '☀' : '◐'
-  })
+  const btn = document.querySelector<HTMLElement>('[data-theme-toggle]')
+  if (btn) btn.textContent = next === 'dark' ? '☀' : '◐'
+}
+
+function toggleTheme() {
+  setTheme(nextTheme(document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light'))
+}
+
+function setNavOpen(open: boolean) {
+  const nav = document.querySelector<HTMLElement>('[data-mobile-nav]')
+  if (!nav) return
+  nav.toggleAttribute('data-open', open)
+  document.querySelector('[data-nav-toggle]')?.setAttribute('aria-expanded', String(open))
+  document.body.style.overflow = open ? 'hidden' : ''
+  if (open) nav.querySelector('a')?.focus()
 }
 
 document.addEventListener('click', (e) => {
@@ -30,16 +35,7 @@ document.addEventListener('click', (e) => {
   }
 
   if (target.closest('[data-nav-toggle]')) {
-    const nav = document.querySelector<HTMLElement>('[data-mobile-nav]')
-    const btn = target.closest<HTMLElement>('[data-nav-toggle]')!
-    const open = nav?.hasAttribute('data-open') ?? false
-    if (nav) {
-      if (open) nav.removeAttribute('data-open')
-      else nav.setAttribute('data-open', '')
-    }
-    btn.setAttribute('aria-expanded', String(!open))
-    document.body.style.overflow = open ? '' : 'hidden'
-    if (!open) nav?.querySelector('a')?.focus()
+    setNavOpen(!document.querySelector('[data-mobile-nav]')?.hasAttribute('data-open'))
     return
   }
 
@@ -48,12 +44,7 @@ document.addEventListener('click', (e) => {
 })
 
 document.addEventListener('keydown', (e) => {
-  if (e.key !== 'Escape') return
-  const nav = document.querySelector<HTMLElement>('[data-mobile-nav][data-open]')
-  if (!nav) return
-  nav.removeAttribute('data-open')
-  document.querySelector('[data-nav-toggle]')?.setAttribute('aria-expanded', 'false')
-  document.body.style.overflow = ''
+  if (e.key === 'Escape' && document.querySelector('[data-mobile-nav][data-open]')) setNavOpen(false)
 })
 
 function applyFilter(chip: HTMLElement) {
@@ -63,8 +54,10 @@ function applyFilter(chip: HTMLElement) {
   if (!group || !list) return
 
   group.querySelectorAll<HTMLElement>('[data-filter]').forEach((c) => {
-    c.setAttribute('aria-pressed', String(c === chip))
-    c.className = c === chip ? 'dx-chip-on cursor-pointer bg-transparent' : 'dx-chip cursor-pointer bg-transparent'
+    const on = c === chip
+    c.setAttribute('aria-pressed', String(on))
+    c.classList.toggle('dx-chip-on', on)
+    c.classList.toggle('dx-chip', !on)
   })
 
   let visible = 0

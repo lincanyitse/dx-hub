@@ -1,0 +1,21 @@
+---
+interface Props {
+  /** Chips shown after "全部"; label + value passed as the filter key. */
+  chips: { value: string; label: string }[]
+  /** Accessible label for the group. */
+  label: string
+}
+
+const { chips, label } = Astro.props
+---
+
+<div class="flex flex-wrap gap-2 pt-7" data-filter-group role="group" aria-label={label}>
+  <button class="dx-chip-on cursor-pointer bg-transparent" type="button" data-filter="" aria-pressed="true">
+    全部
+  </button>
+  {chips.map((c) => (
+    <button class="dx-chip cursor-pointer bg-transparent" type="button" data-filter={c.value} aria-pressed="false">
+      {c.label}
+    </button>
+  ))}
+</div>

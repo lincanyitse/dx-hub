@@ -1,4 +1,5 @@
 ---
+import FilterChips from '@/components/FilterChips.astro'
 import BaseLayout from '@/layouts/BaseLayout.astro'
 import { publicClient } from '@/lib/client'
 
@@ -18,16 +19,7 @@ const chips = tags.filter((t) => usedTagSlugs.has(t.slug))
       </div>
     </div>
 
-    <div class="flex flex-wrap gap-2 pt-7" data-filter-group role="group" aria-label="作品筛选">
-      <button class="dx-chip-on cursor-pointer bg-transparent" type="button" data-filter="" aria-pressed="true">
-        全部
-      </button>
-      {chips.map((t) => (
-        <button class="dx-chip cursor-pointer bg-transparent" type="button" data-filter={t.slug} aria-pressed="false">
-          {t.name}
-        </button>
-      ))}
-    </div>
+    <FilterChips label="作品筛选" chips={chips.map((t) => ({ value: t.slug, label: t.name }))} />
 
     <div class="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-10 py-10" data-filter-list>
       {works.items.map((w) => (

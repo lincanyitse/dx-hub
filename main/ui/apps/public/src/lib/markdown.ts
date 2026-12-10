@@ -13,8 +13,7 @@ export function renderMarkdown(md: string | null | undefined): { html: string; t
   const used = new Map<string, number>()
 
   const renderer = new marked.Renderer()
-  renderer.heading = ({ tokens, depth }) => {
-    const text = tokens.map((t) => ('text' in t ? t.text : '')).join('')
+  renderer.heading = ({ text, depth }) => {
     const base = text
       .toLowerCase()
       .replace(/[^\w一-龥]+/g, '-')
@@ -26,6 +25,6 @@ export function renderMarkdown(md: string | null | undefined): { html: string; t
     return `<h${depth} id="${id}">${text}</h${depth}>`
   }
 
-  const html = marked.parse(md, { async: false, renderer }) as string
+  const html = marked.parse(md, { async: false, renderer })
   return { html, toc }
 }

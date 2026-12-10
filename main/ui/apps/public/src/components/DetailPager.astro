@@ -1,0 +1,28 @@
+---
+import type { Neighbor } from '@dx-hub/api/public'
+
+interface Props {
+  base: string
+  prev?: Neighbor | null
+  next?: Neighbor | null
+}
+
+const { base, prev, next } = Astro.props
+---
+
+<div class="flex justify-between gap-6 border-t border-line py-6 text-[0.9375rem]" data-pager>
+  <span>
+    {prev ? (
+      <a data-prev class="no-underline hover:text-accent" href={`${base}/${prev.slug}/`}>
+        ← {prev.title}
+      </a>
+    ) : null}
+  </span>
+  <span class="text-right">
+    {next ? (
+      <a data-next class="no-underline hover:text-accent" href={`${base}/${next.slug}/`}>
+        {next.title} →
+      </a>
+    ) : null}
+  </span>
+</div>

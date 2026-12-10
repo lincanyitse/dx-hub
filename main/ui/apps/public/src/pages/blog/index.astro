@@ -1,4 +1,5 @@
 ---
+import FilterChips from '@/components/FilterChips.astro'
 import BaseLayout from '@/layouts/BaseLayout.astro'
 import { publicClient } from '@/lib/client'
 import { fmtMonthDay, yearOf } from '@/lib/format'
@@ -28,16 +29,7 @@ const chips = categories.filter((c) => usedCategories.has(c.slug))
       </div>
     </div>
 
-    <div class="flex flex-wrap gap-2 pt-7" data-filter-group role="group" aria-label="分类筛选">
-      <button class="dx-chip-on cursor-pointer bg-transparent" type="button" data-filter="" aria-pressed="true">
-        全部
-      </button>
-      {chips.map((c) => (
-        <button class="dx-chip cursor-pointer bg-transparent" type="button" data-filter={c.slug} aria-pressed="false">
-          {c.name}
-        </button>
-      ))}
-    </div>
+    <FilterChips label="分类筛选" chips={chips.map((c) => ({ value: c.slug, label: c.name }))} />
 
     <ol class="list-none p-0 m-0" data-filter-list>
       {years.map((y) => (

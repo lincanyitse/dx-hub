@@ -4,21 +4,18 @@ import { postsList } from '../mock/fixtures/posts.list'
 import { resume1 } from '../mock/fixtures/resume.1'
 import { tagsList } from '../mock/fixtures/tags.list'
 import { worksList } from '../mock/fixtures/works.list'
+import { page } from '../mock/util'
 import type { Category, InquiryCreate, InquiryCreated, PublicResume, Tag } from '../types'
 import type { PublicClient, PublicListQuery } from './client'
 import { publicPostDetails, publicWorkDetails } from './fixtures'
+import { validateInquiry } from './inquiry'
 
-const LATENCY = 60
-const delay = <T>(value: T): Promise<T> => new Promise((r) => setTimeout(() => r(value), LATENCY))
-const clone = <T>(v: T): T => structuredClone(v)
-
-function page<T>(items: T[], p = 1, size = 20) {
-  const start = (p - 1) * size
-  return { items: items.slice(start, start + size), total: items.length, page: p, size }
-}
+// Lists are pre-sorted once; the public site reads them as-is.
+const visibleWorks = worksList.items.filter((w) => w.status === 'published').sort((a, b) => a.sort_order - b.sort_order || a.id - b.id)
+const visiblePosts = postsList.items.filter((p) => p.status === 'published').sort((a, b) => (b.published_at ?? '').localeCompare(a.published_at ?? '') || b.id - a.id)
 
 const englishResume: PublicResume = {
-  ...clone(resume1),
+  ...resume1,
   id: 2,
   slug: 'english',
   name: '英文版',
@@ -51,67 +48,66 @@ const englishResume: PublicResume = {
   updated_at: '2026-11-30T10:12:00Z',
 }
 
-// Only published content is visible on the public site.
-const visibleWorks = worksList.items.filter((w) => w.status === 'published')
-const visiblePosts = postsList.items.filter((p) => p.status === 'published')
+const defaultResume: PublicResume = { ...resume1, is_site_default: true }
+const altResume: PublicResume = { ...englishResume }
+const resumesBySlug = new Map([defaultResume, altResume].map((r) => [r.slug, r]))
+
+const worksBySlug = new Map(publicWorkDetails.map((w) => [w.slug, w]))
+const postsBySlug = new Map(publicPostDetails.map((p) => [p.slug, p]))
 
 let inquirySeq = 1000
 
 export function createMockPublicClient(): PublicClient {
   return {
     async listWorks(query: PublicListQuery = {}) {
-      const list = visibleWorks.filter((w) => (!query.tag ? true : w.tags.some((t) => t.slug === query.tag))).sort((a, b) => a.sort_order - b.sort_order || a.id - b.id)
-      return delay(page(list, query.page, query.size ?? 100))
+      const list = query.tag ? visibleWorks.filter((w) => w.tags.some((t) => t.slug === query.tag)) : visibleWorks
+      return page(list, query.page, query.size ?? 100)
     },
 
     async getWork(slug) {
-      const found = publicWorkDetails.find((w) => w.slug === slug)
+      const found = worksBySlug.get(slug)
       if (!found) throw new ApiError(404, '作品不存在')
-      return delay(clone(found))
+      return found
     },
 
     async listPosts(query: PublicListQuery = {}) {
       const list = visiblePosts
         .filter((p) => (!query.category ? true : p.category?.slug === query.category))
         .filter((p) => (!query.tag ? true : p.tags.some((t) => t.slug === query.tag)))
-        .sort((a, b) => (b.published_at ?? '').localeCompare(a.published_at ?? '') || b.id - a.id)
-      return delay(page(list, query.page, query.size ?? 100))
+      return page(list, query.page, query.size ?? 100)
     },
 
     async getPost(slug) {
-      const found = publicPostDetails.find((p) => p.slug === slug)
+      const found = postsBySlug.get(slug)
       if (!found) throw new ApiError(404, '文章不存在')
-      return delay(clone(found))
+      return found
     },
 
     async getDefaultResume() {
-      return delay({ ...clone(resume1), is_site_default: true })
+      return defaultResume
     },
 
     async getResume(slug) {
-      if (slug === englishResume.slug) return delay(clone(englishResume))
-      if (slug === resume1.slug) return delay({ ...clone(resume1), is_site_default: true })
-      throw new ApiError(404, '简历不存在')
+      const found = resumesBySlug.get(slug)
+      if (!found) throw new ApiError(404, '简历不存在')
+      return found
     },
 
     async listCategories() {
-      return delay(clone(categoriesList.items) as Category[])
+      return categoriesList.items as Category[]
     },
 
     async listTags() {
-      return delay(clone(tagsList.items) as Tag[])
+      return tagsList.items as Tag[]
     },
 
     async submitInquiry(body: InquiryCreate) {
-      const issues = []
-      if (!body.name?.trim()) issues.push({ loc: ['body', 'name'], msg: '请填写姓名', type: 'value_error' })
-      if (!body.email?.includes('@')) issues.push({ loc: ['body', 'email'], msg: '邮箱格式不正确', type: 'value_error' })
-      if (!body.message?.trim()) issues.push({ loc: ['body', 'message'], msg: '请描述需求', type: 'value_error' })
+      const issues = validateInquiry(body)
       if (issues.length) throw new ApiError(422, '请求校验失败', issues)
-      return delay({
+      return {
         id: ++inquirySeq,
         created_at: new Date().toISOString().replace(/\.\d{3}Z$/, 'Z'),
-      } satisfies InquiryCreated)
+      } satisfies InquiryCreated
     },
   }
 }

@@ -6,11 +6,7 @@ import BaseLayout from '@/layouts/BaseLayout.astro'
 import { publicClient } from '@/lib/client'
 import { RESUME_SLUGS } from '@/lib/env'
 
-export const getStaticPaths: GetStaticPaths = async () => {
-  const client = await publicClient()
-  const fallback = await client.getDefaultResume()
-  return RESUME_SLUGS.filter((slug) => slug !== fallback.slug).map((slug) => ({ params: { slug } }))
-}
+export const getStaticPaths: GetStaticPaths = () => RESUME_SLUGS.map((slug) => ({ params: { slug } }))
 
 const client = await publicClient()
 const resume = await client.getResume(Astro.params.slug!)
@@ -26,25 +22,6 @@ const resume = await client.getResume(Astro.params.slug!)
       </a>
     </div>
 
-    <div class="pt-10 pb-10 flex flex-wrap items-end justify-between gap-6">
-      <div>
-        <p class="dx-eyebrow">{resume.name} · 非默认</p>
-        <h1 class="font-display text-title mt-3">{resume.full_name}</h1>
-        <p class="mt-3 text-ink-muted">
-          {resume.headline} · {resume.location} · <a href={`mailto:${resume.email}`}>{resume.email}</a>
-        </p>
-      </div>
-      {resume.pdf_url ? (
-        <a class="dx-btn" href={resume.pdf_url}>
-          下载 PDF
-        </a>
-      ) : (
-        <span class="dx-btn opacity-50 cursor-not-allowed" aria-disabled="true">
-          下载 PDF
-        </span>
-      )}
-    </div>
-
-    <ResumeView resume={resume} />
+    <ResumeView resume={resume} eyebrow={`${resume.name} · 非默认`} />
   </div>
 </BaseLayout>

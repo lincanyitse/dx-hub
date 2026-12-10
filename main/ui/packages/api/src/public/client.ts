@@ -1,7 +1,7 @@
-import { ApiError, type ApiIssue } from '../client'
+import { ApiError, type ApiIssue, type ApiMode } from '../client'
 import type { Category, InquiryCreate, InquiryCreated, PostList, PublicPostDetail, PublicResume, PublicWorkDetail, Tag, WorkList } from '../types'
 
-export type ApiMode = 'mock' | 'http'
+export type { ApiMode }
 
 export interface PublicListQuery {
   page?: number
@@ -29,12 +29,3 @@ export interface PublicClientOptions {
 
 export { ApiError }
 export type { ApiIssue }
-
-export async function createPublicClient(options: PublicClientOptions): Promise<PublicClient> {
-  if (options.mode === 'mock') {
-    const { createMockPublicClient } = await import('./mock')
-    return createMockPublicClient()
-  }
-  const { createHttpPublicClient } = await import('./http')
-  return createHttpPublicClient(options)
-}

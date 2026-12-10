@@ -7,18 +7,18 @@ import { worksList } from '../mock/fixtures/works.list'
 import type { PublicPostDetail, PublicWorkDetail } from '../types'
 
 const published = worksList.items.filter((w) => w.status === 'published')
-const bySlug = new Map(published.map((w) => [w.slug, w]))
+const workIndex = new Map(published.map((w, i) => [w.slug, i]))
 
 function neighbor(index: number, dir: -1 | 1) {
   const w = published[index + dir]
   return w ? { slug: w.slug, title: w.title } : null
 }
 
-function workDetail(slug: string, body?: string, extra?: Partial<PublicWorkDetail>): PublicWorkDetail {
-  const summary = bySlug.get(slug)
-  if (!summary) throw new Error(`fixture missing: ${slug}`)
+function workDetail(slug: string, body?: string): PublicWorkDetail {
+  const index = workIndex.get(slug)
+  if (index === undefined) throw new Error(`fixture missing: ${slug}`)
+  const summary = published[index]
   const same = work1.slug === slug ? work1 : null
-  const index = published.findIndex((w) => w.slug === slug)
   return {
     ...summary,
     body_md: body ?? same?.body_md ?? null,
@@ -31,7 +31,6 @@ function workDetail(slug: string, body?: string, extra?: Partial<PublicWorkDetai
     seo_description: same?.seo_description ?? summary.summary,
     prev: neighbor(index, -1),
     next: neighbor(index, 1),
-    ...extra,
   }
 }
 
@@ -80,6 +79,7 @@ export const workAstroTheme = workDetail(
 // ---- posts ---------------------------------------------------------------
 
 const publishedPosts = postsList.items.filter((p) => p.status === 'published')
+const postIndex = new Map(publishedPosts.map((p, i) => [p.slug, i]))
 
 function postNeighbor(index: number, dir: -1 | 1) {
   const p = publishedPosts[index + dir]
@@ -87,9 +87,9 @@ function postNeighbor(index: number, dir: -1 | 1) {
 }
 
 function postDetail(slug: string, body: string): PublicPostDetail {
-  const summary = publishedPosts.find((p) => p.slug === slug)
-  if (!summary) throw new Error(`post fixture missing: ${slug}`)
-  const index = publishedPosts.findIndex((p) => p.slug === slug)
+  const index = postIndex.get(slug)
+  if (index === undefined) throw new Error(`post fixture missing: ${slug}`)
+  const summary = publishedPosts[index]
   return {
     ...summary,
     body_md: post1.slug === slug ? post1.body_md : body,

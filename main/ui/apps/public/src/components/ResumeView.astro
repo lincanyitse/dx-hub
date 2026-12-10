@@ -3,11 +3,32 @@ import type { PublicResume } from '@dx-hub/api/public'
 
 interface Props {
   resume: PublicResume
+  /** Small line above the name, e.g. "默认版本 · 中文". */
+  eyebrow: string
 }
 
-const { resume } = Astro.props
+const { resume, eyebrow } = Astro.props
 const { experiences = [], education = [], skills = [] } = resume.content ?? {}
 ---
+
+<div class="pt-16 pb-10 flex flex-wrap items-end justify-between gap-6">
+  <div>
+    <p class="dx-eyebrow">{eyebrow}</p>
+    <h1 class="font-display text-title mt-3">{resume.full_name}</h1>
+    <p class="mt-3 text-ink-muted">
+      {resume.headline} · {resume.location} · <a href={`mailto:${resume.email}`}>{resume.email}</a>
+    </p>
+  </div>
+  {resume.pdf_url ? (
+    <a class="dx-btn" href={resume.pdf_url}>
+      下载 PDF
+    </a>
+  ) : (
+    <span class="dx-btn opacity-50 cursor-not-allowed" aria-disabled="true">
+      下载 PDF
+    </span>
+  )}
+</div>
 
 <section class="max-w-measure pb-10">
   <p class="text-body">{resume.summary}</p>

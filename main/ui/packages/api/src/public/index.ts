@@ -1,3 +1,15 @@
-export { ApiError, createPublicClient } from './client'
-export type { ApiMode, ApiIssue, PublicClient, PublicClientOptions, PublicListQuery } from './client'
+import type { PublicClient, PublicClientOptions } from './client'
+
+export { ApiError } from './client'
+export type { ApiIssue, ApiMode, PublicClient, PublicClientOptions, PublicListQuery } from './client'
+export { submitInquiry, validateInquiry, type InquiryValues } from './inquiry'
 export type * from '../types'
+
+export async function createPublicClient(options: PublicClientOptions): Promise<PublicClient> {
+  if (options.mode === 'mock') {
+    const { createMockPublicClient } = await import('./mock')
+    return createMockPublicClient()
+  }
+  const { createHttpPublicClient } = await import('./http')
+  return createHttpPublicClient(options)
+}

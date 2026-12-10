@@ -1,6 +1,7 @@
 ---
 import type { GetStaticPaths } from 'astro'
 
+import DetailPager from '@/components/DetailPager.astro'
 import BaseLayout from '@/layouts/BaseLayout.astro'
 import { publicClient } from '@/lib/client'
 import { renderMarkdown } from '@/lib/markdown'
@@ -57,21 +58,6 @@ const { html } = renderMarkdown(work.body_md)
 
     {html ? <div class="prose my-10" set:html={html} /> : null}
 
-    <div class="flex justify-between gap-6 border-t border-line py-6 text-[0.9375rem]" data-pager>
-      <span>
-        {work.prev ? (
-          <a data-prev class="no-underline hover:text-accent" href={`/works/${work.prev.slug}/`}>
-            ← {work.prev.title}
-          </a>
-        ) : null}
-      </span>
-      <span class="text-right">
-        {work.next ? (
-          <a data-next class="no-underline hover:text-accent" href={`/works/${work.next.slug}/`}>
-            {work.next.title} →
-          </a>
-        ) : null}
-      </span>
-    </div>
+    <DetailPager base="/works" prev={work.prev} next={work.next} />
   </div>
 </BaseLayout>

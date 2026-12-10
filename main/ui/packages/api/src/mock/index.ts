@@ -31,17 +31,13 @@ import { authMe } from './fixtures/auth.me'
 import { authMeEditor } from './fixtures/auth.me.editor'
 import { logsList } from './fixtures/logs.list'
 import { loadStore, persist, staticData } from './store'
+import { page } from './util'
 
 const LATENCY = 120
 
 const delay = <T>(value: T): Promise<T> => new Promise((r) => setTimeout(() => r(value), LATENCY))
 const clone = <T>(v: T): T => structuredClone(v)
 const now = () => new Date().toISOString().replace(/\.\d{3}Z$/, 'Z')
-
-function page<T>(items: T[], p = 1, size = 20) {
-  const start = (p - 1) * size
-  return { items: items.slice(start, start + size), total: items.length, page: p, size }
-}
 
 export function createMockClient(options: ClientOptions): AdminClient {
   const restored = options.getToken()

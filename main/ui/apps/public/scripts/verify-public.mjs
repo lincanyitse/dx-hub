@@ -58,6 +58,9 @@ function connect(wsUrl) {
       if (msg.method === 'Network.loadingFailed' && !msg.params.canceled) {
         failedRequests.push(msg.params.errorText ?? 'loadingFailed')
       }
+      if (msg.method === 'Page.loadEventFired') {
+        loadWaiter?.()
+      }
       if (msg.method === 'Network.responseReceived' && msg.params.response.status >= 400) {
         // /404/ 自身返回 404 是预期行为。
         if (!msg.params.response.url.endsWith('/404/')) {
@@ -78,11 +81,18 @@ async function evaluate(client, expression) {
   return result.value
 }
 
+let loadWaiter = null
+
 async function goto(client, path) {
   client.consoleErrors.length = 0
   client.failedRequests.length = 0
+  const loaded = new Promise((resolve) => {
+    loadWaiter = resolve
+    setTimeout(resolve, 3000)
+  })
   await client.send('Page.navigate', { url: BASE + path })
-  await new Promise((r) => setTimeout(r, 600))
+  await loaded
+  loadWaiter = null
 }
 
 async function main() {
