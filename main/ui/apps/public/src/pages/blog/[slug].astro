@@ -1,0 +1,79 @@
+---
+import type { GetStaticPaths } from 'astro'
+
+import BaseLayout from '@/layouts/BaseLayout.astro'
+import { publicClient } from '@/lib/client'
+import { fmtDate } from '@/lib/format'
+import { renderMarkdown } from '@/lib/markdown'
+
+export const getStaticPaths: GetStaticPaths = async () => {
+  const client = await publicClient()
+  const { items } = await client.listPosts({ size: 100 })
+  return items.map((p) => ({ params: { slug: p.slug } }))
+}
+
+const client = await publicClient()
+const post = await client.getPost(Astro.params.slug!)
+const { html, toc } = renderMarkdown(post.body_md)
+---
+
+<BaseLayout description={post.seo_description ?? undefined} title={`${post.title} — dx-hub`}>
+  <div class="dx-wrap">
+    <p class="pt-10">
+      <a class="no-underline hover:text-accent" href="/blog/">
+        ← 返回博客
+      </a>
+    </p>
+
+    <div class="pt-10 pb-10 border-b border-line">
+      {post.category ? <p class="dx-eyebrow">{post.category.name}</p> : null}
+      <h1 class="font-display text-title mt-3 max-w-[18em]">{post.title}</h1>
+      <div class="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-[0.875rem] text-ink-muted">
+        <span>{fmtDate(post.published_at)}</span>
+        <span>{post.reading_minutes == null ? '—' : `${post.reading_minutes} 分钟阅读`}</span>
+        {post.tags.length ? <span>{post.tags.map((t) => t.name).join(' · ')}</span> : null}
+      </div>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_220px] gap-8 lg:gap-16 items-start pt-4">
+      {html ? <article class="prose" set:html={html} /> : <p class="text-ink-muted">正文待补充。</p>}
+
+      {toc.length ? (
+        <nav
+          class="border border-line rounded-sm p-4 lg:border-0 lg:border-l lg:border-line lg:rounded-none lg:pl-5 lg:sticky lg:top-8 order-first lg:order-none"
+          aria-label="目录"
+        >
+          <details open>
+            <summary class="cursor-pointer text-[0.875rem] text-ink-muted">目录</summary>
+            <ol class="list-none m-0 mt-3 p-0 grid gap-2 text-[0.875rem]">
+              {toc.map((t) => (
+                <li>
+                  <a class="no-underline text-ink-muted hover:text-accent" href={`#${t.id}`}>
+                    {t.text}
+                  </a>
+                </li>
+              ))}
+            </ol>
+          </details>
+        </nav>
+      ) : null}
+    </div>
+
+    <div class="flex justify-between gap-6 border-t border-line py-6 text-[0.9375rem]" data-pager>
+      <span>
+        {post.prev ? (
+          <a data-prev class="no-underline hover:text-accent" href={`/blog/${post.prev.slug}/`}>
+            ← {post.prev.title}
+          </a>
+        ) : null}
+      </span>
+      <span class="text-right">
+        {post.next ? (
+          <a data-next class="no-underline hover:text-accent" href={`/blog/${post.next.slug}/`}>
+            {post.next.title} →
+          </a>
+        ) : null}
+      </span>
+    </div>
+  </div>
+</BaseLayout>

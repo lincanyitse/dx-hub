@@ -1,14 +1,51 @@
 ---
+import BaseLayout from '@/layouts/BaseLayout.astro'
+
+const entries = [
+  { href: '/resume/', num: '01', title: '简历', desc: '结构化经历、技能栈与可下载的 PDF。' },
+  { href: '/works/', num: '02', title: '作品', desc: '角色、技术选择与交付成果的项目记录。' },
+  { href: '/blog/', num: '03', title: '博客', desc: '工程实践、工具与踩过的坑。' },
+  { href: '/contact/', num: '04', title: '联系', desc: '说明项目类型与预算，我会在两天内回复。' },
+]
 ---
 
-<html lang="zh-CN">
-  <head>
-    <meta charset="utf-8" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <link rel="icon" href="/favicon.ico" />
-    <meta name="viewport" content="width=device-width" />
-    <meta name="generator" content={Astro.generator} />
-    <title>dx-hub</title>
-  </head>
-  <body></body>
-</html>
+<BaseLayout title="dx-hub — 作品、写作与简历">
+  <section class="pt-[clamp(56px,10vw,112px)] pb-16">
+    <div class="dx-wrap">
+      <p class="dx-eyebrow">Independent developer · Shanghai</p>
+      <h1 class="font-display text-display mt-5">
+        把能力讲清楚，
+        <br />
+        把合作谈明白。
+      </h1>
+      <div class="mt-6 flex flex-wrap gap-x-5 gap-y-2 text-ink-muted text-[0.9375rem]">
+        <span>前端 / 全栈 · 8 年</span>
+        <span class="inline-flex items-center gap-2">
+          <span class="inline-block w-[7px] h-[7px] rounded-full bg-[#2f7d4f]"></span>
+          可接新项目
+        </span>
+      </div>
+      <div class="mt-9 flex flex-wrap gap-3">
+        <a class="dx-btn-primary" href="/works/">
+          查看作品
+        </a>
+        <a class="dx-btn" href="/blog/">
+          读博客
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <section class="dx-wrap">
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-px bg-line border-y border-line mb-24">
+      {entries.map((e) => (
+        <a class="group bg-paper p-7 pb-8 no-underline flex flex-col gap-2.5 min-h-[168px] hover:bg-accent-soft" href={e.href}>
+          <span class="font-display text-[0.875rem] text-ink-muted">{e.num}</span>
+          <span class="font-display text-[1.625rem] leading-tight font-medium">{e.title}</span>
+          <span class="text-ink-muted text-[0.9375rem] flex-1">{e.desc}</span>
+          <span class="text-[1.125rem]">→</span>
+        </a>
+      ))}
+    </div>
+  </section>
+</BaseLayout>

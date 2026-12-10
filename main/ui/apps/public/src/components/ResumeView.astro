@@ -1,0 +1,59 @@
+---
+import type { PublicResume } from '@dx-hub/api/public'
+
+interface Props {
+  resume: PublicResume
+}
+
+const { resume } = Astro.props
+const { experiences = [], education = [], skills = [] } = resume.content ?? {}
+---
+
+<section class="max-w-measure pb-10">
+  <p class="text-body">{resume.summary}</p>
+
+  <h2 class="font-display text-[1.125rem] tracking-[0.12em] uppercase font-semibold mt-14 mb-5">经历</h2>
+  <ol class="list-none p-0 m-0">
+    {experiences.map((x) => (
+      <li class="grid grid-cols-[96px_1fr] md:grid-cols-[120px_1fr] gap-x-6 gap-y-2 py-[18px] border-b border-line">
+        <span class="text-ink-muted text-[0.875rem] tabular-nums">{x.period}</span>
+        <div>
+          <div class="font-semibold">{x.role}</div>
+          {x.org ? <div class="text-ink-muted">{x.org}</div> : null}
+          {x.highlights?.length ? (
+            <ul class="mt-2 mb-0 pl-[18px]">
+              {x.highlights.map((h) => (
+                <li class="my-1.5">{h}</li>
+              ))}
+            </ul>
+          ) : null}
+        </div>
+      </li>
+    ))}
+  </ol>
+
+  <div class="grid grid-cols-1 md:grid-cols-2 gap-10">
+    <div>
+      <h2 class="font-display text-[1.125rem] tracking-[0.12em] uppercase font-semibold mt-14 mb-5">技能</h2>
+      <ul class="list-none p-0 m-0 flex flex-wrap gap-2">
+        {skills.map((s) => (
+          <li class="dx-tag">{s}</li>
+        ))}
+      </ul>
+    </div>
+    <div>
+      <h2 class="font-display text-[1.125rem] tracking-[0.12em] uppercase font-semibold mt-14 mb-5">教育</h2>
+      <ol class="list-none p-0 m-0">
+        {education.map((x) => (
+          <li class="grid grid-cols-[96px_1fr] md:grid-cols-[120px_1fr] gap-x-6 gap-y-2 py-[18px] border-b border-line">
+            <span class="text-ink-muted text-[0.875rem] tabular-nums">{x.period}</span>
+            <div>
+              <div class="font-semibold">{x.degree}</div>
+              {x.school ? <div class="text-ink-muted">{x.school}</div> : null}
+            </div>
+          </li>
+        ))}
+      </ol>
+    </div>
+  </div>
+</section>

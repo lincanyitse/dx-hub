@@ -1,0 +1,249 @@
+// 零依赖 CDP 验收：node scripts/verify-public.mjs [baseUrl]
+// 需要已开启 --remote-debugging-port=9222 的 Chrome；开发服务默认在 http://localhost:4321。
+const BASE = (process.argv[2] ?? 'http://localhost:4321').replace(/\/$/, '')
+const CDP = process.env.CDP_PORT ?? '9222'
+
+const results = []
+let failures = 0
+
+function check(name, ok, detail = '') {
+  results.push({ name, ok, detail })
+  if (!ok) failures += 1
+}
+
+async function newPageTarget() {
+  const res = await fetch(`http://127.0.0.1:${CDP}/json/new?about:blank`, { method: 'PUT' })
+  if (!res.ok) throw new Error(`无法创建标签页：HTTP ${res.status}`)
+  return res.json()
+}
+
+function connect(wsUrl) {
+  return new Promise((resolve, reject) => {
+    const ws = new WebSocket(wsUrl)
+    const pending = new Map()
+    let seq = 0
+    const consoleErrors = []
+    const failedRequests = []
+
+    ws.addEventListener('open', () => {
+      resolve({
+        send(method, params = {}) {
+          return new Promise((res, rej) => {
+            const id = ++seq
+            pending.set(id, { res, rej })
+            ws.send(JSON.stringify({ id, method, params }))
+          })
+        },
+        consoleErrors,
+        failedRequests,
+        close: () => ws.close(),
+      })
+    })
+    ws.addEventListener('error', () => reject(new Error('CDP websocket error')))
+    ws.addEventListener('message', (ev) => {
+      const msg = JSON.parse(ev.data)
+      if (msg.id && pending.has(msg.id)) {
+        const { res, rej } = pending.get(msg.id)
+        pending.delete(msg.id)
+        if (msg.error) rej(new Error(JSON.stringify(msg.error)))
+        else res(msg.result)
+        return
+      }
+      if (msg.method === 'Runtime.exceptionThrown') {
+        consoleErrors.push(msg.params.exceptionDetails?.text ?? 'exception')
+      }
+      if (msg.method === 'Runtime.consoleAPICalled' && msg.params.type === 'error') {
+        consoleErrors.push(msg.params.args.map((a) => a.value ?? a.description ?? '').join(' '))
+      }
+      if (msg.method === 'Network.loadingFailed' && !msg.params.canceled) {
+        failedRequests.push(msg.params.errorText ?? 'loadingFailed')
+      }
+      if (msg.method === 'Network.responseReceived' && msg.params.response.status >= 400) {
+        // /404/ 自身返回 404 是预期行为。
+        if (!msg.params.response.url.endsWith('/404/')) {
+          failedRequests.push(`${msg.params.response.status} ${msg.params.response.url}`)
+        }
+      }
+    })
+  })
+}
+
+async function evaluate(client, expression) {
+  const { result, exceptionDetails } = await client.send('Runtime.evaluate', {
+    expression,
+    awaitPromise: true,
+    returnByValue: true,
+  })
+  if (exceptionDetails) throw new Error(exceptionDetails.text ?? 'evaluate failed')
+  return result.value
+}
+
+async function goto(client, path) {
+  client.consoleErrors.length = 0
+  client.failedRequests.length = 0
+  await client.send('Page.navigate', { url: BASE + path })
+  await new Promise((r) => setTimeout(r, 600))
+}
+
+async function main() {
+  const target = await newPageTarget()
+  const client = await connect(target.webSocketDebuggerUrl)
+  await client.send('Page.enable')
+  await client.send('Runtime.enable')
+  await client.send('Network.enable')
+  await client.send('Emulation.setDeviceMetricsOverride', { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false })
+
+  const templates = [
+    ['/', '把能力讲清楚'],
+    ['/works/', '作品'],
+    ['/works/self-serve-publisher/', '内容团队的自助发布台'],
+    ['/blog/', '博客'],
+    ['/blog/why-astro/', '为什么我把静态站换成了 Astro'],
+    ['/resume/', '林澈'],
+    ['/resumes/english/', 'Che Lin'],
+    ['/contact/', '聊聊你的项目'],
+    ['/404/', '这一页不在架子上'],
+  ]
+
+  for (const [path, h1] of templates) {
+    await goto(client, path)
+    const data = await evaluate(
+      client,
+      `({
+        h1: document.querySelector('h1')?.textContent?.trim() ?? '',
+        title: document.title,
+        overflow: document.documentElement.scrollWidth > document.documentElement.clientWidth,
+        theme: document.documentElement.dataset.theme,
+      })`,
+    )
+    check(`模板 ${path} 可访问`, data.h1.includes(h1) || data.title.includes(h1), `h1=${data.h1}`)
+    check(`模板 ${path} 无横向溢出`, !data.overflow)
+    check(`${path} 控制台干净`, client.consoleErrors.length === 0 && client.failedRequests.length === 0, [...client.consoleErrors, ...client.failedRequests].join('; '))
+  }
+
+  // 列表：草稿必须被排除
+  await goto(client, '/works/')
+  const works = await evaluate(client, `document.querySelectorAll('[data-filter-list] a[data-tags]').length`)
+  check('作品列表 3 条（草稿被排除）', works === 3, `实际 ${works}`)
+
+  await goto(client, '/blog/')
+  const posts = await evaluate(client, `document.querySelectorAll('[data-filter-list] a[data-tags]').length`)
+  check('博客列表 4 条（草稿被排除）', posts === 4, `实际 ${posts}`)
+  const years = await evaluate(client, `[...document.querySelectorAll('[data-filter-list] > li')].map((li) => li.querySelector('span')?.textContent?.trim())`)
+  check('博客按年份分组', years.join(',') === '2026,2025', years.join(','))
+
+  // 筛选
+  await goto(client, '/works/')
+  await evaluate(client, `document.querySelector('[data-filter="astro"]').click()`)
+  const astroCount = await evaluate(client, `[...document.querySelectorAll('[data-tags]')].filter((el) => !el.hidden).length`)
+  check('作品筛选 astro 命中 1 条', astroCount === 1, `实际 ${astroCount}`)
+
+  await goto(client, '/blog/')
+  await evaluate(client, `document.querySelector('[data-filter="engineering"]').click()`)
+  const engCount = await evaluate(client, `[...document.querySelectorAll('[data-tags]')].filter((el) => !el.hidden).length`)
+  check('博客筛选工程类命中 2 条', engCount === 2, `实际 ${engCount}`)
+
+  // 上下篇
+  await goto(client, '/works/self-serve-publisher/')
+  const workPager = await evaluate(
+    client,
+    `({ prev: document.querySelector('[data-prev]')?.getAttribute('href') ?? null, next: document.querySelector('[data-next]')?.getAttribute('href') ?? null })`,
+  )
+  check('作品首篇 prev 为空', workPager.prev === null, String(workPager.prev))
+  check('作品首篇 next = design-system-sketcher', workPager.next === '/works/design-system-sketcher/', String(workPager.next))
+
+  await goto(client, '/blog/why-astro/')
+  const postPager = await evaluate(
+    client,
+    `({ prev: document.querySelector('[data-prev]')?.getAttribute('href') ?? null, next: document.querySelector('[data-next]')?.getAttribute('href') ?? null, toc: document.querySelectorAll('nav[aria-label="目录"] a').length })`,
+  )
+  check('文章首篇 prev 为空', postPager.prev === null, String(postPager.prev))
+  check('文章首篇 next = api-contract-habits', postPager.next === '/blog/api-contract-habits/', String(postPager.next))
+  check('文章 TOC 有条目', postPager.toc > 0, String(postPager.toc))
+
+  // 简历
+  await goto(client, '/resumes/english/')
+  const altBanner = await evaluate(client, `!!document.querySelector('[role="status"]')?.textContent?.includes('非默认')`)
+  check('非默认简历有提示条', altBanner)
+
+  // 联系表单：空提交
+  await goto(client, '/contact/')
+  await evaluate(client, `document.querySelector('[data-contact-form]').requestSubmit()`)
+  const emptyErrors = await evaluate(client, `[...document.querySelectorAll('[data-error-for]')].filter((el) => !el.hidden).length`)
+  check('空提交显示字段错误', emptyErrors >= 3, `实际 ${emptyErrors}`)
+  const stillOnPage = await evaluate(client, `location.pathname`)
+  check('空提交不跳转', stillOnPage === '/contact/', stillOnPage)
+
+  // 联系表单：合法提交
+  await evaluate(
+    client,
+    `(() => {
+      const set = (name, value) => {
+        const el = document.querySelector('[name="' + name + '"]')
+        el.value = value
+        el.dispatchEvent(new Event('input', { bubbles: true }))
+      }
+      set('name', '测试')
+      set('email', 'test@example.com')
+      set('message', '想做一个内容站。')
+      document.querySelector('[data-contact-form]').requestSubmit()
+    })()`,
+  )
+  await new Promise((r) => setTimeout(r, 900))
+  const success = await evaluate(client, `!document.querySelector('[data-form-success]').hidden`)
+  check('合法提交显示成功面板', success)
+  check('成功提交后停留本页', (await evaluate(client, 'location.pathname')) === '/contact/')
+
+  // 主题：从当前状态翻转，不依赖上次运行留下的 storage
+  await goto(client, '/')
+  const before = await evaluate(client, `document.documentElement.dataset.theme`)
+  const expected = before === 'dark' ? 'light' : 'dark'
+  await evaluate(client, `document.querySelector('[data-theme-toggle]').click()`)
+  const toggled = await evaluate(client, `document.documentElement.dataset.theme`)
+  check(`主题由 ${before} 切换为 ${expected}`, toggled === expected, String(toggled))
+  await goto(client, '/')
+  const persisted = await evaluate(client, `localStorage.getItem('dxh.ui.theme')`)
+  check('主题写入 localStorage', persisted === expected, String(persisted))
+  const other = expected === 'dark' ? 'light' : 'dark'
+  await goto(client, `/?theme=${other}`)
+  const override = await evaluate(client, `({ theme: document.documentElement.dataset.theme, stored: localStorage.getItem('dxh.ui.theme') })`)
+  check('?theme= 覆盖但不落库', override.theme === other && override.stored === expected, JSON.stringify(override))
+
+  // 375px 无横向溢出 + 抽屉
+  await client.send('Emulation.setDeviceMetricsOverride', { width: 375, height: 812, deviceScaleFactor: 2, mobile: true })
+  for (const path of ['/', '/works/', '/blog/', '/works/self-serve-publisher/', '/blog/why-astro/', '/resume/', '/contact/', '/404/']) {
+    await goto(client, path)
+    const overflow = await evaluate(client, `document.documentElement.scrollWidth > document.documentElement.clientWidth`)
+    check(`375px ${path} 无横向溢出`, !overflow)
+  }
+  await goto(client, '/')
+  await evaluate(client, `document.querySelector('[data-nav-toggle]').click()`)
+  const navOpen = await evaluate(client, `document.querySelector('[data-mobile-nav]').hasAttribute('data-open')`)
+  check('移动端抽屉可打开', navOpen)
+  await evaluate(client, `document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))`)
+  const navClosed = await evaluate(client, `!document.querySelector('[data-mobile-nav]').hasAttribute('data-open')`)
+  check('Esc 关闭抽屉', navClosed)
+
+  // 代码块内部滚动
+  await goto(client, '/blog/unocss-tokens/')
+  const pre = await evaluate(
+    client,
+    `(() => { const el = document.querySelector('.prose pre'); return el ? { scroll: getComputedStyle(el).overflowX, overflow: el.scrollWidth <= el.clientWidth + 1 } : null })()`,
+  )
+  check('代码块内部横向滚动', pre !== null && pre.scroll === 'auto', JSON.stringify(pre))
+
+  client.close()
+  await fetch(`http://127.0.0.1:${CDP}/json/close/${target.id}`).catch(() => {})
+
+  const failed = results.filter((r) => !r.ok)
+  for (const r of results) {
+    console.log(`${r.ok ? 'ok  ' : 'FAIL'} ${r.name}${r.ok || !r.detail ? '' : ` — ${r.detail}`}`)
+  }
+  console.log(`\n${results.length - failed.length}/${results.length} 项通过`)
+  process.exit(failed.length ? 1 : 0)
+}
+
+main().catch((err) => {
+  console.error(err)
+  process.exit(1)
+})

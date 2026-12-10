@@ -1,0 +1,62 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro'
+import { publicClient } from '@/lib/client'
+import { fmtMonthDay, yearOf } from '@/lib/format'
+
+const client = await publicClient()
+const [posts, categories] = await Promise.all([client.listPosts({ size: 100 }), client.listCategories()])
+
+const groups = new Map<number, typeof posts.items>()
+for (const p of posts.items) {
+  const y = yearOf(p.published_at) ?? 0
+  const list = groups.get(y) ?? []
+  list.push(p)
+  groups.set(y, list)
+}
+const years = [...groups.keys()].sort((a, b) => b - a)
+const usedCategories = new Set(posts.items.map((p) => p.category?.slug).filter(Boolean))
+const chips = categories.filter((c) => usedCategories.has(c.slug))
+---
+
+<BaseLayout title="博客 — dx-hub">
+  <div class="dx-wrap">
+    <div class="pt-16 pb-10 border-b border-line flex flex-wrap items-end justify-between gap-6">
+      <div>
+        <p class="dx-eyebrow">Writing</p>
+        <h1 class="font-display text-title mt-3">博客</h1>
+        <p class="mt-3 text-ink-muted max-w-[52ch]">工程实践、工具选择，以及踩过的坑。</p>
+      </div>
+    </div>
+
+    <div class="flex flex-wrap gap-2 pt-7" data-filter-group role="group" aria-label="分类筛选">
+      <button class="dx-chip-on cursor-pointer bg-transparent" type="button" data-filter="" aria-pressed="true">
+        全部
+      </button>
+      {chips.map((c) => (
+        <button class="dx-chip cursor-pointer bg-transparent" type="button" data-filter={c.slug} aria-pressed="false">
+          {c.name}
+        </button>
+      ))}
+    </div>
+
+    <ol class="list-none p-0 m-0" data-filter-list>
+      {years.map((y) => (
+        <li class="grid grid-cols-1 md:grid-cols-[120px_1fr] gap-x-6 gap-y-2 py-7 border-b border-line">
+          <span class="font-display text-[1.25rem] text-ink-muted">{y}</span>
+          <div>
+            {groups.get(y)!.map((p) => (
+              <a class="flex items-baseline gap-4 py-2.5 no-underline group" href={`/blog/${p.slug}/`} data-tags={p.category ? p.category.slug : ''}>
+                <span class="text-[0.8125rem] text-ink-muted w-[92px] flex-none">{fmtMonthDay(p.published_at)}</span>
+                <span class="text-body flex-1 border-b border-transparent group-hover:text-accent group-hover:border-accent">{p.title}</span>
+                <span class="text-[0.8125rem] text-ink-muted flex-none hidden md:inline">{p.reading_minutes == null ? '—' : `${p.reading_minutes} 分钟`}</span>
+              </a>
+            ))}
+          </div>
+        </li>
+      ))}
+    </ol>
+    <p class="text-ink-muted text-center py-12" data-filter-empty hidden>
+      这个分类下还没有文章。
+    </p>
+  </div>
+</BaseLayout>

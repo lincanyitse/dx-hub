@@ -1,0 +1,62 @@
+---
+const projectTypes = ['内容站 / 博客', '管理后台', '前后端一体的产品', '其他']
+const budgets = ['2 万以内', '2–5 万', '5–10 万', '10 万以上']
+---
+
+<form data-contact-form novalidate>
+  <div class="border border-accent text-accent text-[0.875rem] px-[14px] py-2.5 mb-5" data-form-error hidden></div>
+
+  <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+    <div class="grid gap-1.5 mb-5">
+      <label class="dx-label" for="name">
+        姓名
+      </label>
+      <input class="dx-input" id="name" name="name" autocomplete="name" data-field />
+      <p class="text-accent text-[0.8125rem] m-0" data-error-for="name" hidden></p>
+    </div>
+    <div class="grid gap-1.5 mb-5">
+      <label class="dx-label" for="email">
+        邮箱
+      </label>
+      <input class="dx-input" id="email" name="email" type="email" autocomplete="email" data-field />
+      <p class="text-accent text-[0.8125rem] m-0" data-error-for="email" hidden></p>
+    </div>
+  </div>
+
+  <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+    <div class="grid gap-1.5 mb-5">
+      <label class="dx-label" for="type">
+        项目类型
+      </label>
+      <select class="dx-input" id="type" name="project_type" data-field>
+        {projectTypes.map((t) => (
+          <option>{t}</option>
+        ))}
+      </select>
+      <p class="text-accent text-[0.8125rem] m-0" data-error-for="project_type" hidden></p>
+    </div>
+    <div class="grid gap-1.5 mb-5">
+      <label class="dx-label" for="budget">
+        预算范围
+      </label>
+      <select class="dx-input" id="budget" name="budget" data-field>
+        {budgets.map((b) => (
+          <option>{b}</option>
+        ))}
+      </select>
+      <p class="text-accent text-[0.8125rem] m-0" data-error-for="budget" hidden></p>
+    </div>
+  </div>
+
+  <div class="grid gap-1.5 mb-5">
+    <label class="dx-label" for="message">
+      需求描述
+    </label>
+    <textarea class="dx-input min-h-[140px] resize-y" id="message" name="message" placeholder="目标、现状、期望的交付时间……" data-field></textarea>
+    <p class="text-accent text-[0.8125rem] m-0" data-error-for="message" hidden></p>
+  </div>
+
+  <button class="dx-btn-primary disabled:opacity-60 disabled:cursor-wait" type="submit" data-submit>
+    发送
+  </button>
+</form>

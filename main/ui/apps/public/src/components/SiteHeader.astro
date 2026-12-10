@@ -1,0 +1,68 @@
+---
+const path = Astro.url.pathname
+const links = [
+  { href: '/works/', label: '作品' },
+  { href: '/resume/', label: '简历' },
+  { href: '/blog/', label: '博客' },
+  { href: '/contact/', label: '联系' },
+]
+const isActive = (href: string) => path === href || path.startsWith(href.replace(/\/$/, '') + '/')
+---
+
+<header class="border-b border-line h-16 flex items-center bg-paper">
+  <div class="dx-wrap flex items-center justify-between gap-6">
+    <a class="font-display text-[1.125rem] font-semibold tracking-[-0.01em] no-underline" href="/">
+      dx-hub
+    </a>
+
+    <nav class="hidden md:flex items-center gap-7 text-[0.9375rem]" aria-label="主导航">
+      {links.map((l) => (
+        <a
+          class={'no-underline text-ink-muted hover:text-ink' + (isActive(l.href) ? ' text-ink underline' : '')}
+          href={l.href}
+          aria-current={isActive(l.href) ? 'page' : undefined}
+        >
+          {l.label}
+        </a>
+      ))}
+    </nav>
+
+    <div class="flex items-center gap-3">
+      <button class="w-[34px] h-[34px] grid place-items-center border border-line rounded-sm bg-transparent text-[15px]" data-theme-toggle type="button" aria-label="切换主题">
+        ◐
+      </button>
+      <button
+        class="md:hidden w-[34px] h-[34px] grid place-items-center border border-line rounded-sm bg-transparent"
+        data-nav-toggle
+        type="button"
+        aria-label="打开菜单"
+        aria-expanded="false"
+      >
+        ☰
+      </button>
+    </div>
+  </div>
+</header>
+
+<div class="mobile-nav fixed inset-x-0 top-16 bottom-0 z-40 bg-paper border-t border-line px-5 pt-6 md:hidden" data-mobile-nav>
+  <nav class="flex flex-col" aria-label="移动端导航">
+    {links.map((l) => (
+      <a class="font-display text-[1.75rem] no-underline py-4 border-b border-line" href={l.href}>
+        {l.label}
+      </a>
+    ))}
+  </nav>
+</div>
+
+<style>
+  .mobile-nav {
+    display: none;
+  }
+  .mobile-nav[data-open] {
+    display: block;
+  }
+</style>
+
+<script>
+  import '@/scripts/site'
+</script>

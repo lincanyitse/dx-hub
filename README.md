@@ -245,6 +245,18 @@ pnpm format        # prettier --write .
 pnpm format:check  # prettier --check .
 ```
 
+公开站默认 mock 模式（不发网络请求），数据来自 `packages/api` 的 fixture。需要切换为真实接口时，复制 `apps/public/.env.example` 为 `.env` 并设置 `PUBLIC_API_MODE=http`；开发态请求走 dev server 的 `/api` 代理（默认 `http://localhost:8000`，用环境变量 `PUBLIC_API_PROXY_TARGET` 覆盖）。
+
+```bash
+# 公开站验收（需要已开启 --remote-debugging-port=9222 的 Chrome，且 dev server 在 4321）
+cd apps/public
+pnpm verify
+
+# 接口切换证明：另起一个 stub API，再用 http 模式启动
+node scripts/stub-public-api.mjs 8787
+PUBLIC_API_MODE=http PUBLIC_API_PROXY_TARGET=http://localhost:8787 pnpm dev
+```
+
 ```bash
 # 后端（工作目录：main/services/api-fastapi）
 cd main/services/api-fastapi
@@ -255,7 +267,7 @@ uv run uvicorn app.main:app --reload --port 8000
 
 `apps/public` 和 `apps/admin` 的 `package.json` 中 `name` 分别为 `@dx-hub/public`、`@dx-hub/admin`。两个应用都配置了 `@/*` 指向各自 `src/` 的路径别名。
 
-工具选型：格式化用 Prettier（`prettier-plugin-astro` 覆盖 `.astro` 文件；oxfmt 目前仍为 0.x 且不处理 `.astro`）。CSS 用 UnoCSS 的 `presetWind3`（Tailwind 兼容写法），配置在 `main/ui/uno.config.ts`，两个应用共享。
+工具选型：格式化用 Prettier（`prettier-plugin-astro` 覆盖 `.astro` 文件；oxfmt 目前仍为 0.x 且不处理 `.astro`）。CSS 用 UnoCSS 的 `presetWind3`（Tailwind 兼容写法），admin 用 `main/ui/uno.config.ts`，public 用 `apps/public/uno.config.ts`（就近解析，互不影响）。
 
 ### 环境变量
 

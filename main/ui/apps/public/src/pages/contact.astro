@@ -1,0 +1,47 @@
+---
+import ContactForm from '@/components/ContactForm.astro'
+import BaseLayout from '@/layouts/BaseLayout.astro'
+---
+
+<BaseLayout title="联系 — dx-hub">
+  <div class="dx-wrap">
+    <div class="pt-16 pb-10">
+      <p class="dx-eyebrow">Contact</p>
+      <h1 class="font-display text-title mt-3">聊聊你的项目</h1>
+      <p class="mt-3 text-ink-muted max-w-[52ch]">说清楚目标、时间与预算，我会在两个工作日内回复。也可以直接发邮件。</p>
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-[1fr_1.2fr] gap-10 md:gap-[72px] items-start pt-2 pb-6">
+      <aside>
+        <p class="dx-eyebrow">直接联系</p>
+        <p class="text-[1.25rem] mt-3 mb-6">
+          <a href="mailto:hi@example.com">hi@example.com</a>
+        </p>
+        <p class="text-ink-muted text-[0.9375rem]">
+          响应时间：工作日 48 小时内。
+          <br />
+          可接：内容站、管理后台、前后端一体的中小型项目。
+          <br />
+          暂不接：纯视觉设计、短期驻场。
+        </p>
+        <p class="mt-8">
+          <a href="https://github.com/" rel="noopener noreferrer" target="_blank">
+            GitHub
+          </a>
+        </p>
+      </aside>
+
+      <div>
+        <div class="border border-ink px-6 py-6 font-display text-[1.25rem] mb-6" data-form-success role="status" hidden>
+          已收到，谢谢！我会在两个工作日内回复你。
+        </div>
+
+        <ContactForm />
+      </div>
+    </div>
+  </div>
+</BaseLayout>
+
+<script>
+  import '@/scripts/contact'
+</script>

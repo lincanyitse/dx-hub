@@ -1,0 +1,61 @@
+---
+import SiteFooter from '@/components/SiteFooter.astro'
+import SiteHeader from '@/components/SiteHeader.astro'
+
+import '@/styles/global.css'
+
+interface Props {
+  title: string
+  description?: string
+  /** Hide the footer (used by 404). */
+  bare?: boolean
+}
+
+const { title, description = '个人简历、博客与自由职业作品展示。', bare = false } = Astro.props
+const canonical = new URL(Astro.url.pathname, Astro.site ?? 'http://localhost:4321').href
+---
+
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <link rel="icon" href="data:," />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:type" content="website" />
+    <!-- Set the theme before first paint to avoid a flash. -->
+    <script is:inline>
+      ;(function () {
+        var read = function (k) {
+          try {
+            return localStorage.getItem(k)
+          } catch (e) {
+            return null
+          }
+        }
+        var q = new URLSearchParams(location.search)
+        var theme = q.get('theme')
+        if (theme !== 'light' && theme !== 'dark') {
+          var stored = read('dxh.ui.theme')
+          theme = stored === 'light' || stored === 'dark' ? stored : null
+        }
+        if (!theme) theme = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
+        document.documentElement.setAttribute('data-theme', theme)
+      })()
+    </script>
+  </head>
+  <body class="min-h-screen flex flex-col">
+    <a class="skip-link" href="#main">
+      跳到正文
+    </a>
+    <SiteHeader />
+    <main id="main" class="flex-1">
+      <slot />
+    </main>
+    {bare ? null : <SiteFooter />}
+  </body>
+</html>

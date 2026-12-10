@@ -1,0 +1,77 @@
+---
+import type { GetStaticPaths } from 'astro'
+
+import BaseLayout from '@/layouts/BaseLayout.astro'
+import { publicClient } from '@/lib/client'
+import { renderMarkdown } from '@/lib/markdown'
+
+export const getStaticPaths: GetStaticPaths = async () => {
+  const client = await publicClient()
+  const { items } = await client.listWorks({ size: 100 })
+  return items.map((w) => ({ params: { slug: w.slug } }))
+}
+
+const client = await publicClient()
+const work = await client.getWork(Astro.params.slug!)
+const { html } = renderMarkdown(work.body_md)
+---
+
+<BaseLayout description={work.seo_description ?? work.summary ?? undefined} title={`${work.title} — dx-hub`}>
+  <div class="dx-wrap">
+    <p class="pt-10">
+      <a class="no-underline hover:text-accent" href="/works/">
+        ← 返回作品
+      </a>
+    </p>
+
+    <div class="pt-10 pb-10 border-b border-line">
+      <p class="dx-eyebrow">
+        {work.tags.map((t) => t.name).join(' · ')} · {work.year ?? ''}
+      </p>
+      <h1 class="font-display text-title mt-3">{work.title}</h1>
+      {work.summary ? <p class="mt-3 text-ink-muted max-w-[52ch]">{work.summary}</p> : null}
+    </div>
+
+    <div class="aspect-[21/9] bg-accent-soft border border-line grid place-items-center text-ink-muted text-[0.8125rem] tracking-[0.08em] uppercase my-10">Hero image · 21:9</div>
+
+    <table class="w-full border-collapse my-8 text-[0.9375rem]">
+      <tbody>
+        <tr class="border-b border-line">
+          <th class="text-left w-[140px] py-3 font-medium text-ink-muted">角色</th>
+          <td class="py-3">{work.role ?? '—'}</td>
+        </tr>
+        <tr class="border-b border-line">
+          <th class="text-left py-3 font-medium text-ink-muted">技术</th>
+          <td class="py-3">{work.tech_stack.join(' · ') || '—'}</td>
+        </tr>
+        <tr class="border-b border-line">
+          <th class="text-left py-3 font-medium text-ink-muted">时间</th>
+          <td class="py-3">{work.period ?? '—'}</td>
+        </tr>
+        <tr class="border-b border-line">
+          <th class="text-left py-3 font-medium text-ink-muted">外链</th>
+          <td class="py-3">{work.external_url ? <a href={work.external_url}>{work.external_url} →</a> : '—'}</td>
+        </tr>
+      </tbody>
+    </table>
+
+    {html ? <div class="prose my-10" set:html={html} /> : null}
+
+    <div class="flex justify-between gap-6 border-t border-line py-6 text-[0.9375rem]" data-pager>
+      <span>
+        {work.prev ? (
+          <a data-prev class="no-underline hover:text-accent" href={`/works/${work.prev.slug}/`}>
+            ← {work.prev.title}
+          </a>
+        ) : null}
+      </span>
+      <span class="text-right">
+        {work.next ? (
+          <a data-next class="no-underline hover:text-accent" href={`/works/${work.next.slug}/`}>
+            {work.next.title} →
+          </a>
+        ) : null}
+      </span>
+    </div>
+  </div>
+</BaseLayout>

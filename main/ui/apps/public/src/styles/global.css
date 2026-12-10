@@ -1,0 +1,147 @@
+/* global.css — only what utility classes cannot express:
+   theme variables, body defaults, skip link, and injected-markdown prose. */
+
+:root {
+  color-scheme: light;
+  --c-paper: #faf8f2;
+  --c-ink: #171512;
+  --c-ink-muted: #5b564c;
+  --c-line: #d9d3c5;
+  --c-accent: #9c3a26;
+  --c-accent-soft: #f2e7e2;
+  --c-code-bg: #1c1a17;
+  --c-code-text: #ece7dc;
+
+  --f-display: 'Iowan Old Style', 'Palatino Linotype', Georgia, 'Songti SC', 'Noto Serif CJK SC', 'Source Han Serif SC', STSong, serif;
+  --f-body: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  --f-mono: ui-monospace, 'Cascadia Mono', Consolas, 'SFMono-Regular', monospace;
+}
+
+html[data-theme='dark'] {
+  color-scheme: dark;
+  --c-paper: #12110f;
+  --c-ink: #ece7dc;
+  --c-ink-muted: #a49d8f;
+  --c-line: #2c2924;
+  --c-accent: #e08a6d;
+  --c-accent-soft: #2a1d18;
+  --c-code-bg: #0b0a09;
+  --c-code-text: #ece7dc;
+}
+
+@media (prefers-color-scheme: dark) {
+  html:not([data-theme='light']) {
+    color-scheme: dark;
+    --c-paper: #12110f;
+    --c-ink: #ece7dc;
+    --c-ink-muted: #a49d8f;
+    --c-line: #2c2924;
+    --c-accent: #e08a6d;
+    --c-accent-soft: #2a1d18;
+    --c-code-bg: #0b0a09;
+    --c-code-text: #ece7dc;
+  }
+}
+
+html,
+body {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  background: var(--c-paper);
+  color: var(--c-ink);
+  font-family: var(--f-body);
+  font-size: 1.0625rem;
+  line-height: 1.75;
+  letter-spacing: 0.005em;
+}
+
+a {
+  color: inherit;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+
+.skip-link {
+  position: absolute;
+  left: -9999px;
+  top: 0;
+  z-index: 999;
+  padding: 8px 12px;
+  background: #000;
+  color: #fff;
+}
+
+.skip-link:focus {
+  left: 8px;
+  top: 8px;
+}
+
+/* Injected markdown cannot carry utility classes, so prose lives here. */
+.prose {
+  max-width: 68ch;
+}
+.prose h2 {
+  font-family: var(--f-display);
+  font-size: 1.75rem;
+  font-weight: 500;
+  line-height: 1.25;
+  margin: 48px 0 16px;
+}
+.prose h3 {
+  font-family: var(--f-display);
+  font-size: 1.375rem;
+  font-weight: 500;
+  margin: 32px 0 12px;
+}
+.prose p {
+  margin: 0 0 20px;
+}
+.prose ul,
+.prose ol {
+  margin: 0 0 20px;
+  padding-left: 22px;
+}
+.prose li {
+  margin: 6px 0;
+}
+.prose blockquote {
+  margin: 28px 0;
+  padding-left: 20px;
+  border-left: 2px solid var(--c-accent);
+  color: var(--c-ink-muted);
+  font-family: var(--f-display);
+  font-size: 1.25rem;
+  line-height: 1.5;
+}
+.prose pre {
+  background: var(--c-code-bg);
+  color: var(--c-code-text);
+  padding: 20px 22px;
+  border-radius: 2px;
+  overflow-x: auto;
+  font: 0.875rem/1.7 var(--f-mono);
+  margin: 24px 0;
+}
+.prose code {
+  font-family: var(--f-mono);
+  font-size: 0.9em;
+}
+.prose :not(pre) > code {
+  border: 1px solid var(--c-line);
+  border-radius: 2px;
+  padding: 1px 5px;
+}
+.prose a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.prose a:hover {
+  color: var(--c-accent);
+}
+.prose img {
+  max-width: 100%;
+  display: block;
+}

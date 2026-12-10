@@ -87,6 +87,13 @@ export type ResumeSummaryList = ItemList<ResumeSummary>
 export type DictTypeListFixture = ItemList<DictType>
 export type DictItemListFixture = ItemList<DictItem>
 
+export type PublicWorkDetail = S['PublicWorkDetail']
+export type PublicPostDetail = S['PublicPostDetail']
+export type PublicResume = S['PublicResume']
+export type Neighbor = S['Neighbor']
+export type InquiryCreate = S['InquiryCreate']
+export type InquiryCreated = S['InquiryCreated']
+
 export type Paginated<T> = {
   items: T[]
   total: number
