@@ -1,21 +1,37 @@
 {
   "items": [
     {
-      "id": 1,
+      "id": 100,
       "parent_id": null,
       "code": "dashboard",
+      "menu_type": "directory",
       "label": "概览",
-      "path": "dashboard.html",
+      "path": null,
       "icon": null,
       "sort_order": 1,
-      "permission_code": "dashboard:read",
+      "permission_code": null,
       "hidden": false,
-      "children": []
+      "children": [
+        {
+          "id": 101,
+          "parent_id": 100,
+          "code": "dashboard-view",
+          "menu_type": "menu",
+          "label": "概览",
+          "path": "dashboard.html",
+          "icon": null,
+          "sort_order": 1,
+          "permission_code": "dashboard:read",
+          "hidden": false,
+          "children": []
+        }
+      ]
     },
     {
-      "id": 2,
+      "id": 102,
       "parent_id": null,
       "code": "content",
+      "menu_type": "directory",
       "label": "内容管理",
       "path": null,
       "icon": null,
@@ -24,59 +40,159 @@
       "hidden": false,
       "children": [
         {
-          "id": 21,
-          "parent_id": 2,
+          "id": 103,
+          "parent_id": 102,
           "code": "works",
+          "menu_type": "menu",
           "label": "作品",
           "path": "works.html",
           "icon": null,
           "sort_order": 1,
           "permission_code": "work:read",
           "hidden": false,
-          "children": []
+          "children": [
+            {
+              "id": 104,
+              "parent_id": 103,
+              "code": "works-create",
+              "menu_type": "button",
+              "label": "新建作品",
+              "path": null,
+              "icon": null,
+              "sort_order": 1,
+              "permission_code": "work:write",
+              "hidden": false,
+              "children": []
+            },
+            {
+              "id": 105,
+              "parent_id": 103,
+              "code": "works-update",
+              "menu_type": "button",
+              "label": "编辑作品",
+              "path": null,
+              "icon": null,
+              "sort_order": 2,
+              "permission_code": "work:write",
+              "hidden": false,
+              "children": []
+            },
+            {
+              "id": 106,
+              "parent_id": 103,
+              "code": "works-delete",
+              "menu_type": "button",
+              "label": "删除作品",
+              "path": null,
+              "icon": null,
+              "sort_order": 3,
+              "permission_code": "work:write",
+              "hidden": false,
+              "children": []
+            }
+          ]
         },
         {
-          "id": 22,
-          "parent_id": 2,
+          "id": 107,
+          "parent_id": 102,
           "code": "blog",
+          "menu_type": "menu",
           "label": "博客",
           "path": "blog.html",
           "icon": null,
           "sort_order": 2,
           "permission_code": "post:read",
           "hidden": false,
+          "children": [
+            {
+              "id": 108,
+              "parent_id": 107,
+              "code": "blog-create",
+              "menu_type": "button",
+              "label": "新建文章",
+              "path": null,
+              "icon": null,
+              "sort_order": 1,
+              "permission_code": "post:write",
+              "hidden": false,
+              "children": []
+            },
+            {
+              "id": 109,
+              "parent_id": 107,
+              "code": "blog-publish",
+              "menu_type": "button",
+              "label": "发布文章",
+              "path": null,
+              "icon": null,
+              "sort_order": 2,
+              "permission_code": "post:publish",
+              "hidden": false,
+              "children": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": 110,
+      "parent_id": null,
+      "code": "inquiries",
+      "menu_type": "directory",
+      "label": "询盘管理",
+      "path": null,
+      "icon": null,
+      "sort_order": 3,
+      "permission_code": null,
+      "hidden": false,
+      "children": [
+        {
+          "id": 111,
+          "parent_id": 110,
+          "code": "inquiry-list",
+          "menu_type": "menu",
+          "label": "询盘",
+          "path": "inquiries.html",
+          "icon": null,
+          "sort_order": 1,
+          "permission_code": "inquiry:read",
+          "hidden": false,
           "children": []
         }
       ]
     },
     {
-      "id": 3,
-      "parent_id": null,
-      "code": "inquiries",
-      "label": "询盘管理",
-      "path": "inquiries.html",
-      "icon": null,
-      "sort_order": 3,
-      "permission_code": "inquiry:read",
-      "hidden": false,
-      "children": []
-    },
-    {
-      "id": 4,
+      "id": 112,
       "parent_id": null,
       "code": "resume",
+      "menu_type": "directory",
       "label": "简历管理",
-      "path": "resume-list.html",
+      "path": null,
       "icon": null,
       "sort_order": 4,
-      "permission_code": "resume:read",
+      "permission_code": null,
       "hidden": false,
-      "children": []
+      "children": [
+        {
+          "id": 113,
+          "parent_id": 112,
+          "code": "resume-list",
+          "menu_type": "menu",
+          "label": "简历列表",
+          "path": "resume-list.html",
+          "icon": null,
+          "sort_order": 1,
+          "permission_code": "resume:read",
+          "hidden": false,
+          "children": []
+        }
+      ]
     },
     {
-      "id": 5,
+      "id": 114,
       "parent_id": null,
       "code": "system",
+      "menu_type": "directory",
       "label": "系统管理",
       "path": null,
       "icon": null,
@@ -85,57 +201,144 @@
       "hidden": false,
       "children": [
         {
-          "id": 51,
-          "parent_id": 5,
+          "id": 115,
+          "parent_id": 114,
           "code": "users",
+          "menu_type": "menu",
           "label": "用户",
           "path": "users.html",
           "icon": null,
           "sort_order": 1,
           "permission_code": "user:read",
           "hidden": false,
-          "children": []
+          "children": [
+            {
+              "id": 116,
+              "parent_id": 115,
+              "code": "users-create",
+              "menu_type": "button",
+              "label": "新建用户",
+              "path": null,
+              "icon": null,
+              "sort_order": 1,
+              "permission_code": "user:manage",
+              "hidden": false,
+              "children": []
+            },
+            {
+              "id": 117,
+              "parent_id": 115,
+              "code": "users-reset",
+              "menu_type": "button",
+              "label": "重置密码",
+              "path": null,
+              "icon": null,
+              "sort_order": 2,
+              "permission_code": "user:manage",
+              "hidden": false,
+              "children": []
+            }
+          ]
         },
         {
-          "id": 52,
-          "parent_id": 5,
+          "id": 118,
+          "parent_id": 114,
           "code": "roles",
+          "menu_type": "menu",
           "label": "角色",
           "path": "roles.html",
           "icon": null,
           "sort_order": 2,
           "permission_code": "role:read",
           "hidden": false,
-          "children": []
+          "children": [
+            {
+              "id": 119,
+              "parent_id": 118,
+              "code": "roles-create",
+              "menu_type": "button",
+              "label": "新建角色",
+              "path": null,
+              "icon": null,
+              "sort_order": 1,
+              "permission_code": "role:manage",
+              "hidden": false,
+              "children": []
+            },
+            {
+              "id": 120,
+              "parent_id": 118,
+              "code": "roles-set-perms",
+              "menu_type": "button",
+              "label": "设置权限",
+              "path": null,
+              "icon": null,
+              "sort_order": 2,
+              "permission_code": "role:manage",
+              "hidden": false,
+              "children": []
+            }
+          ]
         },
         {
-          "id": 53,
-          "parent_id": 5,
+          "id": 121,
+          "parent_id": 114,
           "code": "menus",
+          "menu_type": "menu",
           "label": "菜单",
           "path": "menus.html",
           "icon": null,
           "sort_order": 3,
           "permission_code": "menu:read",
           "hidden": false,
-          "children": []
+          "children": [
+            {
+              "id": 122,
+              "parent_id": 121,
+              "code": "menus-create",
+              "menu_type": "button",
+              "label": "新建菜单",
+              "path": null,
+              "icon": null,
+              "sort_order": 1,
+              "permission_code": "menu:manage",
+              "hidden": false,
+              "children": []
+            }
+          ]
         },
         {
-          "id": 54,
-          "parent_id": 5,
+          "id": 123,
+          "parent_id": 114,
           "code": "dicts",
+          "menu_type": "menu",
           "label": "字典",
           "path": "dict-types.html",
           "icon": null,
           "sort_order": 4,
           "permission_code": "dict:read",
           "hidden": false,
-          "children": []
+          "children": [
+            {
+              "id": 124,
+              "parent_id": 123,
+              "code": "dicts-manage",
+              "menu_type": "button",
+              "label": "管理字典",
+              "path": null,
+              "icon": null,
+              "sort_order": 1,
+              "permission_code": "dict:manage",
+              "hidden": false,
+              "children": []
+            }
+          ]
         },
         {
-          "id": 55,
-          "parent_id": 5,
+          "id": 125,
+          "parent_id": 114,
           "code": "logs",
+          "menu_type": "menu",
           "label": "操作日志",
           "path": "logs.html",
           "icon": null,

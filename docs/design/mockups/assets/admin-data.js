@@ -302,12 +302,8 @@
     },
 
     'role-editor': function () {
-      Promise.all([D.load('admin/role.2'), D.load('admin/menus.list')]).then(function (arr) {
-        var role = arr[0]
+      D.load('admin/role.2').then(function (role) {
         var perms = window.DXH_PERM ? window.DXH_PERM.perms : []
-        var allPerms = [
-          ['dashboard', '概览'], ['content', '内容'], ['resume', '简历'], ['inquiry', '询盘'], ['system', '系统'],
-        ]
         var granted = role ? role.permission_codes : perms
         if (role) {
           setVal('#r-code', role.code)
@@ -350,23 +346,117 @@
     menus: function () {
       D.load('admin/menus.list').then(function (data) {
         if (!data) return
-        var html = []
-        ;(function walk(nodes, depth) {
-          nodes.forEach(function (n) {
-            html.push(
-              '<tr><td class="cell-title" style="padding-left:' + (12 + depth * 20) + 'px">' + D.esc(n.label) + '</td>' +
-              '<td><code>' + D.esc(n.code) + '</code></td>' +
-              '<td>' + (n.path ? '<code>' + D.esc(n.path) + '</code>' : '—') + '</td>' +
-              '<td>' + (n.permission_code ? '<code>' + n.permission_code + '</code>' : '—') + '</td>' +
-              '<td class="num">' + n.sort_order + '</td>' +
-              '<td>' + (n.hidden ? '是' : '否') + '</td>' +
-              '<td><div class="row-actions"><button type="button" data-placeholder>编辑</button>' +
-              '<button type="button" class="danger" data-placeholder>删除</button></div></td></tr>',
-            )
-            walk(n.children || [], depth + 1)
+        var roots = data.items
+        var current = null // null = whole tree
+        var open = {} // menu code -> expanded; collapsed by default
+
+        var TYPE_LABEL = { directory: '目录', menu: '菜单', button: '按钮' }
+        var TYPE_CLASS = { directory: 'pill--draft', menu: 'pill--published', button: '' }
+
+        function row(n) {
+          return (
+            '<tr><td class="cell-title">' + D.esc(n.label) + '</td>' +
+            '<td>' + D.pill(TYPE_LABEL, TYPE_CLASS, n.menu_type) + '</td>' +
+            '<td><code>' + D.esc(n.code) + '</code></td>' +
+            '<td>' + (n.path ? '<code>' + D.esc(n.path) + '</code>' : '—') + '</td>' +
+            '<td>' + (n.permission_code ? '<code>' + n.permission_code + '</code>' : '—') + '</td>' +
+            '<td class="num">' + n.sort_order + '</td>' +
+            '<td>' + (n.hidden ? '是' : '否') + '</td>' +
+            '<td><div class="row-actions"><button type="button" data-placeholder>编辑</button>' +
+            '<button type="button" class="danger" data-placeholder>删除</button></div></td></tr>'
+          )
+        }
+
+        // Table shows one level only: top-level directories by default,
+        // or the direct children of the selected node. Grandchildren are
+        // reachable by drilling down in the tree.
+        function renderTable() {
+          var list = current ? current.children || [] : roots
+          setRows(
+            list.length
+              ? list
+                  .map(function (n) {
+                    return row(n)
+                  })
+                  .join('')
+              : '<tr><td colspan="8" class="muted" style="text-align:center;padding:32px">' +
+                '没有子级，可直接编辑或删除此项。</td></tr>',
+          )
+          var label = document.querySelector('[data-menu-current]')
+          if (label) {
+            label.textContent = current ? current.label + ' · 子级' : '全部菜单 · 顶级'
+          }
+          var count = document.querySelector('[data-menu-count]')
+          if (count) count.textContent = list.length + ' 项'
+        }
+
+        function renderTree() {
+          var host = document.querySelector('[data-menu-tree]')
+          if (!host) return
+          host.innerHTML = ''
+          var all = document.createElement('div')
+          all.className = 'tree__row'
+          var allBtn = document.createElement('button')
+          allBtn.type = 'button'
+          allBtn.className = 'tree__node tree__node--all' + (current ? '' : ' is-active')
+          allBtn.innerHTML = '<span class="tree__label">全部菜单</span>'
+          allBtn.addEventListener('click', function () {
+            current = null
+            renderTree()
+            renderTable()
           })
-        })(data.items, 0)
-        setRows(html.join(''))
+          all.appendChild(allBtn)
+          host.appendChild(all)
+
+          // Directories are collapsed by default; expanded codes live in `open`.
+          // Tree stops at menu level — buttons only appear in the table.
+          ;(function walk(nodes, depth) {
+            nodes.forEach(function (n) {
+              if (n.menu_type === 'button') return
+              var hasChildren = (n.children || []).some(function (c) {
+                return c.menu_type !== 'button'
+              })
+              // Single source of fold state: selecting a node merely sets open.
+              var expanded = open[n.code] === true
+
+              var row = document.createElement('div')
+              row.className = 'tree__row'
+              row.style.paddingLeft = depth * 14 + 'px'
+
+              var twisty = document.createElement('button')
+              twisty.type = 'button'
+              twisty.className = 'tree__twisty'
+              twisty.setAttribute('aria-label', expanded ? '收起' : '展开')
+              twisty.textContent = hasChildren ? (expanded ? '▾' : '▸') : '·'
+              if (!hasChildren) twisty.disabled = true
+              twisty.addEventListener('click', function (e) {
+                e.stopPropagation()
+                open[n.code] = !expanded
+                renderTree()
+              })
+              row.appendChild(twisty)
+
+              var btn = document.createElement('button')
+              btn.type = 'button'
+              btn.className =
+                'tree__node tree__node--' + n.menu_type + (current && current.id === n.id ? ' is-active' : '')
+              btn.innerHTML = '<span class="tree__label">' + D.esc(n.label) + '</span>'
+              btn.addEventListener('click', function () {
+                current = n
+                open[n.code] = true
+                renderTree()
+                renderTable()
+              })
+              row.appendChild(btn)
+              host.appendChild(row)
+
+              if (expanded) walk(n.children || [], depth + 1)
+            })
+          })(roots, 0)
+        }
+
+        renderTree()
+        renderTable()
       })
     },
 

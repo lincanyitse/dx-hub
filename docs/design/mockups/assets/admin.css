@@ -1317,3 +1317,109 @@ dialog .dialog-layout__body h2 {
   font-size: 16px;
   margin: 0 0 12px;
 }
+
+/* Split layout: tree on the left, table on the right (menus page) */
+.split-layout {
+  display: grid;
+  grid-template-columns: 240px minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+
+.split-layout__side {
+  position: sticky;
+  top: 16px;
+}
+
+.split-layout__main {
+  min-width: 0;
+}
+
+.tree {
+  padding: 8px;
+  max-height: calc(100vh - 220px);
+  overflow-y: auto;
+}
+
+.tree__node {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  text-align: left;
+  font-size: 13px;
+  padding: 7px 10px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.tree__node:hover {
+  background: var(--surface-muted);
+}
+
+.tree__node.is-active {
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 600;
+}
+
+@media (max-width: 1023px) {
+  .split-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .split-layout__side {
+    position: static;
+  }
+
+  .tree {
+    max-height: 220px;
+  }
+}
+
+/* Tree: row = twisty + node label */
+.tree__row {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.tree__twisty {
+  flex: none;
+  width: 20px;
+  height: 28px;
+  border: 0;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 11px;
+  cursor: pointer;
+  border-radius: 4px;
+}
+
+.tree__twisty:hover:not(:disabled) {
+  background: var(--surface-muted);
+}
+
+.tree__twisty:disabled {
+  cursor: default;
+  opacity: 0.4;
+}
+
+.tree__row .tree__node {
+  flex: 1;
+  min-width: 0;
+}
+
+.tree__node--all {
+  width: 100%;
+  margin-bottom: 4px;
+}
+
+.tree__label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

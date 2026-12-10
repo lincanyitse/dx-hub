@@ -35,28 +35,40 @@
         </div>
       </div>
 
-      <section class="card">
-        <div class="table-wrap">
-          <table class="data">
-            <thead>
-              <tr>
-                <th>标签</th>
-                <th>Code</th>
-                <th>路径</th>
-                <th>权限码</th>
-                <th>排序</th>
-                <th>隐藏</th>
-                <th>操作</th>
-              </tr>
-            </thead>
-            <tbody data-table-body></tbody>
-          </table>
-          <div class="empty-row" data-empty hidden>
-            <strong>还没有菜单</strong>
-            点击右上角「新建菜单」创建。
+      <div class="split-layout">
+        <aside class="card split-layout__side">
+          <div class="card__head"><span>菜单树</span></div>
+          <div class="tree" data-menu-tree role="tree" aria-label="菜单树"></div>
+        </aside>
+
+        <section class="card split-layout__main">
+          <div class="card__head">
+            <span data-menu-current>全部菜单</span>
+            <span class="muted" data-menu-count></span>
           </div>
-        </div>
-      </section>
+          <div class="table-wrap">
+            <table class="data">
+              <thead>
+                <tr>
+                  <th>标签</th>
+                  <th>类型</th>
+                  <th>Code</th>
+                  <th>路径</th>
+                  <th>权限码</th>
+                  <th>排序</th>
+                  <th>隐藏</th>
+                  <th>操作</th>
+                </tr>
+              </thead>
+              <tbody data-table-body></tbody>
+            </table>
+            <div class="empty-row" data-empty hidden>
+              <strong>还没有菜单</strong>
+              点击右上角「新建菜单」创建。
+            </div>
+          </div>
+        </section>
+      </div>
     </main>
 
     <div class="mock-bar" data-mock-bar data-mock-only></div>

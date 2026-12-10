@@ -45,11 +45,9 @@
   }
 
   function link(item, cls) {
-    var a = el(
-      'a',
-      { href: item.href || '#', class: cls + (item.id === activeNav || (!activeNav && item.id === moduleId) ? ' is-active' : '') },
-      [item.label],
-    )
+    // Every shell page carries data-nav; offline fallback items match by id too.
+    var active = item.id === activeNav
+    var a = el('a', { href: item.href || '#', class: cls + (active ? ' is-active' : '') }, [item.label])
     return a
   }
 
@@ -66,17 +64,14 @@
     nav.forEach(function (m) {
       var group = el('div', { class: 'nav-group', 'data-group': m.id }, [])
 
-      // No sub-pages, or only one stable sub-page: a plain link, nothing to collapse.
+      // Directory with one page (or a page item): render as a flat link.
       if (m.items.length < 2) {
-        var target = m.items.length === 1 ? m.items[0] : null
-        var isHere = target ? target.id === activeNav || m.id === moduleId : m.id === moduleId
+        var target = m.items.length === 1 ? m.items[0] : m
+        var isHere = target.id === activeNav
         group.appendChild(
           el(
             'a',
-            {
-              href: target ? target.href : m.href,
-              class: 'nav-item' + (isHere ? ' is-active' : ''),
-            },
+            { href: target.href || m.href, class: 'nav-item' + (isHere ? ' is-active' : '') },
             [m.label],
           ),
         )
@@ -84,7 +79,7 @@
         return
       }
 
-      // Module with sub-pages: collapsible group, expanded only for the current module.
+      // Directory with pages: collapsible, expanded only for the current module.
       var isCurrent = m.id === moduleId
       var subId = 'nav-sub-' + m.id
       var toggle = el(
@@ -132,8 +127,8 @@
     )
     var links = el('nav', { class: 'shell-topnav__links', 'aria-label': '一级导航' }, [])
     nav.forEach(function (m) {
-      var href = m.items.length ? m.items[0].href : m.href
-      var a = el('a', { href: href }, [m.label])
+      var href = m.items.length ? m.items[0].href || m.href : m.href
+      var a = el('a', { href: href || '#' }, [m.label])
       if (m.id === moduleId) a.className = 'is-active'
       links.appendChild(a)
     })
@@ -144,6 +139,7 @@
   function renderSubnav() {
     var wrap = document.querySelector('[data-shell="subnav"]')
     var module = nav.filter(function (m) { return m.id === moduleId })[0]
+    // Only directories with several pages get a secondary column.
     if (!wrap || !module || module.items.length < 2) {
       body.classList.remove('has-subnav')
       return
@@ -200,21 +196,24 @@
   }
 
   // Menu fixture is the source; SHELL_NAV is the offline fallback.
-  // Filter by permission, drop hidden, and drop groups with no visible child.
+  // RuoYi-style: directory (group) -> menu (page) -> button (permission only).
+  // Buttons never reach the nav; empty directories are dropped.
   function toNav(nodes) {
     return nodes
       .filter(function (n) {
-        return !n.hidden && can(n.permission_code)
+        return n.menu_type !== 'button' && !n.hidden && can(n.permission_code)
       })
       .sort(function (a, b) {
         return (a.sort_order || 0) - (b.sort_order || 0)
       })
       .map(function (n) {
-        var items = toNav(n.children || []).map(function (c) {
-          return { id: c.code, label: c.label, href: c.path, perm: c.permission_code }
-        })
-        // Keys are menu codes so data-module / data-nav keep matching.
-        return { id: n.code, label: n.label, href: n.path, perm: n.permission_code, items: items }
+        return {
+          id: n.code,
+          label: n.label,
+          href: n.menu_type === 'menu' ? n.path : null,
+          perm: n.permission_code,
+          items: toNav(n.children || []),
+        }
       })
       .filter(function (n) {
         return n.href || n.items.length

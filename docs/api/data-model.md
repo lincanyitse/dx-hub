@@ -231,15 +231,22 @@ ResumeLanguage zh-CN | en
 | id | bigint identity | PK |
 | parent_id | bigint | NULL, FK menus(id) ON DELETE RESTRICT |
 | code | text | NOT NULL, UNIQUE |
+| menu_type | MenuType | NOT NULL（`directory` / `menu` / `button`） |
 | label | text | NOT NULL |
-| path | text | NULL |
+| path | text | NULL（`menu` 类型必填） |
 | icon | text | NULL |
 | sort_order | integer | NOT NULL DEFAULT 0 |
 | permission_code | text | NULL, FK permissions(code) |
 | hidden | boolean | NOT NULL DEFAULT false |
 | created_at / updated_at | timestamptz | NOT NULL |
 
-规则：`parent_id` 不得指向自身或后代；存在子菜单时删除返回 409；`hidden` 菜单不出现在 `/api/admin/navigation`。
+三层结构与若依一致：
+
+- `directory` 目录：只作分组，无 `path`；子级可为目录、菜单。
+- `menu` 菜单：可跳转的页面，必须有 `path`，可挂 `button` 子项。
+- `button` 按钮：页面内操作，只提供权限码，**不出现在导航中**。
+
+规则：`parent_id` 不得指向自身或后代；存在子节点时删除返回 409；`hidden` 目录/菜单不出现在 `/api/admin/navigation`；权限过滤后为空的目录不返回。
 
 ### dict_types / dict_items
 

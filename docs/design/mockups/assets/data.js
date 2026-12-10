@@ -83,15 +83,21 @@
     })
   }
 
+  // Same fixture requested twice on one page (e.g. menus.list for shell + page)
+  // shares one in-flight request. no-store keeps edits visible on reload.
+  var inflight = {}
+
   window.DXH_DATA = {
     load: function (name) {
-      return fetch(url(name), { cache: 'no-store' })
+      if (inflight[name]) return inflight[name]
+      inflight[name] = fetch(url(name), { cache: 'no-store' })
         .then(function (r) {
           return r.ok ? r.json() : null
         })
         .catch(function () {
           return null
         })
+      return inflight[name]
     },
     esc: esc,
     fmtDate: fmtDate,

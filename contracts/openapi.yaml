@@ -2616,9 +2616,16 @@ components:
           items:
             $ref: '#/components/schemas/Permission'
 
+    MenuType:
+      type: string
+      enum: [directory, menu, button]
+      description: |
+        目录：仅分组，无路径；菜单：可跳转页面；按钮：页面内操作，
+        只贡献权限码，不出现在导航中。
+
     MenuNode:
       type: object
-      required: [id, code, label, sort_order, hidden]
+      required: [id, code, menu_type, label, sort_order, hidden]
       properties:
         id:
           type: integer
@@ -2626,6 +2633,8 @@ components:
           type: [integer, 'null']
         code:
           type: string
+        menu_type:
+          $ref: '#/components/schemas/MenuType'
         label:
           type: string
         path:
@@ -2670,6 +2679,8 @@ components:
           minLength: 2
           maxLength: 50
           pattern: '^[a-z][a-z0-9_-]{1,49}$'
+        menu_type:
+          $ref: '#/components/schemas/MenuType'
         label:
           type: string
           minLength: 1

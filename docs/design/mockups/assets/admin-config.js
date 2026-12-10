@@ -1,4 +1,4 @@
-// admin-config.js — mock-only configuration and the fallback nav model.
+// admin-config.js — mock-only configuration and the offline nav fallback.
 // In implementation, DEFAULT_LAYOUT becomes import.meta.env.VITE_ADMIN_DEFAULT_LAYOUT.
 window.DXH_ADMIN = {
   DEFAULT_LAYOUT: 'sidebar', // 'sidebar' | 'topnav'
@@ -9,10 +9,15 @@ window.DXH_ADMIN = {
   MOCK_ROLE: 'admin',
 }
 
-// Fallback nav used when the menu fixture cannot be fetched (file://).
-// The real nav comes from data/admin/menus.list.json, filtered by permission.
+// Offline fallback used when the menu fixture cannot be fetched (file://).
+// Mirrors data/admin/menus.list.json's directory -> menu shape (buttons omitted).
+// Keep in sync with that fixture; HTTP loads always use the fixture.
 window.SHELL_NAV = [
-  { id: 'dashboard', label: '概览', href: 'dashboard.html', perm: 'dashboard:read', items: [] },
+  {
+    id: 'dashboard',
+    label: '概览',
+    items: [{ id: 'dashboard-view', label: '概览', href: 'dashboard.html', perm: 'dashboard:read' }],
+  },
   {
     id: 'content',
     label: '内容管理',
@@ -21,7 +26,11 @@ window.SHELL_NAV = [
       { id: 'blog', label: '博客', href: 'blog.html', perm: 'post:read' },
     ],
   },
-  { id: 'inquiries', label: '询盘管理', href: 'inquiries.html', perm: 'inquiry:read', items: [] },
+  {
+    id: 'inquiries',
+    label: '询盘管理',
+    items: [{ id: 'inquiry-list', label: '询盘', href: 'inquiries.html', perm: 'inquiry:read' }],
+  },
   {
     id: 'resume',
     label: '简历管理',
