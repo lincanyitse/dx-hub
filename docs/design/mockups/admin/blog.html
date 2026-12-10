@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <link rel="icon" href="data:," />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>博客管理 — dx-hub 管理后台</title>
+    <script src="../assets/theme.js"></script>
+    <script src="../assets/admin-config.js"></script>
+    <script src="../assets/layout.js"></script>
+    <link rel="stylesheet" href="../assets/base.css" />
+    <link rel="stylesheet" href="../assets/admin-tokens.css" />
+    <link rel="stylesheet" href="../assets/admin.css" />
+  </head>
+  <body
+    class="shell-page"
+    data-page="blog"
+    data-module="content"
+    data-nav="blog"
+    data-crumb="博客"
+  >
+    <aside class="shell-sidebar" data-shell="sidebar"></aside>
+    <header class="shell-header" data-shell="header"></header>
+    <header class="shell-topnav" data-shell="topnav"></header>
+    <nav class="shell-subnav" data-shell="subnav" aria-label="二级导航"></nav>
+
+    <main class="shell-main">
+      <div class="page-head">
+        <div>
+          <h1 class="page-title">博客</h1>
+          <p class="page-sub">草稿与已发布文章。公开站只展示已发布内容。</p>
+        </div>
+        <div class="page-actions">
+          <a class="btn btn--primary" href="post-editor.html">+ 新建文章</a>
+        </div>
+      </div>
+
+      <section class="card">
+        <div class="filter-bar">
+          <input type="search" placeholder="搜索标题" aria-label="搜索标题" />
+          <select aria-label="状态筛选">
+            <option>全部状态</option>
+            <option>已发布</option>
+            <option>草稿</option>
+            <option>定时发布</option>
+          </select>
+          <select aria-label="分类筛选">
+            <option>全部分类</option>
+            <option>工程</option>
+            <option>工具</option>
+            <option>随笔</option>
+          </select>
+        </div>
+
+        <div class="table-wrap">
+          <table class="data">
+            <thead>
+              <tr>
+                <th style="width: 32px"><input type="checkbox" aria-label="全选" /></th>
+                <th>标题</th>
+                <th>分类</th>
+                <th>状态</th>
+                <th>阅读时长</th>
+                <th>发布时间</th>
+                <th>操作</th>
+              </tr>
+            </thead>
+            <tbody data-table-body>
+              <tr>
+                <td><input type="checkbox" aria-label="选择" /></td>
+                <td class="cell-title"><a href="post-editor.html">为什么我把静态站换成了 Astro</a></td>
+                <td>工程</td>
+                <td><span class="pill pill--published">已发布</span></td>
+                <td class="num">8 分钟</td>
+                <td class="num">2026-12-03 10:00</td>
+                <td>
+                  <div class="row-actions">
+                    <a href="post-editor.html">编辑</a>
+                    <button type="button" data-placeholder>预览</button>
+                    <a href="../public/blog-post.html" target="_blank" rel="noopener">查看</a>
+                  </div>
+                </td>
+              </tr>
+              <tr>
+                <td><input type="checkbox" aria-label="选择" /></td>
+                <td class="cell-title"><a href="post-editor.html">接口契约先行的三个小习惯</a></td>
+                <td>工程</td>
+                <td><span class="pill pill--published">已发布</span></td>
+                <td class="num">6 分钟</td>
+                <td class="num">2026-10-18 09:30</td>
+                <td>
+                  <div class="row-actions">
+                    <a href="post-editor.html">编辑</a>
+                    <button type="button" data-placeholder>预览</button>
+                    <a href="../public/blog-post.html" target="_blank" rel="noopener">查看</a>
+                  </div>
+                </td>
+              </tr>
+              <tr>
+                <td><input type="checkbox" aria-label="选择" /></td>
+                <td class="cell-title"><a href="post-editor.html">后台表单的 80% 都是同一件事</a></td>
+                <td>工具</td>
+                <td><span class="pill pill--draft">草稿</span></td>
+                <td class="num">—</td>
+                <td class="num">—</td>
+                <td>
+                  <div class="row-actions">
+                    <a href="post-editor.html">编辑</a>
+                    <button type="button" data-placeholder>预览</button>
+                    <button type="button" class="danger" data-placeholder>删除</button>
+                  </div>
+                </td>
+              </tr>
+              <tr>
+                <td><input type="checkbox" aria-label="选择" /></td>
+                <td class="cell-title"><a href="post-editor.html">自由职业第一年：报价与排期</a></td>
+                <td>随笔</td>
+                <td><span class="pill">定时发布</span></td>
+                <td class="num">11 分钟</td>
+                <td class="num">2026-12-15 08:00</td>
+                <td>
+                  <div class="row-actions">
+                    <a href="post-editor.html">编辑</a>
+                    <button type="button" data-placeholder>预览</button>
+                    <button type="button" class="danger" data-placeholder>删除</button>
+                  </div>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+          <div class="empty-row" data-empty hidden>
+            <strong>还没有文章</strong>
+            点击右上角「新建文章」开始写作。
+          </div>
+        </div>
+
+        <div class="pager">
+          <span data-total>共 48 条</span>
+          <div class="pager__pages">
+            <button type="button" class="is-on">1</button>
+            <button type="button" data-placeholder>2</button>
+            <button type="button" data-placeholder>3</button>
+            <button type="button" data-placeholder>…</button>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <div class="mock-bar" data-mock-bar data-mock-only></div>
+    <div class="mock-hint" data-mock-hint></div>
+
+    <dialog id="layout-contract" class="dialog-layout">
+      <div class="dialog-layout__body">
+        <h2>布局偏好契约</h2>
+        <pre>PAINT  = ?layout > localStorage['dxh.ui.layout.&lt;userId&gt;'] > 构建默认值
+RECON  = 登录后 GET 200 覆盖（除非 URL 指定）；404/401/失败保留本地
+TOGGLE = 立即生效并持久化；PUT 防抖；失败置 dirty
+ENV    = VITE_ADMIN_DEFAULT_LAYOUT = sidebar | topnav</pre>
+        <p>登录页不应用布局偏好；主题与公开站共用 <code>dxh.ui.theme</code>。</p>
+      </div>
+      <div class="dialog-layout__foot">
+        <button class="btn" type="button" data-close-contract>关闭</button>
+      </div>
+    </dialog>
+
+    <script src="../assets/data.js"></script>
+    <script src="../assets/admin.js"></script>
+    <script src="../assets/admin-data.js"></script>
+    <script>
+      document.querySelector('[data-close-contract]').addEventListener('click', function () {
+        document.querySelector('#layout-contract').close()
+      })
+    </script>
+  </body>
+</html>

@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <link rel="icon" href="data:," />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>概览 — dx-hub 管理后台</title>
+    <script src="../assets/theme.js"></script>
+    <script src="../assets/admin-config.js"></script>
+    <script src="../assets/layout.js"></script>
+    <link rel="stylesheet" href="../assets/base.css" />
+    <link rel="stylesheet" href="../assets/admin-tokens.css" />
+    <link rel="stylesheet" href="../assets/admin.css" />
+  </head>
+  <body class="shell-page" data-page="dashboard" data-module="dashboard">
+    <aside class="shell-sidebar" data-shell="sidebar"></aside>
+    <header class="shell-header" data-shell="header"></header>
+    <header class="shell-topnav" data-shell="topnav"></header>
+    <nav class="shell-subnav" data-shell="subnav" aria-label="二级导航"></nav>
+
+    <main class="shell-main">
+      <div class="page-head">
+        <div>
+          <h1 class="page-title">概览</h1>
+          <p class="page-sub">内容与询盘的整体状态。</p>
+        </div>
+        <div class="page-actions">
+          <a class="btn" href="../public/index.html" target="_blank" rel="noopener">查看公开站 ↗</a>
+          <a class="btn btn--primary" href="works.html">+ 新建作品</a>
+        </div>
+      </div>
+
+      <div class="kpis">
+        <div class="kpi">
+          <div class="kpi__label">已发布作品</div>
+          <div class="kpi__value">12</div>
+          <div class="kpi__delta">本月 +2</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi__label">已发布文章</div>
+          <div class="kpi__value">48</div>
+          <div class="kpi__delta">本月 +5</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi__label">草稿</div>
+          <div class="kpi__value">7</div>
+          <div class="kpi__delta" style="color: var(--text-secondary)">等待处理</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi__label">新询盘</div>
+          <div class="kpi__value">3</div>
+          <div class="kpi__delta" style="color: var(--warning)">需要回复</div>
+        </div>
+      </div>
+
+      <div class="dashboard-grid">
+        <section class="card">
+          <div class="card__head">
+            <span>最近询盘</span>
+            <a class="btn btn--sm" href="inquiries.html">查看全部</a>
+          </div>
+          <div class="table-wrap">
+            <table class="data">
+              <thead>
+                <tr>
+                  <th>姓名</th>
+                  <th>项目类型</th>
+                  <th>预算</th>
+                  <th>状态</th>
+                  <th>时间</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><a href="inquiry-detail.html">陈先生</a></td>
+                  <td>内容站</td>
+                  <td>2–5 万</td>
+                  <td><span class="pill pill--new">新</span></td>
+                  <td class="num">2 小时前</td>
+                </tr>
+                <tr>
+                  <td><a href="inquiry-detail.html">L. Wang</a></td>
+                  <td>管理后台</td>
+                  <td>5–10 万</td>
+                  <td><span class="pill pill--new">新</span></td>
+                  <td class="num">5 小时前</td>
+                </tr>
+                <tr>
+                  <td><a href="inquiry-detail.html">周女士</a></td>
+                  <td>前后端一体</td>
+                  <td>2 万以内</td>
+                  <td><span class="pill">跟进</span></td>
+                  <td class="num">昨天</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="card">
+          <div class="card__head"><span>快捷入口</span></div>
+          <div class="card__body" style="display: grid; gap: 10px">
+            <a class="btn" href="post-editor.html">写一篇文章</a>
+            <a class="btn" href="work-editor.html">新增作品</a>
+            <a class="btn" href="resume-list.html">编辑简历</a>
+            <a class="btn" href="inquiries.html">处理询盘</a>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <div class="mock-bar" data-mock-bar data-mock-only></div>
+    <div class="mock-hint" data-mock-hint></div>
+
+    <dialog id="layout-contract" class="dialog-layout">
+      <div class="dialog-layout__body">
+        <h2>布局偏好契约</h2>
+        <pre>PAINT  = ?layout > localStorage['dxh.ui.layout.&lt;userId&gt;'] > 构建默认值
+RECON  = 登录后 GET 200 覆盖（除非 URL 指定）；404/401/失败保留本地
+TOGGLE = 立即生效并持久化；PUT 防抖；失败置 dirty
+ENV    = VITE_ADMIN_DEFAULT_LAYOUT = sidebar | topnav</pre>
+        <p>登录页不应用布局偏好；主题与公开站共用 <code>dxh.ui.theme</code>。</p>
+      </div>
+      <div class="dialog-layout__foot">
+        <button class="btn" type="button" data-close-contract>关闭</button>
+      </div>
+    </dialog>
+
+    <script src="../assets/data.js"></script>
+    <script src="../assets/admin.js"></script>
+    <script src="../assets/admin-data.js"></script>
+    <script>
+      document.querySelector('[data-close-contract]').addEventListener('click', function () {
+        document.querySelector('#layout-contract').close()
+      })
+    </script>
+  </body>
+</html>

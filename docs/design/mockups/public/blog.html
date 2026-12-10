@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <link rel="icon" href="data:," />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>博客 — dx-hub</title>
+    <script src="../assets/theme.js"></script>
+    <link rel="stylesheet" href="../assets/base.css" />
+    <link rel="stylesheet" href="../assets/public-tokens.css" />
+    <link rel="stylesheet" href="../assets/public.css" />
+  </head>
+  <body data-page="blog">
+    <a class="skip-link" href="#main">跳到正文</a>
+    <header class="site-header">
+      <div class="wrap">
+        <a class="brand" href="index.html">dx-hub</a>
+        <nav class="site-nav" aria-label="主导航">
+          <a href="works.html">作品</a>
+          <a href="resume.html">简历</a>
+          <a href="blog.html" aria-current="page">博客</a>
+          <a href="contact.html">联系</a>
+        </nav>
+        <div class="nav-actions">
+          <button class="icon-btn" type="button" data-theme-toggle aria-label="切换主题">◐</button>
+          <button
+            class="icon-btn nav-toggle"
+            type="button"
+            data-nav-toggle
+            aria-label="打开菜单"
+            aria-expanded="false"
+          >
+            ☰
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <div class="mobile-nav" data-mobile-nav>
+      <a href="works.html">作品</a>
+      <a href="resume.html">简历</a>
+      <a href="blog.html">博客</a>
+      <a href="contact.html">联系</a>
+    </div>
+
+    <main id="main">
+      <div class="wrap">
+        <div class="page-head">
+          <div>
+            <p class="eyebrow">Writing</p>
+            <h1 class="page-head__title" style="margin-top: 12px">博客</h1>
+            <p class="page-head__sub">工程实践、工具选择，以及踩过的坑。</p>
+          </div>
+          <a class="btn" href="rss.xml" data-placeholder>RSS</a>
+        </div>
+
+        <div class="filter-row" role="group" aria-label="标签筛选">
+          <button class="chip" type="button" aria-pressed="true">全部</button>
+          <button class="chip" type="button" aria-pressed="false">工程</button>
+          <button class="chip" type="button" aria-pressed="false">工具</button>
+          <button class="chip" type="button" aria-pressed="false">随笔</button>
+        </div>
+
+        <ol class="post-list">
+          <li class="post-group">
+            <span class="post-group__year">2026</span>
+            <div>
+              <a class="post-row" href="blog-post.html">
+                <span class="post-row__date">12 月 03 日</span>
+                <span class="post-row__title">为什么我把静态站换成了 Astro</span>
+                <span class="post-row__time">8 分钟</span>
+              </a>
+              <a class="post-row" href="blog-post.html">
+                <span class="post-row__date">10 月 18 日</span>
+                <span class="post-row__title">接口契约先行的三个小习惯</span>
+                <span class="post-row__time">6 分钟</span>
+              </a>
+              <a class="post-row" href="blog-post.html">
+                <span class="post-row__date">08 月 09 日</span>
+                <span class="post-row__title">自由职业第一年：报价与排期</span>
+                <span class="post-row__time">11 分钟</span>
+              </a>
+            </div>
+          </li>
+          <li class="post-group">
+            <span class="post-group__year">2025</span>
+            <div>
+              <a class="post-row" href="blog-post.html">
+                <span class="post-row__date">11 月 22 日</span>
+                <span class="post-row__title">后台表单的 80% 都是同一件事</span>
+                <span class="post-row__time">5 分钟</span>
+              </a>
+              <a class="post-row" href="blog-post.html">
+                <span class="post-row__date">06 月 30 日</span>
+                <span class="post-row__title">用 UnoCSS 重写一份设计令牌</span>
+                <span class="post-row__time">7 分钟</span>
+              </a>
+            </div>
+          </li>
+        </ol>
+      </div>
+    </main>
+
+    <footer class="site-footer">
+      <div class="wrap">
+        <span>© 2026 dx-hub</span>
+        <span><a href="mailto:hi@example.com">hi@example.com</a> · <a href="index.html">返回首页</a></span>
+      </div>
+    </footer>
+    <div class="mock-hint" data-mock-hint></div>
+    <script src="../assets/data.js"></script>
+    <script src="../assets/public.js"></script>
+    <script src="../assets/public-data.js"></script>
+  </body>
+</html>

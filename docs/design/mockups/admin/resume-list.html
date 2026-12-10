@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <link rel="icon" href="data:," />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>简历管理 — dx-hub 管理后台</title>
+    <script src="../assets/theme.js"></script>
+    <script src="../assets/admin-config.js"></script>
+    <script src="../assets/layout.js"></script>
+    <link rel="stylesheet" href="../assets/base.css" />
+    <link rel="stylesheet" href="../assets/admin-tokens.css" />
+    <link rel="stylesheet" href="../assets/admin.css" />
+  </head>
+  <body
+    class="shell-page"
+    data-page="resume-list"
+    data-module="resume"
+    data-nav="resume-list"
+    data-crumb="简历列表"
+  >
+    <aside class="shell-sidebar" data-shell="sidebar"></aside>
+    <header class="shell-header" data-shell="header"></header>
+    <header class="shell-topnav" data-shell="topnav"></header>
+    <nav class="shell-subnav" data-shell="subnav" aria-label="二级导航"></nav>
+
+    <main class="shell-main">
+      <div class="page-head">
+        <div>
+          <h1 class="page-title">简历</h1>
+          <p class="page-sub">公开站展示默认简历；非默认版本仅可通过独立链接访问。</p>
+        </div>
+        <div class="page-actions">
+          <a class="btn btn--primary" href="resume-editor.html">+ 新建简历</a>
+        </div>
+      </div>
+
+      <section class="card">
+        <div class="table-wrap">
+          <table class="data">
+            <thead>
+              <tr>
+                <th>名称</th>
+                <th>语言 / 定位</th>
+                <th>默认</th>
+                <th>更新时间</th>
+                <th>操作</th>
+              </tr>
+            </thead>
+            <tbody data-table-body>
+              <tr class="is-highlight">
+                <td class="cell-title"><a href="resume-editor.html">主简历 · 中文</a></td>
+                <td>中文 · 全栈</td>
+                <td><span class="pill pill--default">默认</span></td>
+                <td class="num">2026-12-08 14:20</td>
+                <td>
+                  <div class="row-actions">
+                    <a href="resume-editor.html">编辑</a>
+                    <button type="button" data-placeholder>复制</button>
+                    <a href="../public/resume.html" target="_blank" rel="noopener">查看</a>
+                  </div>
+                </td>
+              </tr>
+              <tr>
+                <td class="cell-title"><a href="resume-editor.html">英文版</a></td>
+                <td>English · Full-stack</td>
+                <td>—</td>
+                <td class="num">2026-11-30 10:12</td>
+                <td>
+                  <div class="row-actions">
+                    <a href="resume-editor.html">编辑</a>
+                    <button type="button" data-placeholder>复制</button>
+                    <button type="button" data-placeholder>设为默认</button>
+                    <a href="../public/resume-alt.html" target="_blank" rel="noopener">查看</a>
+                  </div>
+                </td>
+              </tr>
+              <tr>
+                <td class="cell-title"><a href="resume-editor.html">精简版 · 投递用</a></td>
+                <td>中文 · 前端</td>
+                <td>—</td>
+                <td class="num">2026-10-02 17:45</td>
+                <td>
+                  <div class="row-actions">
+                    <a href="resume-editor.html">编辑</a>
+                    <button type="button" data-placeholder>复制</button>
+                    <button type="button" data-placeholder>设为默认</button>
+                    <button type="button" class="danger" data-placeholder>删除</button>
+                  </div>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+          <div class="empty-row" data-empty hidden>
+            <strong>还没有简历</strong>
+            点击右上角「新建简历」创建第一份。
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <div class="mock-bar" data-mock-bar data-mock-only></div>
+    <div class="mock-hint" data-mock-hint></div>
+
+    <dialog id="layout-contract" class="dialog-layout">
+      <div class="dialog-layout__body">
+        <h2>布局偏好契约</h2>
+        <pre>PAINT  = ?layout > localStorage['dxh.ui.layout.&lt;userId&gt;'] > 构建默认值
+RECON  = 登录后 GET 200 覆盖（除非 URL 指定）；404/401/失败保留本地
+TOGGLE = 立即生效并持久化；PUT 防抖；失败置 dirty
+ENV    = VITE_ADMIN_DEFAULT_LAYOUT = sidebar | topnav</pre>
+        <p>登录页不应用布局偏好；主题与公开站共用 <code>dxh.ui.theme</code>。</p>
+      </div>
+      <div class="dialog-layout__foot">
+        <button class="btn" type="button" data-close-contract>关闭</button>
+      </div>
+    </dialog>
+
+    <script src="../assets/data.js"></script>
+    <script src="../assets/admin.js"></script>
+    <script src="../assets/admin-data.js"></script>
+    <script>
+      document.querySelector('[data-close-contract]').addEventListener('click', function () {
+        document.querySelector('#layout-contract').close()
+      })
+    </script>
+  </body>
+</html>

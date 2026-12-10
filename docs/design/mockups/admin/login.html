@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <link rel="icon" href="data:," />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>登录 — dx-hub 管理后台</title>
+    <script src="../assets/theme.js"></script>
+    <script src="../assets/admin-config.js"></script>
+    <script src="../assets/layout.js"></script>
+    <link rel="stylesheet" href="../assets/base.css" />
+    <link rel="stylesheet" href="../assets/admin-tokens.css" />
+    <link rel="stylesheet" href="../assets/admin.css" />
+  </head>
+  <body class="login-page" data-page="login">
+    <button class="icon-btn login-theme" type="button" data-theme-toggle aria-label="切换主题">
+      ◐
+    </button>
+
+    <main>
+      <div class="login-card">
+        <div class="login-card__brand">
+          <span class="shell-sidebar__mark">D</span>
+          dx-hub
+        </div>
+        <h1>登录管理后台</h1>
+        <p class="sub">使用站长账号继续。</p>
+
+        <div class="login-error" data-login-error hidden>账号或密码错误，请重试。</div>
+
+        <form data-login-form>
+          <div class="field">
+            <label for="email">邮箱</label>
+            <input id="email" name="email" type="email" autocomplete="username" />
+          </div>
+          <div class="field">
+            <label for="password">密码</label>
+            <input id="password" name="password" type="password" autocomplete="current-password" />
+          </div>
+          <button class="btn btn--primary" type="submit">登录</button>
+        </form>
+
+        <div class="login-foot">
+          <span>忘记密码请联系站点管理员</span>
+          <a href="../public/index.html">← 回到公开站</a>
+        </div>
+      </div>
+    </main>
+
+    <div class="mock-bar" data-mock-only>
+      <span class="mock-bar__label">Mock</span>
+      <button type="button" data-open-contract>契约</button>
+    </div>
+    <div class="mock-hint" data-mock-hint></div>
+
+    <dialog id="layout-contract" class="dialog-layout">
+      <div class="dialog-layout__body">
+        <h2>布局偏好契约</h2>
+        <pre>PAINT  = ?layout > localStorage['dxh.ui.layout.&lt;userId&gt;'] > 构建默认值
+RECON  = 登录后 GET 200 覆盖（除非 URL 指定）；404/401/失败保留本地
+TOGGLE = 立即生效并持久化；PUT 防抖；失败置 dirty
+ENV    = VITE_ADMIN_DEFAULT_LAYOUT = sidebar | topnav</pre>
+        <p>登录页不应用布局偏好；主题与公开站共用 <code>dxh.ui.theme</code>。</p>
+      </div>
+      <div class="dialog-layout__foot">
+        <button class="btn" type="button" data-close-contract>关闭</button>
+      </div>
+    </dialog>
+
+    <script>
+      ;(function () {
+        var params = new URLSearchParams(location.search)
+        var err = document.querySelector('[data-login-error]')
+        if (params.get('state') === 'error') err.hidden = false
+
+        document.querySelector('[data-login-form]').addEventListener('submit', function (e) {
+          e.preventDefault()
+          location.href = 'dashboard.html' + (location.search.includes('theme=') ? location.search.replace(/state=[^&]*&?/, '') : '')
+        })
+        document.querySelector('[data-theme-toggle]').addEventListener('click', function () {
+          window.dxhTheme.toggle()
+        })
+        document.querySelector('[data-open-contract]').addEventListener('click', function () {
+          var d = document.querySelector('#layout-contract')
+          if (d.showModal) d.showModal()
+        })
+        document.querySelector('[data-close-contract]').addEventListener('click', function () {
+          document.querySelector('#layout-contract').close()
+        })
+      })()
+    </script>
+  </body>
+</html>

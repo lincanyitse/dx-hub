@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <link rel="icon" href="data:," />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>询盘详情 — dx-hub 管理后台</title>
+    <script src="../assets/theme.js"></script>
+    <script src="../assets/admin-config.js"></script>
+    <script src="../assets/layout.js"></script>
+    <link rel="stylesheet" href="../assets/base.css" />
+    <link rel="stylesheet" href="../assets/admin-tokens.css" />
+    <link rel="stylesheet" href="../assets/admin.css" />
+  </head>
+  <body
+    class="shell-page"
+    data-page="inquiry-detail"
+    data-module="inquiries"
+    data-crumb="询盘详情"
+  >
+    <aside class="shell-sidebar" data-shell="sidebar"></aside>
+    <header class="shell-header" data-shell="header"></header>
+    <header class="shell-topnav" data-shell="topnav"></header>
+    <nav class="shell-subnav" data-shell="subnav" aria-label="二级导航"></nav>
+
+    <main class="shell-main">
+      <div class="page-head">
+        <div>
+          <h1 class="page-title">陈先生 的询盘</h1>
+          <p class="page-sub">
+            <a href="inquiries.html">← 返回询盘列表</a> · 提交于 2026-12-10 09:12
+          </p>
+        </div>
+        <div class="page-actions">
+          <select aria-label="询盘状态" style="border: 1px solid var(--line); border-radius: 6px; padding: 7px 10px; background: var(--surface); font-size: 13px">
+            <option>新</option>
+            <option>跟进</option>
+            <option>成交</option>
+            <option>关闭</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="detail-grid">
+        <section class="card">
+          <div class="card__head"><span>询盘内容</span></div>
+          <div class="card__body">
+            <table class="data" style="margin-bottom: 16px">
+              <tbody>
+                <tr>
+                  <th style="width: 100px">邮箱</th>
+                  <td>chen@example.com</td>
+                </tr>
+                <tr>
+                  <th>项目类型</th>
+                  <td>内容站</td>
+                </tr>
+                <tr>
+                  <th>预算</th>
+                  <td>2–5 万</td>
+                </tr>
+              </tbody>
+            </table>
+            <p class="message-block">
+              我们是一个三人内容团队，目前用 Notion 写稿、手动复制到网站。希望做一个可以自己发布的博客系统，最好有草稿、预览和定时发布。现有站点是 WordPress，内容大约 120 篇。
+            </p>
+          </div>
+        </section>
+
+        <div>
+          <section class="card">
+            <div class="card__head"><span>备注</span></div>
+            <div class="card__body">
+              <ul class="timeline">
+                <li>
+                  <span class="when">2026-12-10 10:02</span>
+                  <p>已回复报价区间，等待确认。</p>
+                </li>
+                <li>
+                  <span class="when">2026-12-10 09:30</span>
+                  <p>初步判断可以在 6 周内交付。</p>
+                </li>
+              </ul>
+              <div class="field" style="margin-top: 8px">
+                <label for="note">添加备注</label>
+                <textarea id="note" placeholder="记录沟通结果……"></textarea>
+              </div>
+              <button class="btn btn--primary" type="button" data-placeholder>保存备注</button>
+            </div>
+          </section>
+        </div>
+      </div>
+    </main>
+
+    <div class="mock-bar" data-mock-bar data-mock-only></div>
+    <div class="mock-hint" data-mock-hint></div>
+
+    <dialog id="layout-contract" class="dialog-layout">
+      <div class="dialog-layout__body">
+        <h2>布局偏好契约</h2>
+        <pre>PAINT  = ?layout > localStorage['dxh.ui.layout.&lt;userId&gt;'] > 构建默认值
+RECON  = 登录后 GET 200 覆盖（除非 URL 指定）；404/401/失败保留本地
+TOGGLE = 立即生效并持久化；PUT 防抖；失败置 dirty
+ENV    = VITE_ADMIN_DEFAULT_LAYOUT = sidebar | topnav</pre>
+        <p>登录页不应用布局偏好；主题与公开站共用 <code>dxh.ui.theme</code>。</p>
+      </div>
+      <div class="dialog-layout__foot">
+        <button class="btn" type="button" data-close-contract>关闭</button>
+      </div>
+    </dialog>
+
+    <script src="../assets/data.js"></script>
+    <script src="../assets/admin.js"></script>
+    <script src="../assets/admin-data.js"></script>
+    <script>
+      document.querySelector('[data-close-contract]').addEventListener('click', function () {
+        document.querySelector('#layout-contract').close()
+      })
+    </script>
+  </body>
+</html>

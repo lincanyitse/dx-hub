@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <link rel="icon" href="data:," />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>询盘管理 — dx-hub 管理后台</title>
+    <script src="../assets/theme.js"></script>
+    <script src="../assets/admin-config.js"></script>
+    <script src="../assets/layout.js"></script>
+    <link rel="stylesheet" href="../assets/base.css" />
+    <link rel="stylesheet" href="../assets/admin-tokens.css" />
+    <link rel="stylesheet" href="../assets/admin.css" />
+  </head>
+  <body
+    class="shell-page"
+    data-page="inquiries"
+    data-module="inquiries"
+    data-crumb="询盘"
+  >
+    <aside class="shell-sidebar" data-shell="sidebar"></aside>
+    <header class="shell-header" data-shell="header"></header>
+    <header class="shell-topnav" data-shell="topnav"></header>
+    <nav class="shell-subnav" data-shell="subnav" aria-label="二级导航"></nav>
+
+    <main class="shell-main">
+      <div class="page-head">
+        <div>
+          <h1 class="page-title">询盘</h1>
+          <p class="page-sub">按状态跟进合作线索。</p>
+        </div>
+      </div>
+
+      <section class="card">
+        <div class="tabs" role="tablist" aria-label="询盘状态">
+          <button type="button" class="is-active" role="tab">全部<span class="tab-count" data-count="all">24</span></button>
+          <button type="button" role="tab">新<span class="tab-count" data-count="new">3</span></button>
+          <button type="button" role="tab">跟进<span class="tab-count" data-count="following">6</span></button>
+          <button type="button" role="tab">成交<span class="tab-count" data-count="won">11</span></button>
+          <button type="button" role="tab">关闭<span class="tab-count" data-count="closed">4</span></button>
+        </div>
+
+        <div class="filter-bar">
+          <input type="search" placeholder="搜索姓名或邮箱" aria-label="搜索询盘" />
+        </div>
+
+        <div class="table-wrap">
+          <table class="data">
+            <thead>
+              <tr>
+                <th>姓名</th>
+                <th>邮箱</th>
+                <th>项目类型</th>
+                <th>预算</th>
+                <th>状态</th>
+                <th>提交时间</th>
+                <th>操作</th>
+              </tr>
+            </thead>
+            <tbody data-table-body>
+              <tr>
+                <td><a href="inquiry-detail.html">陈先生</a></td>
+                <td>chen@example.com</td>
+                <td>内容站</td>
+                <td>2–5 万</td>
+                <td><span class="pill pill--new">新</span></td>
+                <td class="num">2026-12-10 09:12</td>
+                <td>
+                  <div class="row-actions">
+                    <a href="inquiry-detail.html">查看</a>
+                    <button type="button" data-placeholder>标记跟进</button>
+                  </div>
+                </td>
+              </tr>
+              <tr>
+                <td><a href="inquiry-detail.html">L. Wang</a></td>
+                <td>l.wang@example.com</td>
+                <td>管理后台</td>
+                <td>5–10 万</td>
+                <td><span class="pill pill--new">新</span></td>
+                <td class="num">2026-12-10 07:40</td>
+                <td>
+                  <div class="row-actions">
+                    <a href="inquiry-detail.html">查看</a>
+                    <button type="button" data-placeholder>标记跟进</button>
+                  </div>
+                </td>
+              </tr>
+              <tr>
+                <td><a href="inquiry-detail.html">周女士</a></td>
+                <td>zhou@example.com</td>
+                <td>前后端一体</td>
+                <td>2 万以内</td>
+                <td><span class="pill">跟进</span></td>
+                <td class="num">2026-12-09 16:05</td>
+                <td>
+                  <div class="row-actions">
+                    <a href="inquiry-detail.html">查看</a>
+                    <button type="button" data-placeholder>标记成交</button>
+                  </div>
+                </td>
+              </tr>
+              <tr>
+                <td><a href="inquiry-detail.html">赵先生</a></td>
+                <td>zhao@example.com</td>
+                <td>内容站</td>
+                <td>2 万以内</td>
+                <td><span class="pill pill--closed">关闭</span></td>
+                <td class="num">2026-11-28 11:22</td>
+                <td>
+                  <div class="row-actions">
+                    <a href="inquiry-detail.html">查看</a>
+                  </div>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+          <div class="empty-row" data-empty hidden>
+            <strong>暂无询盘</strong>
+            新的询盘提交后会出现在这里。
+          </div>
+        </div>
+
+        <div class="pager">
+          <span data-total>共 24 条</span>
+          <div class="pager__pages">
+            <button type="button" class="is-on">1</button>
+            <button type="button" data-placeholder>2</button>
+            <button type="button" data-placeholder>3</button>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <div class="mock-bar" data-mock-bar data-mock-only></div>
+    <div class="mock-hint" data-mock-hint></div>
+
+    <dialog id="layout-contract" class="dialog-layout">
+      <div class="dialog-layout__body">
+        <h2>布局偏好契约</h2>
+        <pre>PAINT  = ?layout > localStorage['dxh.ui.layout.&lt;userId&gt;'] > 构建默认值
+RECON  = 登录后 GET 200 覆盖（除非 URL 指定）；404/401/失败保留本地
+TOGGLE = 立即生效并持久化；PUT 防抖；失败置 dirty
+ENV    = VITE_ADMIN_DEFAULT_LAYOUT = sidebar | topnav</pre>
+        <p>登录页不应用布局偏好；主题与公开站共用 <code>dxh.ui.theme</code>。</p>
+      </div>
+      <div class="dialog-layout__foot">
+        <button class="btn" type="button" data-close-contract>关闭</button>
+      </div>
+    </dialog>
+
+    <script src="../assets/data.js"></script>
+    <script src="../assets/admin.js"></script>
+    <script src="../assets/admin-data.js"></script>
+    <script>
+      document.querySelector('[data-close-contract]').addEventListener('click', function () {
+        document.querySelector('#layout-contract').close()
+      })
+    </script>
+  </body>
+</html>

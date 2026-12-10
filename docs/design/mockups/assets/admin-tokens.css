@@ -1,0 +1,76 @@
+/* admin-tokens.css — neutral tool palette for both shells. */
+:root {
+  color-scheme: light;
+  --bg: #f4f5f7;
+  --surface: #ffffff;
+  --surface-muted: #f9fafb;
+  --text: #1e222a;
+  --text-secondary: #667085;
+  --line: #e3e6ea;
+  --accent: #2563eb;
+  --accent-soft: #eff4ff;
+  --danger: #d92d20;
+  --danger-soft: #fef3f2;
+  --success: #079455;
+  --success-soft: #ecfdf3;
+  --warning: #dc6803;
+  --warning-soft: #fffaeb;
+
+  --sidebar-bg: #1f2430;
+  --sidebar-text: #c9d1e0;
+  --sidebar-hover-bg: #2a3140;
+  --sidebar-hover-text: #ffffff;
+  --sidebar-active-bg: #2f3a4d;
+  --sidebar-active-text: #ffffff;
+  --sidebar-group: #7b879c;
+
+  --font-ui:
+    ui-sans-serif, system-ui, -apple-system, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei',
+    sans-serif;
+  --font-mono: ui-monospace, 'Cascadia Mono', Consolas, 'SFMono-Regular', monospace;
+
+  --radius: 6px;
+  --shadow-sm: 0 1px 2px rgb(16 24 40 / 0.06);
+  --shadow-lg: 0 8px 24px rgb(16 24 40 / 0.12);
+  --header-h: 56px;
+  --sidebar-w: 232px;
+  --subnav-w: 176px;
+}
+
+html[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #14161a;
+  --surface: #1c1f26;
+  --surface-muted: #171a20;
+  --text: #e6e8ec;
+  --text-secondary: #98a1ae;
+  --line: #2a2f38;
+  --accent: #6b9bff;
+  --accent-soft: #1b2740;
+  --danger: #f97066;
+  --danger-soft: #2a1715;
+  --success: #47cd89;
+  --success-soft: #10231a;
+  --warning: #fdb022;
+  --warning-soft: #2a2010;
+}
+
+@media (prefers-color-scheme: dark) {
+  html:not([data-theme='light']) {
+    color-scheme: dark;
+    --bg: #14161a;
+    --surface: #1c1f26;
+    --surface-muted: #171a20;
+    --text: #e6e8ec;
+    --text-secondary: #98a1ae;
+    --line: #2a2f38;
+    --accent: #6b9bff;
+    --accent-soft: #1b2740;
+    --danger: #f97066;
+    --danger-soft: #2a1715;
+    --success: #47cd89;
+    --success-soft: #10231a;
+    --warning: #fdb022;
+    --warning-soft: #2a2010;
+  }
+}

@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <link rel="icon" href="data:," />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>内容团队的自助发布台 — dx-hub</title>
+    <script src="../assets/theme.js"></script>
+    <link rel="stylesheet" href="../assets/base.css" />
+    <link rel="stylesheet" href="../assets/public-tokens.css" />
+    <link rel="stylesheet" href="../assets/public.css" />
+  </head>
+  <body data-page="works">
+    <a class="skip-link" href="#main">跳到正文</a>
+    <header class="site-header">
+      <div class="wrap">
+        <a class="brand" href="index.html">dx-hub</a>
+        <nav class="site-nav" aria-label="主导航">
+          <a href="works.html" aria-current="page">作品</a>
+          <a href="resume.html">简历</a>
+          <a href="blog.html">博客</a>
+          <a href="contact.html">联系</a>
+        </nav>
+        <div class="nav-actions">
+          <button class="icon-btn" type="button" data-theme-toggle aria-label="切换主题">◐</button>
+          <button
+            class="icon-btn nav-toggle"
+            type="button"
+            data-nav-toggle
+            aria-label="打开菜单"
+            aria-expanded="false"
+          >
+            ☰
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <div class="mobile-nav" data-mobile-nav>
+      <a href="works.html">作品</a>
+      <a href="resume.html">简历</a>
+      <a href="blog.html">博客</a>
+      <a href="contact.html">联系</a>
+    </div>
+
+    <main id="main">
+      <div class="wrap">
+        <p style="padding-top: 40px"><a href="works.html">← 返回作品</a></p>
+        <div class="page-head">
+          <div>
+            <p class="eyebrow">Web 应用 · 2026</p>
+            <h1 class="page-head__title" style="margin-top: 12px">内容团队的自助发布台</h1>
+            <p class="page-head__sub">让三位编辑不用再排队找技术，自己完成从草稿到发布的全流程。</p>
+          </div>
+        </div>
+
+        <div class="work-hero">Hero image · 21:9</div>
+
+        <table class="meta-table">
+          <tbody>
+            <tr>
+              <th scope="row">角色</th>
+              <td>独立开发：前端、接口、部署</td>
+            </tr>
+            <tr>
+              <th scope="row">技术</th>
+              <td>React · TypeScript · FastAPI · PostgreSQL · Docker</td>
+            </tr>
+            <tr>
+              <th scope="row">时间</th>
+              <td>2026 年 3 月 – 5 月，约 10 周</td>
+            </tr>
+            <tr>
+              <th scope="row">外链</th>
+              <td><a href="#" data-placeholder>case.example.com →</a></td>
+            </tr>
+          </tbody>
+        </table>
+
+        <div class="prose">
+          <h2>背景</h2>
+          <p>
+            团队每周要发布 15–20 篇内容，但发布流程依赖一位兼职工程师改配置、跑脚本。交接一断，内容就会积压。
+          </p>
+          <h2>过程</h2>
+          <p>
+            先用两周把现有流程画成状态机，确认编辑真正需要的是「保存、预览、提交审核、发布」四步。随后以 Markdown
+            编辑器为中心重做后台，公开站改成静态生成，发布动作落到一次构建上。
+          </p>
+          <pre><code>$ pnpm publish &amp;&amp; deploy
+✓ 12 posts built in 4.2s
+✓ deployed to edge</code></pre>
+          <blockquote>编辑第一次能独立完成一篇内容的上线，平均耗时从两天降到二十分钟。</blockquote>
+          <h2>成果</h2>
+          <ul>
+            <li>发布周期由 2 天缩短到 20 分钟，无需工程师介入。</li>
+            <li>公开站首屏 LCP 从 3.8s 降到 1.2s。</li>
+            <li>交付后 6 个月无阻塞性问题。</li>
+          </ul>
+        </div>
+
+        <div class="pager">
+          <a href="work-detail.html">← 上一个作品</a>
+          <a href="work-detail.html">下一个作品 →</a>
+        </div>
+      </div>
+    </main>
+
+    <footer class="site-footer">
+      <div class="wrap">
+        <span>© 2026 dx-hub</span>
+        <span><a href="mailto:hi@example.com">hi@example.com</a> · <a href="index.html">返回首页</a></span>
+      </div>
+    </footer>
+    <div class="mock-hint" data-mock-hint></div>
+    <script src="../assets/data.js"></script>
+    <script src="../assets/public.js"></script>
+    <script src="../assets/public-data.js"></script>
+  </body>
+</html>

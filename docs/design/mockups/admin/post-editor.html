@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <link rel="icon" href="data:," />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>编辑文章 — dx-hub 管理后台</title>
+    <script src="../assets/theme.js"></script>
+    <script src="../assets/admin-config.js"></script>
+    <script src="../assets/layout.js"></script>
+    <link rel="stylesheet" href="../assets/base.css" />
+    <link rel="stylesheet" href="../assets/admin-tokens.css" />
+    <link rel="stylesheet" href="../assets/admin.css" />
+  </head>
+  <body
+    class="shell-page"
+    data-page="post-editor"
+    data-module="content"
+    data-nav="blog"
+    data-crumb="编辑文章"
+  >
+    <aside class="shell-sidebar" data-shell="sidebar"></aside>
+    <header class="shell-header" data-shell="header"></header>
+    <header class="shell-topnav" data-shell="topnav"></header>
+    <nav class="shell-subnav" data-shell="subnav" aria-label="二级导航"></nav>
+
+    <main class="shell-main">
+      <div class="page-head">
+        <div>
+          <h1 class="page-title">编辑文章</h1>
+          <p class="page-sub"><a href="blog.html">← 返回博客列表</a></p>
+        </div>
+        <div class="page-actions">
+          <button class="btn" type="button" data-placeholder>预览</button>
+          <a class="btn" href="blog.html">存草稿</a>
+          <a class="btn btn--primary" href="blog.html">发布</a>
+        </div>
+      </div>
+
+      <div class="form-grid">
+        <div>
+          <div class="field">
+            <label for="post-title">标题</label>
+            <input id="post-title" value="为什么我把静态站换成了 Astro" />
+          </div>
+          <div class="field-row">
+            <div class="field">
+              <label for="post-slug">Slug</label>
+              <input id="post-slug" value="why-astro" />
+            </div>
+            <div class="field">
+              <label for="post-date">发布时间</label>
+              <input id="post-date" type="date" value="2026-12-03" />
+            </div>
+          </div>
+
+          <div class="editor-split">
+            <div class="editor-pane">
+              <div class="editor-pane__head">
+                <span>Markdown</span>
+                <span>UTF-8 · LF</span>
+              </div>
+              <textarea spellcheck="false">## 从 SPA 开始的成本
+
+这个站最初是一个纯前端的 SPA。一篇文章要先加载 200KB 的 JS 才能看见第一行字。
+
+## Astro 带来的变化
+
+Astro 默认输出静态 HTML，只在需要交互的地方加载脚本。
+
+```astro
+---
+import Layout from '../layouts/Base.astro'
+---
+<Layout title="博客">
+  <h1>文章</h1>
+</Layout>
+```
+
+> 内容站的第一性能指标不是 TTI，而是「多久能看到第一行字」。</textarea>
+            </div>
+            <div class="editor-pane">
+              <div class="editor-pane__head">
+                <span>预览</span>
+                <button class="btn btn--sm" type="button" data-placeholder>目录</button>
+              </div>
+              <div class="preview">
+                <h2>从 SPA 开始的成本</h2>
+                <p>这个站最初是一个纯前端的 SPA。一篇文章要先加载 200KB 的 JS 才能看见第一行字。</p>
+                <h2>Astro 带来的变化</h2>
+                <p>Astro 默认输出静态 HTML，只在需要交互的地方加载脚本。</p>
+                <pre>---
+import Layout from '../layouts/Base.astro'
+---</pre>
+                <blockquote>内容站的第一性能指标不是 TTI，而是「多久能看到第一行字」。</blockquote>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <aside class="rail">
+          <section class="card">
+            <div class="card__head"><span>发布设置</span></div>
+            <div class="card__body">
+              <label for="post-status">状态</label>
+              <select id="post-status">
+                <option>已发布</option>
+                <option>草稿</option>
+                <option>定时发布</option>
+              </select>
+              <label for="post-cat">分类</label>
+              <select id="post-cat">
+                <option>工程</option>
+                <option>工具</option>
+                <option>随笔</option>
+              </select>
+              <label for="post-tags">标签</label>
+              <input id="post-tags" value="Astro, SSG" />
+              <label>封面</label>
+              <div class="dropzone">拖拽或点击上传（占位）</div>
+            </div>
+          </section>
+          <section class="card">
+            <div class="card__head"><span>SEO</span></div>
+            <div class="card__body">
+              <label for="post-meta-title">Title</label>
+              <input id="post-meta-title" value="为什么我把静态站换成了 Astro" />
+              <label for="post-meta-desc">Meta 描述</label>
+              <input id="post-meta-desc" value="从 SPA 到 SSG 的迁移记录与取舍。" />
+            </div>
+          </section>
+        </aside>
+      </div>
+    </main>
+
+    <div class="mock-bar" data-mock-bar data-mock-only></div>
+    <div class="mock-hint" data-mock-hint></div>
+
+    <dialog id="layout-contract" class="dialog-layout">
+      <div class="dialog-layout__body">
+        <h2>布局偏好契约</h2>
+        <pre>PAINT  = ?layout > localStorage['dxh.ui.layout.&lt;userId&gt;'] > 构建默认值
+RECON  = 登录后 GET 200 覆盖（除非 URL 指定）；404/401/失败保留本地
+TOGGLE = 立即生效并持久化；PUT 防抖；失败置 dirty
+ENV    = VITE_ADMIN_DEFAULT_LAYOUT = sidebar | topnav</pre>
+        <p>登录页不应用布局偏好；主题与公开站共用 <code>dxh.ui.theme</code>。</p>
+      </div>
+      <div class="dialog-layout__foot">
+        <button class="btn" type="button" data-close-contract>关闭</button>
+      </div>
+    </dialog>
+
+    <script src="../assets/data.js"></script>
+    <script src="../assets/admin.js"></script>
+    <script src="../assets/admin-data.js"></script>
+    <script>
+      document.querySelector('[data-close-contract]').addEventListener('click', function () {
+        document.querySelector('#layout-contract').close()
+      })
+    </script>
+  </body>
+</html>

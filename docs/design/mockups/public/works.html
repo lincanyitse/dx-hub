@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <link rel="icon" href="data:," />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>作品 — dx-hub</title>
+    <script src="../assets/theme.js"></script>
+    <link rel="stylesheet" href="../assets/base.css" />
+    <link rel="stylesheet" href="../assets/public-tokens.css" />
+    <link rel="stylesheet" href="../assets/public.css" />
+  </head>
+  <body data-page="works">
+    <a class="skip-link" href="#main">跳到正文</a>
+    <header class="site-header">
+      <div class="wrap">
+        <a class="brand" href="index.html">dx-hub</a>
+        <nav class="site-nav" aria-label="主导航">
+          <a href="works.html" aria-current="page">作品</a>
+          <a href="resume.html">简历</a>
+          <a href="blog.html">博客</a>
+          <a href="contact.html">联系</a>
+        </nav>
+        <div class="nav-actions">
+          <button class="icon-btn" type="button" data-theme-toggle aria-label="切换主题">◐</button>
+          <button
+            class="icon-btn nav-toggle"
+            type="button"
+            data-nav-toggle
+            aria-label="打开菜单"
+            aria-expanded="false"
+          >
+            ☰
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <div class="mobile-nav" data-mobile-nav>
+      <a href="works.html">作品</a>
+      <a href="resume.html">简历</a>
+      <a href="blog.html">博客</a>
+      <a href="contact.html">联系</a>
+    </div>
+
+    <main id="main">
+      <div class="wrap">
+        <div class="page-head">
+          <div>
+            <p class="eyebrow">Selected work</p>
+            <h1 class="page-head__title" style="margin-top: 12px">作品</h1>
+            <p class="page-head__sub">挑了几个能说清「做了什么、为什么这样做、结果如何」的项目。</p>
+          </div>
+        </div>
+
+        <div class="filter-row" role="group" aria-label="作品筛选">
+          <button class="chip" type="button" aria-pressed="true">全部</button>
+          <button class="chip" type="button" aria-pressed="false">Web 应用</button>
+          <button class="chip" type="button" aria-pressed="false">开发者工具</button>
+          <button class="chip" type="button" aria-pressed="false">开源</button>
+        </div>
+
+        <div class="work-grid">
+          <a class="work-card" href="work-detail.html">
+            <div class="work-card__cover">Cover · 16:10</div>
+            <h2 class="work-card__title">内容团队的自助发布台</h2>
+            <p class="work-card__meta">2026 · Web 应用 · React · FastAPI</p>
+          </a>
+          <a class="work-card" href="work-detail.html">
+            <div class="work-card__cover">Cover · 16:10</div>
+            <h2 class="work-card__title">面向设计系统的手稿工具</h2>
+            <p class="work-card__meta">2025 · 开发者工具 · TypeScript</p>
+          </a>
+          <a class="work-card" href="work-detail.html">
+            <div class="work-card__cover">Cover · 16:10</div>
+            <h2 class="work-card__title">静态站生成器的主题插件</h2>
+            <p class="work-card__meta">2025 · 开源 · Astro</p>
+          </a>
+          <a class="work-card" href="work-detail.html">
+            <div class="work-card__cover">Cover · 16:10</div>
+            <h2 class="work-card__title">小团队的询盘工作流</h2>
+            <p class="work-card__meta">2024 · Web 应用 · Vue</p>
+          </a>
+        </div>
+      </div>
+    </main>
+
+    <footer class="site-footer">
+      <div class="wrap">
+        <span>© 2026 dx-hub</span>
+        <span><a href="mailto:hi@example.com">hi@example.com</a> · <a href="index.html">返回首页</a></span>
+      </div>
+    </footer>
+    <div class="mock-hint" data-mock-hint></div>
+    <script src="../assets/data.js"></script>
+    <script src="../assets/public.js"></script>
+    <script src="../assets/public-data.js"></script>
+  </body>
+</html>

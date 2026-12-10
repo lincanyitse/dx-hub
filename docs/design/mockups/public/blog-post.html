@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <link rel="icon" href="data:," />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>为什么我把静态站换成了 Astro — dx-hub</title>
+    <script src="../assets/theme.js"></script>
+    <link rel="stylesheet" href="../assets/base.css" />
+    <link rel="stylesheet" href="../assets/public-tokens.css" />
+    <link rel="stylesheet" href="../assets/public.css" />
+  </head>
+  <body data-page="blog">
+    <a class="skip-link" href="#main">跳到正文</a>
+    <header class="site-header">
+      <div class="wrap">
+        <a class="brand" href="index.html">dx-hub</a>
+        <nav class="site-nav" aria-label="主导航">
+          <a href="works.html">作品</a>
+          <a href="resume.html">简历</a>
+          <a href="blog.html" aria-current="page">博客</a>
+          <a href="contact.html">联系</a>
+        </nav>
+        <div class="nav-actions">
+          <button class="icon-btn" type="button" data-theme-toggle aria-label="切换主题">◐</button>
+          <button
+            class="icon-btn nav-toggle"
+            type="button"
+            data-nav-toggle
+            aria-label="打开菜单"
+            aria-expanded="false"
+          >
+            ☰
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <div class="mobile-nav" data-mobile-nav>
+      <a href="works.html">作品</a>
+      <a href="resume.html">简历</a>
+      <a href="blog.html">博客</a>
+      <a href="contact.html">联系</a>
+    </div>
+
+    <main id="main">
+      <div class="wrap">
+        <p style="padding-top: 40px"><a href="blog.html">← 返回博客</a></p>
+        <div class="page-head">
+          <div>
+            <p class="eyebrow">工程</p>
+            <h1 class="page-head__title" style="margin-top: 12px; max-width: 18em">
+              为什么我把静态站换成了 Astro
+            </h1>
+            <div class="post-meta">
+              <span>2026 年 12 月 03 日</span>
+              <span>8 分钟阅读</span>
+              <span>Astro · SSG</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="post-layout">
+          <article class="prose">
+            <h2 id="why">从 SPA 开始的成本</h2>
+            <p>
+              这个站最初是一个纯前端的 SPA。好处是开发顺手，坏处也很直接：一篇文章要先加载 200KB 的 JS 才能看见第一行字。对内容站来说，这不划算。
+            </p>
+            <p>
+              我做了一个简单的对照实验：同样的内容，SPA 首屏可见文字需要 2.9 秒，静态 HTML 需要 0.4 秒。访客是来看内容的，不是来运行应用的。
+            </p>
+
+            <h2 id="astro">Astro 带来的变化</h2>
+            <p>
+              Astro 默认输出静态 HTML，只在需要交互的地方加载脚本。迁移过程比预想简单：页面结构照搬，组件只改了导入方式。
+            </p>
+            <pre><code>---
+import Layout from '../layouts/Base.astro'
+const posts = await getCollection('blog')
+---
+
+&lt;Layout title="博客"&gt;
+  {posts.map((post) =&gt; &lt;PostCard post={post} /&gt;)}
+&lt;/Layout&gt;</code></pre>
+            <p>
+              构建时间从一个模块一个模块地打包 JS，变成直接生成静态页。一个 40 篇文章的站，构建只要 3 秒左右。
+            </p>
+
+            <blockquote>内容站的第一性能指标不是 TTI，而是「多久能看到第一行字」。</blockquote>
+
+            <h2 id="tradeoffs">代价与取舍</h2>
+            <ul>
+              <li>后台与前台从同一个应用拆成了两个：多一个部署单元，但边界更清晰。</li>
+              <li>动态交互需要单独挂载岛屿组件，对非常复杂的页面要多考虑一层。</li>
+              <li>预览与草稿需要额外机制，不能像 SPA 那样直接读前端状态。</li>
+            </ul>
+            <p>这些代价都可以接受。真正不能接受的是，访客为了看一篇文章要等一个应用启动。</p>
+          </article>
+
+          <nav class="toc" aria-label="目录">
+            <details open>
+              <summary>目录</summary>
+              <ol>
+                <li><a href="#why">从 SPA 开始的成本</a></li>
+                <li><a href="#astro">Astro 带来的变化</a></li>
+                <li><a href="#tradeoffs">代价与取舍</a></li>
+              </ol>
+            </details>
+          </nav>
+        </div>
+
+        <div class="pager">
+          <a href="blog.html">← 较新的文章</a>
+          <a href="blog.html">更早的文章 →</a>
+        </div>
+      </div>
+    </main>
+
+    <footer class="site-footer">
+      <div class="wrap">
+        <span>© 2026 dx-hub</span>
+        <span><a href="mailto:hi@example.com">hi@example.com</a> · <a href="index.html">返回首页</a></span>
+      </div>
+    </footer>
+    <div class="mock-hint" data-mock-hint></div>
+    <script src="../assets/data.js"></script>
+    <script src="../assets/public.js"></script>
+    <script src="../assets/public-data.js"></script>
+  </body>
+</html>

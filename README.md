@@ -264,8 +264,10 @@ uv run uvicorn app.main:app --reload --port 8000
 ## 文档
 
 - [项目需求文档](docs/PRD.md)
+- [数据模型](docs/api/data-model.md)（MVP P0）
+- [接口契约](contracts/openapi.yaml)：唯一来源，先改契约再改实现
+- [布局视觉稿](docs/design/mockups/)：public 与 admin 可点击稿，页面数据来自 mock fixture
 - `docs/adr/`：架构决策记录（规划）
-- `docs/api/`：接口说明（规划）
 
 ## 贡献
 

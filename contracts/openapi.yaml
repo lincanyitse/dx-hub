@@ -1,0 +1,1636 @@
+openapi: 3.1.0
+info:
+  title: dx-hub API
+  version: 0.1.0
+  description: |
+    dx-hub 个人简历 / 博客 / 作品平台 MVP（P0）接口契约。
+
+    约定：
+    - 字段名统一 snake_case。
+    - 列表统一返回 `{ items, total, page, size }`；单资源直接返回对象。
+    - 错误统一返回 `{ detail }`；422 为 FastAPI 的校验错误结构。
+    - 公开接口只返回 `status = published` 且 `published_at <= now` 的内容。
+    - 定时发布不存第三态：`published` 且 `published_at > now` 即为定时发布。
+
+    契约是唯一来源：先改本文件，再改后端与前端。
+servers:
+  - url: http://localhost:8000
+    description: 本地 FastAPI
+security:
+  - bearerAuth: []
+tags:
+  - name: Auth
+    description: 管理后台认证
+  - name: Works
+    description: 作品管理（后台）
+  - name: Posts
+    description: 文章管理（后台）
+  - name: Categories
+    description: 文章分类
+  - name: Tags
+    description: 标签
+  - name: Resumes
+    description: 简历管理（多份，一份默认）
+  - name: Inquiries
+    description: 询盘管理
+  - name: Public
+    description: 公开站只读接口
+
+paths:
+  /api/admin/auth/login:
+    post:
+      tags: [Auth]
+      operationId: adminLogin
+      summary: 登录
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+      responses:
+        '200':
+          description: 登录成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LoginResponse'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+
+  /api/admin/auth/me:
+    get:
+      tags: [Auth]
+      operationId: adminMe
+      summary: 当前登录用户
+      responses:
+        '200':
+          description: 当前用户
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminUser'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /api/admin/auth/logout:
+    post:
+      tags: [Auth]
+      operationId: adminLogout
+      summary: 登出（客户端丢弃 token）
+      responses:
+        '204':
+          description: 已登出
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /api/admin/auth/password:
+    put:
+      tags: [Auth]
+      operationId: changePassword
+      summary: 修改密码
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChangePasswordRequest'
+      responses:
+        '204':
+          description: 已修改
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+
+  /api/admin/works:
+    get:
+      tags: [Works]
+      operationId: adminListWorks
+      summary: 作品列表
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Size'
+        - $ref: '#/components/parameters/WorkStatus'
+        - $ref: '#/components/parameters/Keyword'
+        - $ref: '#/components/parameters/TagSlug'
+      responses:
+        '200':
+          description: 作品分页
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkList'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    post:
+      tags: [Works]
+      operationId: adminCreateWork
+      summary: 创建作品
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WorkCreate'
+      responses:
+        '201':
+          description: 已创建
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkDetail'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+
+  /api/admin/works/{id}:
+    parameters:
+      - $ref: '#/components/parameters/IdPath'
+    get:
+      tags: [Works]
+      operationId: adminGetWork
+      summary: 作品详情
+      responses:
+        '200':
+          description: 作品详情
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkDetail'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    patch:
+      tags: [Works]
+      operationId: adminUpdateWork
+      summary: 更新作品（部分字段）
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WorkUpdate'
+      responses:
+        '200':
+          description: 更新后的详情
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkDetail'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+    delete:
+      tags: [Works]
+      operationId: adminDeleteWork
+      summary: 删除作品
+      responses:
+        '204':
+          description: 已删除
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/admin/posts:
+    get:
+      tags: [Posts]
+      operationId: adminListPosts
+      summary: 文章列表
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Size'
+        - $ref: '#/components/parameters/PostStatusFilter'
+        - $ref: '#/components/parameters/Keyword'
+        - $ref: '#/components/parameters/CategorySlug'
+        - $ref: '#/components/parameters/TagSlug'
+      responses:
+        '200':
+          description: 文章分页
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PostList'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    post:
+      tags: [Posts]
+      operationId: adminCreatePost
+      summary: 创建文章
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PostCreate'
+      responses:
+        '201':
+          description: 已创建
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PostDetail'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+
+  /api/admin/posts/{id}:
+    parameters:
+      - $ref: '#/components/parameters/IdPath'
+    get:
+      tags: [Posts]
+      operationId: adminGetPost
+      summary: 文章详情
+      responses:
+        '200':
+          description: 文章详情
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PostDetail'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    patch:
+      tags: [Posts]
+      operationId: adminUpdatePost
+      summary: 更新文章（部分字段）
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PostUpdate'
+      responses:
+        '200':
+          description: 更新后的详情
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PostDetail'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+    delete:
+      tags: [Posts]
+      operationId: adminDeletePost
+      summary: 删除文章
+      responses:
+        '204':
+          description: 已删除
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/admin/categories:
+    get:
+      tags: [Categories]
+      operationId: adminListCategories
+      summary: 分类列表
+      responses:
+        '200':
+          description: 分类（按 sort_order）
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Category'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    post:
+      tags: [Categories]
+      operationId: adminCreateCategory
+      summary: 创建分类
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CategoryInput'
+      responses:
+        '201':
+          description: 已创建
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Category'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+
+  /api/admin/categories/{id}:
+    parameters:
+      - $ref: '#/components/parameters/IdPath'
+    patch:
+      tags: [Categories]
+      operationId: adminUpdateCategory
+      summary: 更新分类
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CategoryInput'
+      responses:
+        '200':
+          description: 更新后的分类
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Category'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+    delete:
+      tags: [Categories]
+      operationId: adminDeleteCategory
+      summary: 删除分类
+      responses:
+        '204':
+          description: 已删除
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /api/admin/tags:
+    get:
+      tags: [Tags]
+      operationId: adminListTags
+      summary: 标签列表
+      parameters:
+        - $ref: '#/components/parameters/Keyword'
+      responses:
+        '200':
+          description: 标签
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Tag'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    post:
+      tags: [Tags]
+      operationId: adminCreateTag
+      summary: 创建标签
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TagInput'
+      responses:
+        '201':
+          description: 已创建
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Tag'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+
+  /api/admin/tags/{id}:
+    parameters:
+      - $ref: '#/components/parameters/IdPath'
+    patch:
+      tags: [Tags]
+      operationId: adminUpdateTag
+      summary: 更新标签
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TagInput'
+      responses:
+        '200':
+          description: 更新后的标签
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Tag'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+    delete:
+      tags: [Tags]
+      operationId: adminDeleteTag
+      summary: 删除标签（关联关系级联删除）
+      responses:
+        '204':
+          description: 已删除
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/admin/resumes:
+    get:
+      tags: [Resumes]
+      operationId: adminListResumes
+      summary: 简历列表（默认在前）
+      responses:
+        '200':
+          description: 简历
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/ResumeSummary'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    post:
+      tags: [Resumes]
+      operationId: adminCreateResume
+      summary: 创建简历（首份自动设为默认）
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ResumeCreate'
+      responses:
+        '201':
+          description: 已创建
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResumeDetail'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+
+  /api/admin/resumes/{id}:
+    parameters:
+      - $ref: '#/components/parameters/IdPath'
+    get:
+      tags: [Resumes]
+      operationId: adminGetResume
+      summary: 简历详情
+      responses:
+        '200':
+          description: 简历详情
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResumeDetail'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    patch:
+      tags: [Resumes]
+      operationId: adminUpdateResume
+      summary: 更新简历
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ResumeUpdate'
+      responses:
+        '200':
+          description: 更新后的详情
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResumeDetail'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+    delete:
+      tags: [Resumes]
+      operationId: adminDeleteResume
+      summary: 删除简历（删除默认且非唯一时 409）
+      responses:
+        '204':
+          description: 已删除
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /api/admin/resumes/{id}/default:
+    parameters:
+      - $ref: '#/components/parameters/IdPath'
+    post:
+      tags: [Resumes]
+      operationId: adminSetDefaultResume
+      summary: 设为默认简历（原子清除其他默认）
+      responses:
+        '200':
+          description: 更新后的详情
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResumeDetail'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/admin/inquiries:
+    get:
+      tags: [Inquiries]
+      operationId: adminListInquiries
+      summary: 询盘列表（含各状态计数）
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Size'
+        - $ref: '#/components/parameters/InquiryStatusFilter'
+        - $ref: '#/components/parameters/Keyword'
+      responses:
+        '200':
+          description: 询盘分页
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InquiryList'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /api/admin/inquiries/{id}:
+    parameters:
+      - $ref: '#/components/parameters/IdPath'
+    get:
+      tags: [Inquiries]
+      operationId: adminGetInquiry
+      summary: 询盘详情（含备注）
+      responses:
+        '200':
+          description: 询盘详情
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InquiryDetail'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    patch:
+      tags: [Inquiries]
+      operationId: adminUpdateInquiry
+      summary: 更新询盘状态
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InquiryUpdate'
+      responses:
+        '200':
+          description: 更新后的详情
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InquiryDetail'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+
+  /api/admin/inquiries/{id}/notes:
+    parameters:
+      - $ref: '#/components/parameters/IdPath'
+    post:
+      tags: [Inquiries]
+      operationId: adminAddInquiryNote
+      summary: 追加备注
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [body]
+              properties:
+                body:
+                  type: string
+                  minLength: 1
+                  maxLength: 2000
+      responses:
+        '201':
+          description: 已添加
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InquiryNote'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+
+  /api/public/works:
+    get:
+      tags: [Public]
+      operationId: publicListWorks
+      summary: 已发布作品
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Size'
+        - $ref: '#/components/parameters/TagSlug'
+      responses:
+        '200':
+          description: 作品分页
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkList'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+
+  /api/public/works/{slug}:
+    get:
+      tags: [Public]
+      operationId: publicGetWork
+      summary: 作品详情（含上下篇）
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/SlugPath'
+      responses:
+        '200':
+          description: 作品详情
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicWorkDetail'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/public/posts:
+    get:
+      tags: [Public]
+      operationId: publicListPosts
+      summary: 已发布文章
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Size'
+        - $ref: '#/components/parameters/CategorySlug'
+        - $ref: '#/components/parameters/TagSlug'
+      responses:
+        '200':
+          description: 文章分页
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PostList'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+
+  /api/public/posts/{slug}:
+    get:
+      tags: [Public]
+      operationId: publicGetPost
+      summary: 文章详情（含上下篇）
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/SlugPath'
+      responses:
+        '200':
+          description: 文章详情
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicPostDetail'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/public/resume:
+    get:
+      tags: [Public]
+      operationId: publicGetDefaultResume
+      summary: 默认简历
+      security: []
+      responses:
+        '200':
+          description: 默认简历
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicResume'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/public/resumes/{slug}:
+    get:
+      tags: [Public]
+      operationId: publicGetResumeBySlug
+      summary: 指定 slug 的简历（非默认）
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/SlugPath'
+      responses:
+        '200':
+          description: 简历
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicResume'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/public/categories:
+    get:
+      tags: [Public]
+      operationId: publicListCategories
+      summary: 分类筛选项
+      security: []
+      responses:
+        '200':
+          description: 分类
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Category'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+
+  /api/public/tags:
+    get:
+      tags: [Public]
+      operationId: publicListTags
+      summary: 标签筛选项
+      security: []
+      responses:
+        '200':
+          description: 标签
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Tag'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+
+  /api/public/inquiries:
+    post:
+      tags: [Public]
+      operationId: publicCreateInquiry
+      summary: 提交询盘
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InquiryCreate'
+      responses:
+        '201':
+          description: 已提交
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InquiryCreated'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  parameters:
+    Page:
+      name: page
+      in: query
+      description: 页码，从 1 开始
+      schema:
+        type: integer
+        minimum: 1
+        default: 1
+    Size:
+      name: size
+      in: query
+      description: 每页条数
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 100
+        default: 20
+    IdPath:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: integer
+        minimum: 1
+    SlugPath:
+      name: slug
+      in: path
+      required: true
+      schema:
+        $ref: '#/components/schemas/Slug'
+    Keyword:
+      name: q
+      in: query
+      description: 关键词（标题/摘要，或询盘姓名/邮箱）
+      schema:
+        type: string
+        maxLength: 100
+    WorkStatus:
+      name: status
+      in: query
+      description: 内容状态
+      schema:
+        $ref: '#/components/schemas/ContentStatus'
+    PostStatusFilter:
+      name: status
+      in: query
+      description: 内容状态；`scheduled` 表示已发布但发布时间在未来
+      schema:
+        type: string
+        enum: [draft, published, scheduled]
+    InquiryStatusFilter:
+      name: status
+      in: query
+      schema:
+        $ref: '#/components/schemas/InquiryStatus'
+    TagSlug:
+      name: tag
+      in: query
+      description: 标签 slug
+      schema:
+        type: string
+    CategorySlug:
+      name: category
+      in: query
+      description: 分类 slug
+      schema:
+        type: string
+
+  responses:
+    Unauthorized:
+      description: 未登录或 token 失效
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    NotFound:
+      description: 资源不存在
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    Conflict:
+      description: 资源冲突（重复、仍被引用等）
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    ValidationError:
+      description: 请求校验失败
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/HTTPValidationError'
+    TooManyRequests:
+      description: 请求过于频繁
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+
+  schemas:
+    Slug:
+      type: string
+      minLength: 2
+      maxLength: 80
+      pattern: '^[a-z0-9]+(?:-[a-z0-9]+)*$'
+
+    ErrorResponse:
+      type: object
+      required: [detail]
+      properties:
+        detail:
+          type: string
+
+    ValidationErrorDetail:
+      type: object
+      required: [loc, msg, type]
+      properties:
+        loc:
+          type: array
+          items:
+            type: [string, integer]
+        msg:
+          type: string
+        type:
+          type: string
+
+    HTTPValidationError:
+      type: object
+      required: [detail]
+      properties:
+        detail:
+          type: array
+          items:
+            $ref: '#/components/schemas/ValidationErrorDetail'
+
+    PageMeta:
+      type: object
+      required: [total, page, size]
+      properties:
+        total:
+          type: integer
+          minimum: 0
+        page:
+          type: integer
+          minimum: 1
+        size:
+          type: integer
+          minimum: 1
+
+    ContentStatus:
+      type: string
+      enum: [draft, published]
+
+    InquiryStatus:
+      type: string
+      enum: [new, following, won, closed]
+
+    ResumeLanguage:
+      type: string
+      enum: [zh-CN, en]
+
+    Tag:
+      type: object
+      required: [id, slug, name]
+      properties:
+        id:
+          type: integer
+        slug:
+          $ref: '#/components/schemas/Slug'
+        name:
+          type: string
+        color:
+          type: [string, 'null']
+          pattern: '^#[0-9a-fA-F]{6}$'
+
+    Category:
+      type: object
+      required: [id, slug, name, sort_order]
+      properties:
+        id:
+          type: integer
+        slug:
+          $ref: '#/components/schemas/Slug'
+        name:
+          type: string
+        sort_order:
+          type: integer
+
+    AdminUser:
+      type: object
+      required: [id, email, display_name]
+      properties:
+        id:
+          type: integer
+        email:
+          type: string
+          format: email
+        display_name:
+          type: string
+        last_login_at:
+          type: [string, 'null']
+          format: date-time
+
+    LoginRequest:
+      type: object
+      required: [email, password]
+      properties:
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+          minLength: 8
+
+    LoginResponse:
+      type: object
+      required: [token, user]
+      properties:
+        token:
+          type: string
+        user:
+          $ref: '#/components/schemas/AdminUser'
+
+    ChangePasswordRequest:
+      type: object
+      required: [current_password, new_password]
+      properties:
+        current_password:
+          type: string
+        new_password:
+          type: string
+          minLength: 8
+
+    WorkSummary:
+      type: object
+      required: [id, slug, title, status, sort_order, tags, updated_at]
+      properties:
+        id:
+          type: integer
+        slug:
+          $ref: '#/components/schemas/Slug'
+        title:
+          type: string
+        summary:
+          type: [string, 'null']
+        year:
+          type: [integer, 'null']
+        status:
+          $ref: '#/components/schemas/ContentStatus'
+        sort_order:
+          type: integer
+        published_at:
+          type: [string, 'null']
+          format: date-time
+        tags:
+          type: array
+          items:
+            $ref: '#/components/schemas/Tag'
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+
+    WorkDetail:
+      allOf:
+        - $ref: '#/components/schemas/WorkSummary'
+        - type: object
+          required: [body_md, tech_stack]
+          properties:
+            body_md:
+              type: [string, 'null']
+            cover_url:
+              type: [string, 'null']
+            role:
+              type: [string, 'null']
+            tech_stack:
+              type: array
+              items:
+                type: string
+            period:
+              type: [string, 'null']
+            external_url:
+              type: [string, 'null']
+            seo_title:
+              type: [string, 'null']
+            seo_description:
+              type: [string, 'null']
+
+    WorkInput:
+      type: object
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 200
+        slug:
+          $ref: '#/components/schemas/Slug'
+        summary:
+          type: [string, 'null']
+        body_md:
+          type: [string, 'null']
+        cover_url:
+          type: [string, 'null']
+        year:
+          type: [integer, 'null']
+          minimum: 1900
+          maximum: 2100
+        role:
+          type: [string, 'null']
+        tech_stack:
+          type: array
+          items:
+            type: string
+        period:
+          type: [string, 'null']
+        external_url:
+          type: [string, 'null']
+        status:
+          $ref: '#/components/schemas/ContentStatus'
+        sort_order:
+          type: integer
+        published_at:
+          type: [string, 'null']
+          format: date-time
+        seo_title:
+          type: [string, 'null']
+          maxLength: 70
+        seo_description:
+          type: [string, 'null']
+          maxLength: 160
+        tag_ids:
+          type: array
+          items:
+            type: integer
+
+    WorkCreate:
+      allOf:
+        - $ref: '#/components/schemas/WorkInput'
+      required: [title, slug]
+
+    WorkUpdate:
+      $ref: '#/components/schemas/WorkInput'
+
+    WorkList:
+      allOf:
+        - $ref: '#/components/schemas/PageMeta'
+        - type: object
+          required: [items]
+          properties:
+            items:
+              type: array
+              items:
+                $ref: '#/components/schemas/WorkSummary'
+
+    Neighbor:
+      type: object
+      required: [slug, title]
+      properties:
+        slug:
+          $ref: '#/components/schemas/Slug'
+        title:
+          type: string
+
+    WorkNeighbor:
+      $ref: '#/components/schemas/Neighbor'
+
+    PublicWorkDetail:
+      allOf:
+        - $ref: '#/components/schemas/WorkDetail'
+        - type: object
+          properties:
+            prev:
+              oneOf:
+                - $ref: '#/components/schemas/WorkNeighbor'
+                - type: 'null'
+            next:
+              oneOf:
+                - $ref: '#/components/schemas/WorkNeighbor'
+                - type: 'null'
+
+    PostSummary:
+      type: object
+      required: [id, slug, title, status, category, tags, updated_at]
+      properties:
+        id:
+          type: integer
+        slug:
+          $ref: '#/components/schemas/Slug'
+        title:
+          type: string
+        status:
+          $ref: '#/components/schemas/ContentStatus'
+        category:
+          oneOf:
+            - $ref: '#/components/schemas/Category'
+            - type: 'null'
+        tags:
+          type: array
+          items:
+            $ref: '#/components/schemas/Tag'
+        published_at:
+          type: [string, 'null']
+          format: date-time
+        reading_minutes:
+          type: [integer, 'null']
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+
+    PostDetail:
+      allOf:
+        - $ref: '#/components/schemas/PostSummary'
+        - type: object
+          properties:
+            body_md:
+              type: [string, 'null']
+            cover_url:
+              type: [string, 'null']
+            seo_title:
+              type: [string, 'null']
+            seo_description:
+              type: [string, 'null']
+
+    PostInput:
+      type: object
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 200
+        slug:
+          $ref: '#/components/schemas/Slug'
+        body_md:
+          type: [string, 'null']
+        cover_url:
+          type: [string, 'null']
+        category_id:
+          type: [integer, 'null']
+        status:
+          $ref: '#/components/schemas/ContentStatus'
+        published_at:
+          type: [string, 'null']
+          format: date-time
+        seo_title:
+          type: [string, 'null']
+          maxLength: 70
+        seo_description:
+          type: [string, 'null']
+          maxLength: 160
+        tag_ids:
+          type: array
+          items:
+            type: integer
+
+    PostCreate:
+      allOf:
+        - $ref: '#/components/schemas/PostInput'
+      required: [title, slug]
+
+    PostUpdate:
+      $ref: '#/components/schemas/PostInput'
+
+    PostList:
+      allOf:
+        - $ref: '#/components/schemas/PageMeta'
+        - type: object
+          required: [items]
+          properties:
+            items:
+              type: array
+              items:
+                $ref: '#/components/schemas/PostSummary'
+
+    PostNeighbor:
+      $ref: '#/components/schemas/Neighbor'
+
+    PublicPostDetail:
+      allOf:
+        - $ref: '#/components/schemas/PostDetail'
+        - type: object
+          properties:
+            prev:
+              oneOf:
+                - $ref: '#/components/schemas/PostNeighbor'
+                - type: 'null'
+            next:
+              oneOf:
+                - $ref: '#/components/schemas/PostNeighbor'
+                - type: 'null'
+
+    CategoryInput:
+      type: object
+      required: [slug, name]
+      properties:
+        slug:
+          $ref: '#/components/schemas/Slug'
+        name:
+          type: string
+          minLength: 1
+          maxLength: 50
+        sort_order:
+          type: integer
+
+    TagInput:
+      type: object
+      required: [slug, name]
+      properties:
+        slug:
+          $ref: '#/components/schemas/Slug'
+        name:
+          type: string
+          minLength: 1
+          maxLength: 50
+        color:
+          type: [string, 'null']
+          pattern: '^#[0-9a-fA-F]{6}$'
+
+    ResumeExperience:
+      type: object
+      required: [period, role]
+      properties:
+        period:
+          type: string
+        role:
+          type: string
+        org:
+          type: [string, 'null']
+        highlights:
+          type: array
+          items:
+            type: string
+
+    ResumeEducation:
+      type: object
+      required: [period, degree]
+      properties:
+        period:
+          type: string
+        degree:
+          type: string
+        school:
+          type: [string, 'null']
+
+    ResumeContent:
+      type: object
+      properties:
+        experiences:
+          type: array
+          items:
+            $ref: '#/components/schemas/ResumeExperience'
+        education:
+          type: array
+          items:
+            $ref: '#/components/schemas/ResumeEducation'
+        skills:
+          type: array
+          items:
+            type: string
+
+    ResumeSummary:
+      type: object
+      required: [id, slug, name, full_name, headline, language, is_default, updated_at]
+      properties:
+        id:
+          type: integer
+        slug:
+          $ref: '#/components/schemas/Slug'
+        name:
+          type: string
+        full_name:
+          type: string
+        headline:
+          type: string
+        language:
+          $ref: '#/components/schemas/ResumeLanguage'
+        is_default:
+          type: boolean
+        updated_at:
+          type: string
+          format: date-time
+
+    ResumeDetail:
+      allOf:
+        - $ref: '#/components/schemas/ResumeSummary'
+        - type: object
+          required: [email, content]
+          properties:
+            email:
+              type: string
+              format: email
+            location:
+              type: [string, 'null']
+            summary:
+              type: [string, 'null']
+            content:
+              $ref: '#/components/schemas/ResumeContent'
+            pdf_url:
+              type: [string, 'null']
+            created_at:
+              type: string
+              format: date-time
+
+    PublicResume:
+      allOf:
+        - $ref: '#/components/schemas/ResumeDetail'
+        - type: object
+          properties:
+            is_site_default:
+              type: boolean
+              description: true 表示这是公开站默认展示的版本
+
+    ResumeInput:
+      type: object
+      properties:
+        slug:
+          $ref: '#/components/schemas/Slug'
+        name:
+          type: string
+          minLength: 1
+          maxLength: 80
+        full_name:
+          type: string
+          minLength: 1
+          maxLength: 80
+        headline:
+          type: string
+          minLength: 1
+          maxLength: 160
+        language:
+          $ref: '#/components/schemas/ResumeLanguage'
+        email:
+          type: string
+          format: email
+        location:
+          type: [string, 'null']
+        summary:
+          type: [string, 'null']
+        content:
+          $ref: '#/components/schemas/ResumeContent'
+        pdf_url:
+          type: [string, 'null']
+
+    ResumeCreate:
+      allOf:
+        - $ref: '#/components/schemas/ResumeInput'
+      required: [slug, name, full_name, headline, language, email]
+
+    ResumeUpdate:
+      $ref: '#/components/schemas/ResumeInput'
+
+    InquirySummary:
+      type: object
+      required: [id, name, email, project_type, budget, status, created_at]
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        email:
+          type: string
+          format: email
+        project_type:
+          type: string
+        budget:
+          type: string
+        status:
+          $ref: '#/components/schemas/InquiryStatus'
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+
+    InquiryCounts:
+      type: object
+      required: [all, new, following, won, closed]
+      properties:
+        all:
+          type: integer
+        new:
+          type: integer
+        following:
+          type: integer
+        won:
+          type: integer
+        closed:
+          type: integer
+
+    InquiryList:
+      allOf:
+        - $ref: '#/components/schemas/PageMeta'
+        - type: object
+          required: [items, counts]
+          properties:
+            items:
+              type: array
+              items:
+                $ref: '#/components/schemas/InquirySummary'
+            counts:
+              $ref: '#/components/schemas/InquiryCounts'
+
+    InquiryNote:
+      type: object
+      required: [id, body, created_at]
+      properties:
+        id:
+          type: integer
+        body:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+
+    InquiryDetail:
+      allOf:
+        - $ref: '#/components/schemas/InquirySummary'
+        - type: object
+          required: [message, notes]
+          properties:
+            message:
+              type: string
+            notes:
+              type: array
+              items:
+                $ref: '#/components/schemas/InquiryNote'
+
+    InquiryUpdate:
+      type: object
+      required: [status]
+      properties:
+        status:
+          $ref: '#/components/schemas/InquiryStatus'
+
+    InquiryCreate:
+      type: object
+      required: [name, email, project_type, budget, message]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 80
+        email:
+          type: string
+          format: email
+        project_type:
+          type: string
+          minLength: 1
+          maxLength: 50
+        budget:
+          type: string
+          minLength: 1
+          maxLength: 50
+        message:
+          type: string
+          minLength: 1
+          maxLength: 5000
+
+    InquiryCreated:
+      type: object
+      required: [id, created_at]
+      properties:
+        id:
+          type: integer
+        created_at:
+          type: string
+          format: date-time

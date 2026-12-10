@@ -1,0 +1,260 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <link rel="icon" href="data:," />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>dx-hub 视觉稿总入口</title>
+    <script src="assets/theme.js"></script>
+    <link rel="stylesheet" href="assets/base.css" />
+    <link rel="stylesheet" href="assets/public-tokens.css" />
+    <style>
+      body {
+        background: var(--bg);
+        color: var(--text);
+        font: 15px/1.6 var(--font-body);
+      }
+      header.top {
+        border-bottom: 1px solid var(--line);
+        padding: 28px 0;
+      }
+      h1 {
+        font-family: var(--font-display);
+        font-size: 2rem;
+        margin: 0 0 6px;
+        font-weight: 500;
+      }
+      .muted {
+        color: var(--text-secondary);
+      }
+      h2 {
+        font-family: var(--font-display);
+        font-size: 1.25rem;
+        margin: 40px 0 14px;
+        font-weight: 600;
+      }
+      ul.pages {
+        list-style: none;
+        padding: 0;
+        margin: 0;
+        display: grid;
+        gap: 1px;
+        background: var(--line);
+        border: 1px solid var(--line);
+      }
+      ul.pages li {
+        background: var(--bg);
+        padding: 14px 16px;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px 16px;
+        align-items: baseline;
+      }
+      ul.pages a {
+        color: var(--text);
+      }
+      ul.pages .links {
+        margin-left: auto;
+        font-size: 13px;
+        display: flex;
+        gap: 12px;
+      }
+      ul.pages .links a {
+        color: var(--text-secondary);
+      }
+      ul.pages .path {
+        font: 12px var(--font-mono);
+        color: var(--text-secondary);
+      }
+      .note {
+        border: 1px solid var(--line);
+        border-left: 3px solid var(--accent);
+        padding: 12px 16px;
+        font-size: 13px;
+        margin: 20px 0;
+      }
+      .grid2 {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 32px;
+      }
+      @media (max-width: 767px) {
+        .grid2 {
+          grid-template-columns: 1fr;
+        }
+        ul.pages .links {
+          margin-left: 0;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="top">
+      <div class="wrap">
+        <h1>dx-hub 视觉稿</h1>
+        <p class="muted">
+          公开站（极简编辑风）与管理后台（双外壳）的可点击布局稿。确认后再落地到
+          Astro / React。
+        </p>
+      </div>
+    </header>
+
+    <main class="wrap">
+      <div class="note">
+        <strong>评审提示：</strong>右下角浮动条可切换主题、切换 admin
+        外壳、模拟布局接口状态（RECON）。`?theme=` / `?layout=` 参数可覆盖且不写本地存储。
+      </div>
+
+      <div class="grid2">
+        <section>
+          <h2>公开站 public</h2>
+          <ul class="pages">
+            <li>
+              <a href="public/index.html">首页</a>
+              <span class="path">index.html</span>
+              <span class="links"><a href="public/index.html?theme=dark">暗色</a></span>
+            </li>
+            <li>
+              <a href="public/resume.html">简历（默认版本）</a>
+              <span class="path">resume.html</span>
+            </li>
+            <li>
+              <a href="public/resume-alt.html">简历（非默认版本）</a>
+              <span class="path">resume-alt.html</span>
+            </li>
+            <li>
+              <a href="public/works.html">作品列表</a>
+              <span class="path">works.html</span>
+            </li>
+            <li>
+              <a href="public/work-detail.html">作品详情</a>
+              <span class="path">work-detail.html</span>
+            </li>
+            <li>
+              <a href="public/blog.html">博客列表</a>
+              <span class="path">blog.html</span>
+            </li>
+            <li>
+              <a href="public/blog-post.html">文章详情</a>
+              <span class="path">blog-post.html</span>
+            </li>
+            <li>
+              <a href="public/contact.html">联系</a>
+              <span class="path">contact.html</span>
+              <span class="links"><a href="public/contact.html?state=success">成功态</a></span>
+            </li>
+            <li>
+              <a href="public/404.html">404</a>
+              <span class="path">404.html（视觉页）</span>
+            </li>
+          </ul>
+        </section>
+
+        <section>
+          <h2>管理后台 admin</h2>
+          <ul class="pages">
+            <li>
+              <a href="admin/login.html">登录</a>
+              <span class="path">login.html</span>
+              <span class="links"><a href="admin/login.html?state=error">错误态</a></span>
+            </li>
+            <li>
+              <a href="admin/dashboard.html">概览</a>
+              <span class="path">dashboard.html</span>
+              <span class="links">
+                <a href="admin/dashboard.html?layout=sidebar">侧栏</a>
+                <a href="admin/dashboard.html?layout=topnav">顶栏</a>
+              </span>
+            </li>
+            <li>
+              <a href="admin/works.html">作品管理</a>
+              <span class="path">works.html</span>
+              <span class="links">
+                <a href="admin/works.html?layout=sidebar">侧栏</a>
+                <a href="admin/works.html?layout=topnav">顶栏</a>
+                <a href="admin/works.html?state=empty">空表</a>
+              </span>
+            </li>
+            <li>
+              <a href="admin/work-editor.html">编辑作品</a>
+              <span class="path">work-editor.html</span>
+              <span class="links">
+                <a href="admin/work-editor.html?layout=sidebar">侧栏</a>
+                <a href="admin/work-editor.html?layout=topnav">顶栏</a>
+              </span>
+            </li>
+            <li>
+              <a href="admin/blog.html">博客管理</a>
+              <span class="path">blog.html</span>
+              <span class="links">
+                <a href="admin/blog.html?layout=sidebar">侧栏</a>
+                <a href="admin/blog.html?layout=topnav">顶栏</a>
+                <a href="admin/blog.html?state=empty">空表</a>
+              </span>
+            </li>
+            <li>
+              <a href="admin/post-editor.html">编辑文章</a>
+              <span class="path">post-editor.html</span>
+              <span class="links">
+                <a href="admin/post-editor.html?layout=sidebar">侧栏</a>
+                <a href="admin/post-editor.html?layout=topnav">顶栏</a>
+              </span>
+            </li>
+            <li>
+              <a href="admin/inquiries.html">询盘管理</a>
+              <span class="path">inquiries.html</span>
+              <span class="links">
+                <a href="admin/inquiries.html?layout=sidebar">侧栏</a>
+                <a href="admin/inquiries.html?layout=topnav">顶栏</a>
+                <a href="admin/inquiries.html?state=empty">空表</a>
+              </span>
+            </li>
+            <li>
+              <a href="admin/inquiry-detail.html">询盘详情</a>
+              <span class="path">inquiry-detail.html</span>
+            </li>
+            <li>
+              <a href="admin/resume-list.html">简历列表</a>
+              <span class="path">resume-list.html</span>
+              <span class="links">
+                <a href="admin/resume-list.html?layout=sidebar">侧栏</a>
+                <a href="admin/resume-list.html?layout=topnav">顶栏</a>
+              </span>
+            </li>
+            <li>
+              <a href="admin/resume-editor.html">编辑简历</a>
+              <span class="path">resume-editor.html</span>
+              <span class="links">
+                <a href="admin/resume-editor.html?layout=sidebar">侧栏</a>
+                <a href="admin/resume-editor.html?layout=topnav">顶栏</a>
+              </span>
+            </li>
+          </ul>
+        </section>
+      </div>
+
+      <h2>文档</h2>
+      <ul class="pages">
+        <li>
+          <a href="README.md">视觉稿说明</a>
+          <span class="path">README.md</span>
+        </li>
+        <li>
+          <a href="contracts/layout-preference.md">布局偏好契约</a>
+          <span class="path">contracts/layout-preference.md</span>
+        </li>
+      </ul>
+    </main>
+
+    <div class="mock-bar" data-mock-only>
+      <span class="mock-bar__label">Mock</span>
+      <button type="button" data-theme-toggle>主题</button>
+    </div>
+
+    <script>
+      document.querySelector('[data-theme-toggle]').addEventListener('click', function () {
+        window.dxhTheme.toggle()
+      })
+    </script>
+  </body>
+</html>

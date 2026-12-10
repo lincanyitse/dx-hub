@@ -1,0 +1,9 @@
+{
+  "token": "mock.jwt.token",
+  "user": {
+    "id": 1,
+    "email": "admin@example.com",
+    "display_name": "林澈",
+    "last_login_at": "2026-12-10T01:00:00Z"
+  }
+}

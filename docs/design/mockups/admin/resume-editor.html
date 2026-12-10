@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <link rel="icon" href="data:," />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>编辑简历 — dx-hub 管理后台</title>
+    <script src="../assets/theme.js"></script>
+    <script src="../assets/admin-config.js"></script>
+    <script src="../assets/layout.js"></script>
+    <link rel="stylesheet" href="../assets/base.css" />
+    <link rel="stylesheet" href="../assets/admin-tokens.css" />
+    <link rel="stylesheet" href="../assets/admin.css" />
+  </head>
+  <body
+    class="shell-page"
+    data-page="resume-editor"
+    data-module="resume"
+    data-nav="resume-list"
+    data-crumb="编辑简历"
+  >
+    <aside class="shell-sidebar" data-shell="sidebar"></aside>
+    <header class="shell-header" data-shell="header"></header>
+    <header class="shell-topnav" data-shell="topnav"></header>
+    <nav class="shell-subnav" data-shell="subnav" aria-label="二级导航"></nav>
+
+    <main class="shell-main">
+      <div class="page-head">
+        <div>
+          <h1 class="page-title">主简历 · 中文</h1>
+          <p class="page-sub">
+            <a href="resume-list.html">← 返回简历列表</a> ·
+            <span class="pill pill--default">默认</span>
+          </p>
+        </div>
+        <div class="page-actions">
+          <button class="btn" type="button" data-placeholder>下载 PDF</button>
+          <a class="btn btn--primary" href="resume-list.html">保存</a>
+        </div>
+      </div>
+
+      <section class="card">
+        <div class="tabs" role="tablist" aria-label="简历分区">
+          <button type="button" class="is-active" role="tab">简介</button>
+          <button type="button" role="tab">技能</button>
+          <button type="button" role="tab">经历</button>
+          <button type="button" role="tab">教育</button>
+          <button type="button" role="tab">PDF</button>
+        </div>
+        <div class="card__body">
+          <div class="field-row">
+            <div class="field">
+              <label for="r-name">姓名</label>
+              <input id="r-name" value="林澈" />
+            </div>
+            <div class="field">
+              <label for="r-title">头衔</label>
+              <input id="r-title" value="前端 / 全栈工程师" />
+            </div>
+          </div>
+          <div class="field-row">
+            <div class="field">
+              <label for="r-lang">语言</label>
+              <select id="r-lang">
+                <option>中文</option>
+                <option>English</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="r-slug">Slug</label>
+              <input id="r-slug" value="main" />
+              <span class="hint">默认简历对外地址 /resume；非默认地址 /resume/&lt;slug&gt;</span>
+            </div>
+          </div>
+          <div class="field">
+            <label for="r-intro">简介</label>
+            <textarea id="r-intro" style="min-height: 120px">八年 Web 开发经验，做过内容平台、数据工具与设计系统。擅长把模糊的需求收敛成可交付的界面与接口。</textarea>
+          </div>
+        </div>
+      </section>
+
+      <div class="section-list" style="margin-top: 20px">
+        <section class="section-item">
+          <div class="section-item__head">
+            <span class="handle" aria-hidden="true">⠿</span>
+            经历 · 独立开发者
+            <span class="spacer"></span>
+            <button class="btn btn--sm" type="button" data-placeholder>删除</button>
+          </div>
+          <div class="card__body">
+            <div class="field-row">
+              <div class="field">
+                <label>时间段</label>
+                <input value="2022 — 现在" />
+              </div>
+              <div class="field">
+                <label>职位</label>
+                <input value="独立开发者" />
+              </div>
+            </div>
+            <div class="field">
+              <label>要点</label>
+              <textarea>为三家内容团队搭建前台站点与后台，交付周期 6–12 周。
+维护一套内部组件库与接口层，减少重复交付约 40%。</textarea>
+            </div>
+          </div>
+        </section>
+        <section class="section-item">
+          <div class="section-item__head">
+            <span class="handle" aria-hidden="true">⠿</span>
+            经历 · 高级前端工程师
+            <span class="spacer"></span>
+            <button class="btn btn--sm" type="button" data-placeholder>删除</button>
+          </div>
+          <div class="card__body">
+            <div class="field-row">
+              <div class="field">
+                <label>时间段</label>
+                <input value="2019 — 2022" />
+              </div>
+              <div class="field">
+                <label>职位</label>
+                <input value="高级前端工程师" />
+              </div>
+            </div>
+          </div>
+        </section>
+        <div>
+          <button class="btn" type="button" data-placeholder>+ 添加经历</button>
+        </div>
+      </div>
+
+      <div class="sticky-save">
+        <a class="btn" href="resume-list.html">取消</a>
+        <a class="btn btn--primary" href="resume-list.html">保存</a>
+      </div>
+    </main>
+
+    <div class="mock-bar" data-mock-bar data-mock-only></div>
+    <div class="mock-hint" data-mock-hint></div>
+
+    <dialog id="layout-contract" class="dialog-layout">
+      <div class="dialog-layout__body">
+        <h2>布局偏好契约</h2>
+        <pre>PAINT  = ?layout > localStorage['dxh.ui.layout.&lt;userId&gt;'] > 构建默认值
+RECON  = 登录后 GET 200 覆盖（除非 URL 指定）；404/401/失败保留本地
+TOGGLE = 立即生效并持久化；PUT 防抖；失败置 dirty
+ENV    = VITE_ADMIN_DEFAULT_LAYOUT = sidebar | topnav</pre>
+        <p>登录页不应用布局偏好；主题与公开站共用 <code>dxh.ui.theme</code>。</p>
+      </div>
+      <div class="dialog-layout__foot">
+        <button class="btn" type="button" data-close-contract>关闭</button>
+      </div>
+    </dialog>
+
+    <script src="../assets/data.js"></script>
+    <script src="../assets/admin.js"></script>
+    <script src="../assets/admin-data.js"></script>
+    <script>
+      document.querySelector('[data-close-contract]').addEventListener('click', function () {
+        document.querySelector('#layout-contract').close()
+      })
+    </script>
+  </body>
+</html>

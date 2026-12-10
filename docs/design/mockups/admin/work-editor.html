@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <link rel="icon" href="data:," />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>编辑作品 — dx-hub 管理后台</title>
+    <script src="../assets/theme.js"></script>
+    <script src="../assets/admin-config.js"></script>
+    <script src="../assets/layout.js"></script>
+    <link rel="stylesheet" href="../assets/base.css" />
+    <link rel="stylesheet" href="../assets/admin-tokens.css" />
+    <link rel="stylesheet" href="../assets/admin.css" />
+  </head>
+  <body
+    class="shell-page"
+    data-page="work-editor"
+    data-module="content"
+    data-nav="works"
+    data-crumb="编辑作品"
+  >
+    <aside class="shell-sidebar" data-shell="sidebar"></aside>
+    <header class="shell-header" data-shell="header"></header>
+    <header class="shell-topnav" data-shell="topnav"></header>
+    <nav class="shell-subnav" data-shell="subnav" aria-label="二级导航"></nav>
+
+    <main class="shell-main">
+      <div class="page-head">
+        <div>
+          <h1 class="page-title">编辑作品</h1>
+          <p class="page-sub">
+            <a href="works.html">← 返回作品列表</a>
+          </p>
+        </div>
+        <div class="page-actions">
+          <button class="btn" type="button" data-placeholder>预览</button>
+          <a class="btn" href="works.html">存草稿</a>
+          <a class="btn btn--primary" href="works.html">发布</a>
+        </div>
+      </div>
+
+      <div class="form-grid">
+        <section class="card">
+          <div class="card__body">
+            <div class="field">
+              <label for="title">标题</label>
+              <input id="title" value="内容团队的自助发布台" />
+            </div>
+            <div class="field-row">
+              <div class="field">
+                <label for="slug">Slug</label>
+                <input id="slug" value="self-serve-publisher" />
+                <span class="hint">公开地址：/works/self-serve-publisher</span>
+              </div>
+              <div class="field">
+                <label for="year">年份</label>
+                <input id="year" value="2026" />
+              </div>
+            </div>
+            <div class="field">
+              <label for="summary">一句话摘要</label>
+              <input id="summary" value="让三位编辑不用再排队找技术。" />
+            </div>
+            <div class="field">
+              <label>封面</label>
+              <div class="dropzone">拖拽图片到这里，或点击选择文件（占位）</div>
+            </div>
+            <div class="field">
+              <label for="body">正文（Markdown）</label>
+              <textarea id="body" style="min-height: 220px">## 背景
+团队每周要发布 15–20 篇内容，但流程依赖工程师。
+
+## 过程
+以 Markdown 编辑器为中心重做后台。
+
+## 成果
+- 发布周期由 2 天缩短到 20 分钟
+- 首屏 LCP 从 3.8s 降到 1.2s</textarea>
+            </div>
+            <div class="field-row">
+              <div class="field">
+                <label for="tags">标签</label>
+                <input id="tags" value="Web 应用, React, FastAPI" />
+              </div>
+              <div class="field">
+                <label for="link">外链</label>
+                <input id="link" placeholder="https://" />
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <aside class="rail">
+          <section class="card">
+            <div class="card__head"><span>发布设置</span></div>
+            <div class="card__body">
+              <label for="status">状态</label>
+              <select id="status">
+                <option>已发布</option>
+                <option>草稿</option>
+              </select>
+              <label for="sort">排序</label>
+              <input id="sort" type="number" value="1" />
+              <label for="date">发布日期</label>
+              <input id="date" type="date" value="2026-12-08" />
+            </div>
+          </section>
+          <section class="card">
+            <div class="card__head"><span>SEO</span></div>
+            <div class="card__body">
+              <label for="meta-title">Title</label>
+              <input id="meta-title" value="内容团队的自助发布台 — dx-hub" />
+              <label for="meta-desc">Meta 描述</label>
+              <input id="meta-desc" value="一个让编辑独立完成内容发布的后台案例。" />
+            </div>
+          </section>
+          <section class="card">
+            <div class="card__body danger-zone" style="margin-top: 0; border-top: 0">
+              <button class="btn btn--danger" type="button" data-placeholder>删除作品</button>
+            </div>
+          </section>
+        </aside>
+      </div>
+    </main>
+
+    <div class="mock-bar" data-mock-bar data-mock-only></div>
+    <div class="mock-hint" data-mock-hint></div>
+
+    <dialog id="layout-contract" class="dialog-layout">
+      <div class="dialog-layout__body">
+        <h2>布局偏好契约</h2>
+        <pre>PAINT  = ?layout > localStorage['dxh.ui.layout.&lt;userId&gt;'] > 构建默认值
+RECON  = 登录后 GET 200 覆盖（除非 URL 指定）；404/401/失败保留本地
+TOGGLE = 立即生效并持久化；PUT 防抖；失败置 dirty
+ENV    = VITE_ADMIN_DEFAULT_LAYOUT = sidebar | topnav</pre>
+        <p>登录页不应用布局偏好；主题与公开站共用 <code>dxh.ui.theme</code>。</p>
+      </div>
+      <div class="dialog-layout__foot">
+        <button class="btn" type="button" data-close-contract>关闭</button>
+      </div>
+    </dialog>
+
+    <script src="../assets/data.js"></script>
+    <script src="../assets/admin.js"></script>
+    <script src="../assets/admin-data.js"></script>
+    <script>
+      document.querySelector('[data-close-contract]').addEventListener('click', function () {
+        document.querySelector('#layout-contract').close()
+      })
+    </script>
+  </body>
+</html>

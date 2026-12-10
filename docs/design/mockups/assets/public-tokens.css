@@ -1,0 +1,57 @@
+/* public-tokens.css — minimal editorial palette. Light is the default. */
+:root {
+  color-scheme: light;
+  --bg: #faf8f2;
+  --surface: #faf8f2;
+  --text: #171512;
+  --text-secondary: #5b564c;
+  --line: #d9d3c5;
+  --line-strong: #171512;
+  --accent: #9c3a26;
+  --accent-soft: #f2e7e2;
+  --code-bg: #1c1a17;
+  --code-text: #ece7dc;
+
+  --font-display:
+    'Iowan Old Style', 'Palatino Linotype', Georgia, 'Songti SC', 'Noto Serif CJK SC',
+    'Source Han Serif SC', STSong, serif;
+  --font-body:
+    ui-sans-serif, system-ui, -apple-system, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei',
+    sans-serif;
+  --font-mono: ui-monospace, 'Cascadia Mono', Consolas, 'SFMono-Regular', monospace;
+
+  --measure: 68ch;
+  --page: 1080px;
+  --gutter: 24px;
+  --radius: 2px;
+}
+
+html[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #12110f;
+  --surface: #12110f;
+  --text: #ece7dc;
+  --text-secondary: #a49d8f;
+  --line: #2c2924;
+  --line-strong: #ece7dc;
+  --accent: #e08a6d;
+  --accent-soft: #2a1d18;
+  --code-bg: #0b0a09;
+  --code-text: #ece7dc;
+}
+
+@media (prefers-color-scheme: dark) {
+  html:not([data-theme='light']) {
+    color-scheme: dark;
+    --bg: #12110f;
+    --surface: #12110f;
+    --text: #ece7dc;
+    --text-secondary: #a49d8f;
+    --line: #2c2924;
+    --line-strong: #ece7dc;
+    --accent: #e08a6d;
+    --accent-soft: #2a1d18;
+    --code-bg: #0b0a09;
+    --code-text: #ece7dc;
+  }
+}
