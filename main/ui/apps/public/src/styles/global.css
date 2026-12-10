@@ -45,8 +45,17 @@ html[data-theme='dark'] {
 
 html,
 body {
-  height: 100%;
   margin: 0;
+}
+
+html {
+  height: 100%;
+}
+
+/* min-height, not height: body is a column flex container, and a fixed height
+   lets flex shrink the header/footer when content overflows. */
+body {
+  min-height: 100%;
 }
 
 body {

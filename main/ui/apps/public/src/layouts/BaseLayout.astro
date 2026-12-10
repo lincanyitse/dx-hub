@@ -53,7 +53,7 @@ const canonical = new URL(Astro.url.pathname, Astro.site ?? 'http://localhost:43
       跳到正文
     </a>
     <SiteHeader />
-    <main id="main" class="flex-1">
+    <main id="main" class="flex-1 w-full">
       <slot />
     </main>
     {bare ? null : <SiteFooter />}

@@ -28,11 +28,13 @@ export default defineConfig({
       sans: 'var(--f-body)',
       mono: 'var(--f-mono)',
     },
+    // Keys must be kebab-case: UnoCSS emits extra tuple entries verbatim, so
+    // camelCase would produce invalid CSS and silently drop the line height.
     fontSize: {
-      display: ['clamp(2.5rem, 6vw, 4rem)', { lineHeight: '1.05', letterSpacing: '-0.02em' }],
-      title: ['clamp(2.25rem, 5vw, 3.25rem)', { lineHeight: '1.05', letterSpacing: '-0.02em' }],
-      section: ['2rem', { lineHeight: '1.2', letterSpacing: '-0.01em' }],
-      body: ['1.0625rem', { lineHeight: '1.75' }],
+      display: ['clamp(2.5rem, 6vw, 4rem)', { 'line-height': '1.05', 'letter-spacing': '-0.02em', 'font-weight': '500' }],
+      title: ['clamp(2.25rem, 5vw, 3.25rem)', { 'line-height': '1.05', 'letter-spacing': '-0.02em', 'font-weight': '500' }],
+      section: ['2rem', { 'line-height': '1.2', 'letter-spacing': '-0.01em', 'font-weight': '500' }],
+      body: ['1.0625rem', { 'line-height': '1.75' }],
     },
     maxWidth: {
       measure: '68ch',
@@ -40,7 +42,7 @@ export default defineConfig({
   },
   shortcuts: {
     'dx-wrap': 'mx-auto w-[min(1080px,calc(100%-2.5rem))] md:w-[min(1080px,calc(100%-3rem))]',
-    'dx-eyebrow': 'text-[0.75rem] tracking-[0.16em] uppercase text-ink-muted',
+    'dx-eyebrow': 'text-[0.75rem] leading-[1.75] tracking-[0.16em] uppercase text-ink-muted mt-3 mb-0',
     'dx-btn': 'inline-flex items-center gap-2 px-[18px] py-[10px] border border-ink rounded-sm text-[0.9375rem] no-underline text-ink hover:(border-accent text-accent)',
     'dx-btn-primary':
       'inline-flex items-center gap-2 px-[18px] py-[10px] rounded-sm text-[0.9375rem] no-underline bg-ink text-paper border border-ink hover:(bg-accent border-accent text-paper)',

@@ -19,13 +19,13 @@ const { html, toc } = renderMarkdown(post.body_md)
 
 <BaseLayout description={post.seo_description ?? undefined} title={`${post.title} — dx-hub`}>
   <div class="dx-wrap">
-    <p class="pt-10">
+    <p class="my-[1em] pt-10">
       <a class="no-underline hover:text-accent" href="/blog/">
         ← 返回博客
       </a>
     </p>
 
-    <div class="pt-10 pb-10 border-b border-line">
+    <div class="pt-16 pb-10 border-b border-line">
       {post.category ? <p class="dx-eyebrow">{post.category.name}</p> : null}
       <h1 class="font-display text-title mt-3 max-w-[18em]">{post.title}</h1>
       <div class="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-[0.875rem] text-ink-muted">

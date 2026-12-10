@@ -18,13 +18,13 @@ const { html } = renderMarkdown(work.body_md)
 
 <BaseLayout description={work.seo_description ?? work.summary ?? undefined} title={`${work.title} — dx-hub`}>
   <div class="dx-wrap">
-    <p class="pt-10">
+    <p class="my-[1em] pt-10">
       <a class="no-underline hover:text-accent" href="/works/">
         ← 返回作品
       </a>
     </p>
 
-    <div class="pt-10 pb-10 border-b border-line">
+    <div class="pt-16 pb-10 border-b border-line">
       <p class="dx-eyebrow">
         {work.tags.map((t) => t.name).join(' · ')} · {work.year ?? ''}
       </p>

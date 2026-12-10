@@ -9,7 +9,7 @@ const links = [
 const isActive = (href: string) => path === href || path.startsWith(href.replace(/\/$/, '') + '/')
 ---
 
-<header class="border-b border-line h-16 flex items-center bg-paper">
+<header class="shrink-0 border-b border-line h-16 flex items-center bg-paper">
   <div class="dx-wrap flex items-center justify-between gap-6">
     <a class="font-display text-[1.125rem] font-semibold tracking-[-0.01em] no-underline" href="/">
       dx-hub
@@ -17,11 +17,7 @@ const isActive = (href: string) => path === href || path.startsWith(href.replace
 
     <nav class="hidden md:flex items-center gap-7 text-[0.9375rem]" aria-label="主导航">
       {links.map((l) => (
-        <a
-          class={'no-underline text-ink-muted hover:text-ink' + (isActive(l.href) ? ' text-ink underline' : '')}
-          href={l.href}
-          aria-current={isActive(l.href) ? 'page' : undefined}
-        >
+        <a class={isActive(l.href) ? 'text-ink underline' : 'no-underline text-ink-muted hover:text-ink'} href={l.href} aria-current={isActive(l.href) ? 'page' : undefined}>
           {l.label}
         </a>
       ))}
