@@ -8,8 +8,10 @@ import { useAsync } from '@/lib/useAsync'
 const TYPE_LABEL = { directory: '目录', menu: '菜单', button: '按钮' }
 const TYPE_CLASS = { directory: 'pill--draft', menu: 'pill--published', button: '' }
 
+// Tree stops at menu level; buttons only ever appear in the right-hand table.
 function flatten(nodes: MenuNode[], depth = 0, out: (MenuNode & { depth: number })[] = []) {
   for (const n of nodes) {
+    if (n.menu_type === 'button') continue
     out.push({ ...n, depth })
     flatten(n.children ?? [], depth + 1, out)
   }
