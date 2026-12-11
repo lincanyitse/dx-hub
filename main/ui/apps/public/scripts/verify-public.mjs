@@ -220,6 +220,16 @@ async function main() {
   const override = await evaluate(client, `({ theme: document.documentElement.dataset.theme, stored: localStorage.getItem('dxh.ui.theme') })`)
   check('?theme= 覆盖但不落库', override.theme === other && override.stored === expected, JSON.stringify(override))
 
+  // RSS 与 Sitemap
+  for (const [path, marker] of [
+    ['/rss.xml', '<rss version="2.0">'],
+    ['/sitemap.xml', '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'],
+  ]) {
+    const res = await fetch(BASE + path)
+    const text = await res.text()
+    check(`${path} 可访问`, res.ok && text.includes(marker), `HTTP ${res.status}`)
+  }
+
   // 375px 无横向溢出 + 抽屉
   await client.send('Emulation.setDeviceMetricsOverride', { width: 375, height: 812, deviceScaleFactor: 2, mobile: true })
   for (const path of ['/', '/works/', '/blog/', '/works/self-serve-publisher/', '/blog/why-astro/', '/resume/', '/contact/', '/404/']) {
