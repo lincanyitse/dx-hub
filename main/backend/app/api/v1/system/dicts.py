@@ -16,6 +16,7 @@ from app.schemas.system import DictItem as DictItemOut
 from app.schemas.system import DictItemInput, DictItemList, DictTypeInput, DictTypeList
 from app.schemas.system import DictType as DictTypeOut
 from app.services import logs
+from app.services.repository import ensure_unique, load_or_404
 
 router = APIRouter(prefix="/admin/dict-types", tags=["System"])
 
@@ -23,17 +24,11 @@ Session = Annotated[AsyncSession, Depends(get_session)]
 
 
 async def _type_row(session: AsyncSession, type_id: int) -> DictType:
-    row = await session.get(DictType, type_id)
-    if row is None:
-        raise AppError(404, "字典类型不存在")
-    return row
+    return await load_or_404(session, DictType, type_id, "字典类型")
 
 
 async def _item_row(session: AsyncSession, item_id: int) -> DictItem:
-    row = await session.get(DictItem, item_id)
-    if row is None:
-        raise AppError(404, "字典条目不存在")
-    return row
+    return await load_or_404(session, DictItem, item_id, "字典条目")
 
 
 def _type_out(row: DictType, item_count: int) -> DictTypeOut:
@@ -80,8 +75,7 @@ async def create_type(
 ) -> DictTypeOut:
     if not body.code or not body.name:
         raise AppError(422, "code 与 name 必填")
-    if (await session.execute(select(DictType.id).where(DictType.code == body.code).limit(1))).first():
-        raise AppError(409, "字典类型 code 已存在")
+    await ensure_unique(session, DictType.code, body.code, message="字典类型 code 已存在")
     row = DictType(code=body.code, name=body.name, description=body.description, status=body.status or "enabled")
     session.add(row)
     await logs.record(
@@ -104,8 +98,7 @@ async def update_type(
     if body.code is not None and body.code != row.code:
         if row.is_system:
             raise AppError(409, "系统字典类型 code 不可修改")
-        if (await session.execute(select(DictType.id).where(DictType.code == body.code, DictType.id != id).limit(1))).first():
-            raise AppError(409, "字典类型 code 已存在")
+        await ensure_unique(session, DictType.code, body.code, exclude_id=id, message="字典类型 code 已存在")
         row.code = body.code
     if body.name is not None:
         row.name = body.name
@@ -221,13 +214,13 @@ async def update_item(
     row = await _item_row(session, item_id)
     if row.type_id != id:
         raise AppError(404, "字典条目不存在")
-    duplicate = (
-        await session.execute(
-            select(DictItem.id).where(DictItem.type_id == id, DictItem.value == body.value, DictItem.id != item_id).limit(1)
-        )
-    ).first()
-    if duplicate:
-        raise AppError(409, "该类型下已存在相同 value")
+    await ensure_unique(
+        session,
+        DictItem.value,
+        body.value,
+        exclude_id=item_id,
+        message="该类型下已存在相同 value",
+    )
     row.value, row.label = body.value, body.label
     if body.sort_order is not None:
         row.sort_order = body.sort_order

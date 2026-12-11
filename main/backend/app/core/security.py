@@ -21,10 +21,10 @@ def verify_password(password: str, password_hash: str) -> bool:
     return _hasher.verify(password, password_hash)
 
 
-def create_access_token(settings: Settings, user_id: int) -> tuple[str, int]:
+def create_access_token(settings: Settings, user_id: int) -> str:
     ttl = settings.access_token_ttl_minutes * 60
     payload: dict[str, Any] = {"sub": str(user_id), "exp": datetime.now(UTC) + timedelta(seconds=ttl)}
-    return jwt.encode(payload, settings.jwt_secret, algorithm="HS256"), ttl
+    return jwt.encode(payload, settings.jwt_secret, algorithm="HS256")
 
 
 def decode_access_token(settings: Settings, token: str) -> int:

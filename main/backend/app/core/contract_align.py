@@ -8,33 +8,11 @@ schema 的校验依然有效。
 
 from __future__ import annotations
 
-from pathlib import Path
 from typing import Any
 
-import yaml
+from app.core.contract import load_contract
 
 _HTTP_METHODS = {"get", "post", "put", "patch", "delete", "head", "options"}
-
-
-def _contract_path() -> Path:
-    for parent in Path(__file__).resolve().parents:
-        candidate = parent / "contracts" / "openapi.yaml"
-        if candidate.is_file():
-            return candidate
-    raise FileNotFoundError("找不到 contracts/openapi.yaml")
-
-
-def _load_contract() -> dict[str, Any]:
-    return yaml.safe_load(_contract_path().read_text(encoding="utf-8"))
-
-
-def _resolve(spec: dict[str, Any], node: Any) -> Any:
-    while isinstance(node, dict) and "$ref" in node:
-        target: Any = spec
-        for part in str(node["$ref"]).removeprefix("#/").split("/"):
-            target = target[part]
-        node = target
-    return node
 
 
 def _collect_refs(node: Any, refs: set[str]) -> None:
@@ -58,7 +36,7 @@ def _copy_contract_schemas(contract: dict[str, Any], schema: dict[str, Any], ref
 
 
 def align_error_responses(schema: dict[str, Any]) -> dict[str, Any]:
-    contract = _load_contract()
+    contract = load_contract()
     refs: set[str] = set()
     for path, operations in schema.get("paths", {}).items():
         contract_item = contract.get("paths", {}).get(path)

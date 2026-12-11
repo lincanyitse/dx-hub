@@ -223,3 +223,21 @@ async def test_operation_logs_recorded(client: AsyncClient) -> None:
     actions = [item["action"] for item in logs["items"]]
     assert "auth.login" in actions
     assert "work.create" in actions
+
+
+async def test_error_bodies_match_contract_shape(client: AsyncClient) -> None:
+    """契约声明 {detail: string}；401/403/404 的运行时响应必须一致。"""
+    assert (await client.get("/api/admin/works")).json() == {"detail": "需要登录"}
+
+    editor = await login(client, "editor@example.com")
+    forbidden = await client.get("/api/admin/users", headers=auth(editor))
+    assert forbidden.status_code == 403
+    assert forbidden.json()["detail"].startswith("缺少权限：")
+
+    missing = await client.get("/api/public/works/not-a-real-slug")
+    assert missing.status_code == 404
+    assert missing.json() == {"detail": "作品不存在"}
+
+    invalid = await client.post("/api/admin/works", headers=auth(await login(client)), json={"title": "", "slug": "x"})
+    assert invalid.status_code == 422
+    assert isinstance(invalid.json()["detail"], list)

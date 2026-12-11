@@ -22,11 +22,12 @@ def utc_now() -> datetime:
 
 
 _MD_NOISE = re.compile(r"```.*?```|`[^`]*`|<[^>]+>|[#>*_\-\[\]()!]", re.S)
+_WS = re.compile(r"\s+")
 
 
 def estimate_reading_minutes(body_md: str | None) -> int:
     text = _MD_NOISE.sub(" ", body_md or "")
-    chars = len(re.sub(r"\s+", "", text))
+    chars = len(_WS.sub("", text))
     return max(1, round(chars / 400))
 
 

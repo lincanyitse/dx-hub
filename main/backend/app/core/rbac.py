@@ -46,9 +46,6 @@ EDITOR_PERMISSION_CODES = (
 
 VIEWER_PERMISSION_CODES = ("dashboard:read", "work:read", "post:read", "inquiry:read")
 
-LAYOUTS = ("sidebar", "topnav")
-MENU_TYPES = ("directory", "menu", "button")
-
 
 def manage_implies(code: str) -> str:
     """`x:manage` 满足对应的 `x:read` 检查。"""

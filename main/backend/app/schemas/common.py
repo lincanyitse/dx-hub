@@ -5,7 +5,9 @@ from __future__ import annotations
 from enum import StrEnum
 from typing import Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel
+
+from app.core.rbac import ALL_PERMISSION_CODES
 
 
 class ContentStatus(StrEnum):
@@ -47,12 +49,6 @@ class Layout(StrEnum):
     topnav = "topnav"
 
 
-class PageMeta(BaseModel):
-    total: int = Field(ge=0)
-    page: int = Field(ge=1)
-    size: int = Field(ge=1)
-
-
 class Page[T](BaseModel):
     items: list[T]
     total: int
@@ -62,10 +58,6 @@ class Page[T](BaseModel):
 
 class Items[T](BaseModel):
     items: list[T]
-
-
-class ErrorResponse(BaseModel):
-    detail: str
 
 
 PERMISSION_CODES = (
@@ -132,5 +124,5 @@ LOG_ACTIONS = (
     "dict_item.delete",
 )
 
-PermissionCode = Literal[PERMISSION_CODES]  # type: ignore[valid-type]
+PermissionCode = Literal[ALL_PERMISSION_CODES]  # type: ignore[valid-type]
 LogActionCode = Literal[LOG_ACTIONS]  # type: ignore[valid-type]

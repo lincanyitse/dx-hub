@@ -2,26 +2,27 @@
 
 from __future__ import annotations
 
-import asyncio
-import sys
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 
-# psycopg 异步连接不支持 Windows 默认的 ProactorEventLoop；须在事件循环创建前设置。
-if sys.platform == "win32":
-    asyncio.set_event_loop_policy(asyncio.WindowsSelectorEventLoopPolicy())
+from app.api.v1.router import router
+from app.core.config import Settings, get_settings
+from app.core.contract_align import align_error_responses
+from app.core.errors import install_error_handlers
 
-from fastapi import FastAPI  # noqa: E402
-from fastapi.middleware.cors import CORSMiddleware  # noqa: E402
 
-from app.api.v1 import health as health_api  # noqa: E402
-from app.api.v1.router import router  # noqa: E402
-from app.core.config import Settings, get_settings  # noqa: E402
-from app.core.contract_align import align_error_responses  # noqa: E402
-from app.core.errors import install_error_handlers  # noqa: E402
+class DxHubApp(FastAPI):
+    """错误响应以契约为准：生成 OpenAPI 时补齐非 2xx 声明，2xx 仍由路由声明。"""
+
+    def openapi(self) -> dict:
+        if self.openapi_schema is None:
+            self.openapi_schema = align_error_responses(super().openapi())
+        return self.openapi_schema
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
     resolved = settings or get_settings()
-    app = FastAPI(title="dx-hub API", version=resolved.app_version)
+    app = DxHubApp(title="dx-hub API", version=resolved.app_version)
     origins = resolved.cors_origin_list
     if origins:
         app.add_middleware(
@@ -32,17 +33,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             allow_headers=["*"],
         )
     install_error_handlers(app)
-    app.include_router(health_api.router, prefix="/api")
     app.include_router(router)
-
-    original_openapi = app.openapi
-
-    def contract_openapi() -> dict:
-        if app.openapi_schema is None:
-            app.openapi_schema = align_error_responses(original_openapi())
-        return app.openapi_schema
-
-    app.openapi = contract_openapi  # type: ignore[method-assign]
     return app
 
 

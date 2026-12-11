@@ -47,7 +47,7 @@ async def login(
     user.last_login_at = utc_now()
     await logs.record(session, user=user, user_email=user.email, action="auth.login", summary="登录后台", request=request)
     await session.commit()
-    token, _ = create_access_token(settings, user.id)
+    token = create_access_token(settings, user.id)
     return LoginResponse(token=token, user=current_user_out(user))
 
 
@@ -72,6 +72,3 @@ async def change_password(
     user.password_hash = hash_password(body.new_password)
     await session.commit()
     return Response(status_code=204)
-
-
-__all__ = ["router", "current_user_out"]

@@ -23,6 +23,7 @@ from app.schemas.users import (
     SetRolePermissions,
 )
 from app.services import logs
+from app.services.repository import ensure_unique, load_or_404
 
 router = APIRouter(prefix="/admin", tags=["System"])
 
@@ -53,10 +54,7 @@ async def _role_detail(session: AsyncSession, role: Role) -> RoleDetail:
 
 
 async def _load(session: AsyncSession, role_id: int) -> Role:
-    role = await session.get(Role, role_id)
-    if role is None:
-        raise AppError(404, "角色不存在")
-    return role
+    return await load_or_404(session, Role, role_id, "角色")
 
 
 @router.get("/roles", operation_id="adminListRoles", response_model=RoleList)
@@ -94,8 +92,7 @@ async def create_role(
 ) -> RoleDetail:
     if not body.code or not body.name:
         raise AppError(422, "code 与 name 必填")
-    if (await session.execute(select(Role.id).where(Role.code == body.code).limit(1))).first():
-        raise AppError(409, "角色 code 已存在")
+    await ensure_unique(session, Role.code, body.code, message="角色 code 已存在")
     role = Role(code=body.code, name=body.name, description=body.description, status=body.status or "enabled")
     session.add(role)
     await logs.record(session, user=user, user_email=user.email, action="role.create", summary=f"新建角色 {role.name}", request=request)

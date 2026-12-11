@@ -40,7 +40,6 @@ def embedded_database() -> Iterator[str]:
 
 @pytest.fixture
 async def db_session(embedded_database: str) -> AsyncIterator[AsyncSession]:
-    del embedded_database
     engine = get_engine(get_settings())
     connection = await engine.connect()
     transaction = await connection.begin()
@@ -54,20 +53,15 @@ async def db_session(embedded_database: str) -> AsyncIterator[AsyncSession]:
 
 
 @pytest.fixture
-async def seeded(db_session: AsyncSession) -> AsyncSession:
+async def client(db_session: AsyncSession) -> AsyncIterator[AsyncClient]:
     from app.cli import seed
 
     await seed(get_settings())
-    return db_session
-
-
-@pytest.fixture
-async def client(seeded: AsyncSession) -> AsyncIterator[AsyncClient]:
     app = create_app()
     from app.db.session import get_session
 
     async def override_session() -> AsyncIterator[AsyncSession]:
-        yield seeded
+        yield db_session
 
     app.dependency_overrides[get_session] = override_session
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as http:

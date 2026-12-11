@@ -8,13 +8,14 @@ from fastapi import APIRouter, Depends, Query, Request, Response
 from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.api.deps import current_user, require
+from app.api.deps import require
 from app.core.errors import AppError
 from app.core.security import hash_password
 from app.db.models import AdminUser, Role
 from app.db.session import get_session
 from app.schemas.users import ResetPasswordRequest, UserCreate, UserDetail, UserList, UserUpdate
 from app.services import logs
+from app.services.repository import ensure_unique, load_or_404
 from app.services.serialize import user_summary
 
 router = APIRouter(prefix="/admin/users", tags=["System"])
@@ -23,10 +24,7 @@ Session = Annotated[AsyncSession, Depends(get_session)]
 
 
 async def _load(session: AsyncSession, user_id: int) -> AdminUser:
-    user = await session.get(AdminUser, user_id)
-    if user is None:
-        raise AppError(404, "用户不存在")
-    return user
+    return await load_or_404(session, AdminUser, user_id, "用户")
 
 
 async def _roles_for(session: AsyncSession, role_ids: list[int]) -> list[Role]:
@@ -79,8 +77,7 @@ async def create_user(
     user: AdminUser = Depends(require("user:manage")),
 ) -> UserDetail:
     email = str(body.email).lower()
-    if (await session.execute(select(AdminUser.id).where(AdminUser.email == email).limit(1))).first():
-        raise AppError(409, "邮箱已存在")
+    await ensure_unique(session, AdminUser.email, email, message="邮箱已存在")
     created = AdminUser(
         email=email,
         display_name=body.display_name,
@@ -153,6 +150,3 @@ async def reset_password(
     )
     await session.commit()
     return Response(status_code=204)
-
-
-__all__ = ["router", "current_user"]

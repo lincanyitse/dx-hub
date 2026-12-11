@@ -14,6 +14,7 @@ from app.db.models import AdminUser, Resume
 from app.db.session import get_session
 from app.schemas.content import ResumeCreate, ResumeDetail, ResumeList, ResumeUpdate
 from app.services import logs
+from app.services.repository import ensure_unique, load_or_404
 from app.services.serialize import resume_detail, resume_summary
 
 router = APIRouter(prefix="/admin/resumes", tags=["Resumes"])
@@ -22,10 +23,7 @@ Session = Annotated[AsyncSession, Depends(get_session)]
 
 
 async def _load(session: AsyncSession, resume_id: int) -> Resume:
-    resume = await session.get(Resume, resume_id)
-    if resume is None:
-        raise AppError(404, "简历不存在")
-    return resume
+    return await load_or_404(session, Resume, resume_id, "简历")
 
 
 @router.get("", operation_id="adminListResumes", response_model=ResumeList)
@@ -46,8 +44,7 @@ async def create_resume(
     session: Session,
     user: AdminUser = Depends(require("resume:write")),
 ) -> ResumeDetail:
-    if (await session.execute(select(Resume.id).where(Resume.slug == body.slug).limit(1))).first():
-        raise AppError(409, "slug 已存在")
+    await ensure_unique(session, Resume.slug, body.slug, message="slug 已存在")
     has_any = (await session.execute(select(func.count()).select_from(Resume))).scalar_one() > 0
     resume = Resume(**body.model_dump(), is_default=not has_any)
     session.add(resume)
@@ -67,8 +64,7 @@ async def update_resume(
 ) -> ResumeDetail:
     resume = await _load(session, id)
     if body.slug is not None and body.slug != resume.slug:
-        if (await session.execute(select(Resume.id).where(Resume.slug == body.slug, Resume.id != id).limit(1))).first():
-            raise AppError(409, "slug 已存在")
+        await ensure_unique(session, Resume.slug, body.slug, exclude_id=id, message="slug 已存在")
     for field, value in body.model_dump(exclude_unset=True).items():
         if value is not None:
             setattr(resume, field, value.model_dump() if hasattr(value, "model_dump") else value)

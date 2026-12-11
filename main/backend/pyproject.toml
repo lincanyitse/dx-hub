@@ -18,7 +18,6 @@ dependencies = [
 [dependency-groups]
 dev = [
   "httpx>=0.28.1",
-  "jsonschema>=4.25.1",
   "mypy>=1.18.2",
   "pixeltable-pgserver>=0.7.0",
   "pytest>=8.4.2",

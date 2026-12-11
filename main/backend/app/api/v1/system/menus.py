@@ -16,6 +16,7 @@ from app.schemas.system import LayoutPreference as LayoutOut
 from app.schemas.system import MenuInput, MenuNode, MenuTree, NavigationTree
 from app.services import logs
 from app.services.authz import effective_permissions, has_permission
+from app.services.repository import ensure_unique, load_or_404
 
 router = APIRouter(prefix="/admin", tags=["System"])
 
@@ -71,10 +72,7 @@ async def _all_menus(session: AsyncSession) -> list[Menu]:
 
 
 async def _load(session: AsyncSession, menu_id: int) -> Menu:
-    menu = await session.get(Menu, menu_id)
-    if menu is None:
-        raise AppError(404, "菜单不存在")
-    return menu
+    return await load_or_404(session, Menu, menu_id, "菜单")
 
 
 @router.get("/menus", operation_id="adminListMenus", response_model=MenuTree)
@@ -113,10 +111,9 @@ async def create_menu(
         raise AppError(422, "code、label、menu_type 必填")
     if body.menu_type == "menu" and not body.path:
         raise AppError(422, "menu 类型必须提供 path")
-    if (await session.execute(select(Menu.id).where(Menu.code == body.code).limit(1))).first():
-        raise AppError(409, "菜单 code 已存在")
-    if body.parent_id is not None and await session.get(Menu, body.parent_id) is None:
-        raise AppError(422, "上级菜单不存在")
+    await ensure_unique(session, Menu.code, body.code, message="菜单 code 已存在")
+    if body.parent_id is not None:
+        await load_or_404(session, Menu, body.parent_id, "上级菜单")
     menu = Menu(
         parent_id=body.parent_id,
         code=body.code,
@@ -149,8 +146,7 @@ async def update_menu(
     if body.parent_id is not None:
         if body.parent_id == id or body.parent_id in _descendants(await _all_menus(session), id):
             raise AppError(409, "上级菜单不能是自身或后代")
-        if await session.get(Menu, body.parent_id) is None:
-            raise AppError(422, "上级菜单不存在")
+        await load_or_404(session, Menu, body.parent_id, "上级菜单")
         menu.parent_id = body.parent_id
     if body.menu_type is not None:
         menu.menu_type = body.menu_type

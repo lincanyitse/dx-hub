@@ -2,9 +2,9 @@
 
 from __future__ import annotations
 
-from collections.abc import AsyncIterator, Awaitable, Callable
+from collections.abc import Awaitable, Callable
 
-from fastapi import Depends, Request
+from fastapi import Depends
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -16,10 +16,6 @@ from app.db.session import get_session
 from app.services.authz import effective_permissions, has_permission
 
 bearer = HTTPBearer(auto_error=False, scheme_name="bearerAuth")
-
-SessionDep = AsyncIterator[AsyncSession]
-
-CurrentUser = AdminUser
 
 
 async def current_user(
@@ -41,12 +37,8 @@ async def current_user(
 
 def require(code: str) -> Callable[..., Awaitable[AdminUser]]:
     async def dependency(user: AdminUser = Depends(current_user)) -> AdminUser:
-        if not has_permission(set(effective_permissions(user.roles)), code):
+        if not has_permission(effective_permissions(user.roles), code):
             raise AppError(403, f"缺少权限：{code}")
         return user
 
     return dependency
-
-
-async def request_context(request: Request) -> Request:
-    return request

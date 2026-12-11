@@ -9,7 +9,6 @@ from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import require
-from app.core.errors import AppError
 from app.db.models import AdminUser, Inquiry, InquiryNote
 from app.db.session import get_session
 from app.schemas.common import InquiryStatus
@@ -22,6 +21,7 @@ from app.schemas.content import (
 )
 from app.schemas.content import InquiryNote as InquiryNoteOut
 from app.services import logs
+from app.services.repository import load_or_404
 
 router = APIRouter(prefix="/admin/inquiries", tags=["Inquiries"])
 
@@ -49,10 +49,7 @@ def _detail(inquiry: Inquiry) -> InquiryDetail:
 
 
 async def _load(session: AsyncSession, inquiry_id: int) -> Inquiry:
-    inquiry = await session.get(Inquiry, inquiry_id)
-    if inquiry is None:
-        raise AppError(404, "询盘不存在")
-    return inquiry
+    return await load_or_404(session, Inquiry, inquiry_id, "询盘")
 
 
 @router.get("", operation_id="adminListInquiries", response_model=InquiryList)

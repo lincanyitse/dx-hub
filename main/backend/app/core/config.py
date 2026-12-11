@@ -68,9 +68,3 @@ def get_settings() -> Settings:
     settings = Settings()
     settings.validate_runtime()
     return settings
-
-
-def repo_root() -> Path:
-    if _REPO_ROOT is None:
-        raise RuntimeError("不在仓库目录里运行")
-    return _REPO_ROOT

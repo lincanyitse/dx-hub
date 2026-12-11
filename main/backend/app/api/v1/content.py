@@ -31,6 +31,7 @@ from app.schemas.content import (
 from app.schemas.content import Tag as TagOut
 from app.services import logs
 from app.services.authz import effective_permissions, has_permission
+from app.services.repository import ensure_unique, load_or_404
 from app.services.serialize import (
     category_out,
     estimate_reading_minutes,
@@ -87,10 +88,7 @@ async def create_category(
 
 
 async def _load_category(session: AsyncSession, category_id: int) -> CategoryModel:
-    category = await session.get(CategoryModel, category_id)
-    if category is None:
-        raise AppError(404, "分类不存在")
-    return category
+    return await load_or_404(session, CategoryModel, category_id, "分类")
 
 
 @router.patch("/categories/{id}", operation_id="adminUpdateCategory", response_model=CategoryOut)
@@ -186,10 +184,7 @@ async def create_tag(
 
 
 async def _load_tag(session: AsyncSession, tag_id: int) -> TagModel:
-    tag = await session.get(TagModel, tag_id)
-    if tag is None:
-        raise AppError(404, "标签不存在")
-    return tag
+    return await load_or_404(session, TagModel, tag_id, "标签")
 
 
 @router.patch("/tags/{id}", operation_id="adminUpdateTag", response_model=TagOut)
@@ -275,11 +270,7 @@ def _apply_work(body: WorkUpdate, work: Work) -> None:
 
 
 async def _unique_slug(session: AsyncSession, model, slug: str, exclude_id: int | None = None) -> None:
-    statement = select(model.id).where(model.slug == slug)
-    if exclude_id is not None:
-        statement = statement.where(model.id != exclude_id)
-    if (await session.execute(statement.limit(1))).first():
-        raise AppError(409, "slug 已存在")
+    await ensure_unique(session, model.slug, slug, exclude_id=exclude_id, model=model, message="slug 已存在")
 
 
 @router.get("/works", operation_id="adminListWorks", response_model=WorkList)

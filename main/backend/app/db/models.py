@@ -295,26 +295,3 @@ class LayoutPreference(Base):
     user_id: Mapped[int] = mapped_column(ForeignKey("admin_users.id", ondelete="CASCADE"), primary_key=True)
     layout: Mapped[str] = mapped_column(String(16))
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
-
-
-__all__ = [
-    "AdminUser",
-    "Category",
-    "DictItem",
-    "DictType",
-    "Inquiry",
-    "InquiryNote",
-    "LayoutPreference",
-    "Menu",
-    "OperationLog",
-    "Permission",
-    "Post",
-    "PostTag",
-    "Resume",
-    "Role",
-    "RolePermission",
-    "Tag",
-    "UserRole",
-    "Work",
-    "WorkTag",
-]

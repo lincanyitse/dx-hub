@@ -6,11 +6,12 @@ import argparse
 import asyncio
 import sys
 from datetime import UTC, datetime, timedelta
+from functools import lru_cache
 
 from sqlalchemy import delete, select
 
 from app.core.config import Settings, get_settings
-from app.core.rbac import ALL_PERMISSION_CODES, EDITOR_PERMISSION_CODES, PERMISSION_CODES, VIEWER_PERMISSION_CODES
+from app.core.rbac import EDITOR_PERMISSION_CODES, PERMISSION_CODES, VIEWER_PERMISSION_CODES
 from app.core.security import hash_password
 from app.db.models import (
     AdminUser,
@@ -37,6 +38,12 @@ from app.db.session import get_sessionmaker
 
 if sys.platform == "win32":
     asyncio.set_event_loop_policy(asyncio.WindowsSelectorEventLoopPolicy())
+
+
+@lru_cache(maxsize=8)
+def _seed_hash(password: str) -> str:
+    """seed 在同一进程里会被测试反复调用，argon2 每次约 80ms，缓存一份即可。"""
+    return hash_password(password)
 
 
 def now_minus(days: int) -> datetime:
@@ -298,7 +305,7 @@ async def seed(settings: Settings) -> None:
             admin_user = AdminUser(
                 email="admin@example.com",
                 display_name="林澈",
-                password_hash=hash_password(settings.seed_password),
+                password_hash=_seed_hash(settings.seed_password),
                 status="enabled",
                 roles=[roles["admin"]],
             )
@@ -308,7 +315,7 @@ async def seed(settings: Settings) -> None:
             editor_user = AdminUser(
                 email="editor@example.com",
                 display_name="周编辑",
-                password_hash=hash_password(settings.seed_password),
+                password_hash=_seed_hash(settings.seed_password),
                 status="enabled",
                 roles=[roles["editor"]],
             )
@@ -319,7 +326,7 @@ async def seed(settings: Settings) -> None:
                 AdminUser(
                     email="assistant@example.com",
                     display_name="实习助理",
-                    password_hash=hash_password(settings.seed_password),
+                    password_hash=_seed_hash(settings.seed_password),
                     status="disabled",
                     roles=[roles["editor"]],
                 )
@@ -603,7 +610,7 @@ async def _seed_logs(session, users) -> None:
         )
 
 
-async def create_admin(settings: Settings, email: str, password: str) -> None:
+async def create_admin(email: str, password: str) -> None:
     async with get_sessionmaker()() as session:
         if (await session.execute(select(AdminUser.id).where(AdminUser.email == email.lower()))).first():
             print(f"用户 {email} 已存在")
@@ -619,7 +626,7 @@ async def create_admin(settings: Settings, email: str, password: str) -> None:
         print(f"已创建管理员 {email}")
 
 
-async def reset_all(settings: Settings) -> None:
+async def reset_all() -> None:
     async with get_sessionmaker()() as session:
         for model in (
             OperationLog,
@@ -661,13 +668,10 @@ def main() -> None:
     if args.command == "seed":
         asyncio.run(seed(settings))
     elif args.command == "create-admin":
-        asyncio.run(create_admin(settings, args.email, args.password))
+        asyncio.run(create_admin(args.email, args.password))
     elif args.command == "reset":
-        asyncio.run(reset_all(settings))
+        asyncio.run(reset_all())
 
 
 if __name__ == "__main__":
     main()
-
-
-__all__ = ["seed", "create_admin", "reset_all", "ALL_PERMISSION_CODES"]
