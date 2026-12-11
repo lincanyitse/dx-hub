@@ -1,0 +1,79 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  frontend:
+    name: frontend
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: main/ui
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 12.26.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: main/ui/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm format:check
+      - run: pnpm typecheck
+      - run: pnpm lint
+      # 公开站构建默认走 http 模式，CI 里没有后端，用 mock 只验证能产出静态页。
+      - run: pnpm build
+        env:
+          VITE_API_MODE: mock
+          PUBLIC_API_MODE: mock
+
+  backend:
+    name: backend
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: main/backend
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: dxhub
+          POSTGRES_PASSWORD: dxhub
+          POSTGRES_DB: dxhub
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U dxhub -d dxhub"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      DATABASE_URL: postgresql+psycopg://dxhub:dxhub@localhost:5432/dxhub
+      JWT_SECRET: ci-secret-key-must-be-32-bytes-long
+      APP_ENV: test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          version: "0.13.14"
+          working-directory: main/backend
+          cache-dependency-glob: main/backend/uv.lock
+      - run: uv sync --frozen
+      - run: uv run ruff check .
+      - run: uv run mypy
+      - run: uv run alembic upgrade head
+      # 模型与迁移不一致时失败。
+      - run: uv run alembic check
+      - run: uv run pytest
