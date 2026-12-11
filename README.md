@@ -210,7 +210,7 @@ dx-hub/
 
 ## 快速开始
 
-前端 workspace 与后端都已落地；默认 mock 模式，切 `http` 模式即可对接真实接口。
+前端 workspace 与后端都已落地；两个应用默认以 `http` 模式对接真实接口，`mock` 模式用于离线演示。
 
 ### 前置要求
 
@@ -244,7 +244,7 @@ pnpm format        # prettier --write .
 pnpm format:check  # prettier --check .
 ```
 
-公开站默认 mock 模式（不发网络请求），数据来自 `packages/api` 的 fixture。需要切换为真实接口时，复制 `apps/public/.env.example` 为 `.env` 并设置 `PUBLIC_API_MODE=http`；开发态请求走 dev server 的 `/api` 代理（默认 `http://localhost:8000`，用环境变量 `PUBLIC_API_PROXY_TARGET` 覆盖）。
+公开站与管理后台默认都走 `http` 模式：复制各自的 `.env.example` 为 `.env` 即可（公开站需要 `PUBLIC_API_BASE_URL` 指向后端，后台需要 `VITE_API_BASE_URL`）。离线演示时把模式改为 `mock`，数据来自 `packages/api` 的 fixture，不发任何网络请求。开发态请求也可走 dev server 的 `/api` 代理（`PUBLIC_API_PROXY_TARGET`，默认 `http://localhost:8000`）。
 
 ```bash
 # 公开站验收（需要已开启 --remote-debugging-port=9222 的 Chrome，且 dev server 在 4321）

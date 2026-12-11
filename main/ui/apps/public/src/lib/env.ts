@@ -1,4 +1,4 @@
-export const API_MODE: 'mock' | 'http' = import.meta.env.PUBLIC_API_MODE === 'http' ? 'http' : 'mock'
+export const API_MODE: 'mock' | 'http' = import.meta.env.PUBLIC_API_MODE === 'mock' ? 'mock' : 'http'
 
 export const API_BASE_URL = import.meta.env.PUBLIC_API_BASE_URL ?? ''
 

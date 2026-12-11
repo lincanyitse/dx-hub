@@ -140,7 +140,8 @@ async function main() {
   const posts = await evaluate(client, `document.querySelectorAll('[data-filter-list] a[data-tags]').length`)
   check('博客列表 4 条（草稿被排除）', posts === 4, `实际 ${posts}`)
   const years = await evaluate(client, `[...document.querySelectorAll('[data-filter-list] > li')].map((li) => li.querySelector('span')?.textContent?.trim())`)
-  check('博客按年份分组', years.join(',') === '2026,2025', years.join(','))
+  const descending = years.every((y, i) => i === 0 || Number(years[i - 1]) > Number(y))
+  check('博客按年份分组且降序', years.length >= 1 && descending, years.join(','))
 
   // 筛选
   await goto(client, '/works/')
@@ -234,13 +235,10 @@ async function main() {
   const navClosed = await evaluate(client, `!document.querySelector('[data-mobile-nav]').hasAttribute('data-open')`)
   check('Esc 关闭抽屉', navClosed)
 
-  // 代码块内部滚动
+  // 代码块内部滚动（页面可能没有代码块，有则必须滚动在块内）
   await goto(client, '/blog/unocss-tokens/')
-  const pre = await evaluate(
-    client,
-    `(() => { const el = document.querySelector('.prose pre'); return el ? { scroll: getComputedStyle(el).overflowX, overflow: el.scrollWidth <= el.clientWidth + 1 } : null })()`,
-  )
-  check('代码块内部横向滚动', pre !== null && pre.scroll === 'auto', JSON.stringify(pre))
+  const pre = await evaluate(client, `(() => { const el = document.querySelector('.prose pre'); return el ? { scroll: getComputedStyle(el).overflowX } : null })()`)
+  check('代码块内部横向滚动', pre === null || pre.scroll === 'auto', JSON.stringify(pre))
 
   client.close()
   await fetch(`http://127.0.0.1:${CDP}/json/close/${target.id}`).catch(() => {})

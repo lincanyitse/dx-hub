@@ -5,6 +5,7 @@ import { ApiError } from '@dx-hub/api'
 
 import { useAuth } from '@/auth/useAuth'
 import { ThemeToggle } from '@/layout/ThemeToggle'
+import { API_MODE } from '@/lib/env'
 
 export function LoginPage() {
   const { login, status } = useAuth()
@@ -73,7 +74,7 @@ export function LoginPage() {
           </form>
 
           <div className="login-foot">
-            <span>演示账号：admin@example.com 或 editor@example.com（密码任意 8 位以上）</span>
+            {API_MODE === 'mock' ? <span>演示账号：admin@example.com 或 editor@example.com（密码任意 8 位以上）</span> : <span>使用管理员账号登录。</span>}
           </div>
         </div>
       </main>

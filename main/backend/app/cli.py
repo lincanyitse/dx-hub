@@ -8,11 +8,12 @@ import sys
 from datetime import UTC, datetime, timedelta
 from functools import lru_cache
 
-from sqlalchemy import delete, select
+from sqlalchemy import delete, select, text
 
 from app.core.config import Settings, get_settings
 from app.core.rbac import EDITOR_PERMISSION_CODES, PERMISSION_CODES, VIEWER_PERMISSION_CODES
 from app.core.security import hash_password
+from app.db.base import Base
 from app.db.models import (
     AdminUser,
     Category,
@@ -446,9 +447,9 @@ async def _seed_content(session, categories, tags) -> None:
     post_rows = [
         ("why-astro", "为什么我把静态站换成了 Astro", "engineering", "published", ["astro", "typescript"], 8, 1),
         ("api-contract-habits", "接口契约先行的三个小习惯", "engineering", "published", ["fastapi"], 6, 30),
-        ("freelance-year-one", "自由职业第一年：报价与排期", "essay", "published", ["freelance"], 11, 120),
+        ("freelance-year-one", "自由职业第一年：报价与排期", "essay", "published", ["freelance"], 11, 380),
         ("form-anatomy", "后台表单的 80% 都是同一件事", "tooling", "draft", [], None, None),
-        ("unocss-tokens", "用 UnoCSS 重写一份设计令牌", "tooling", "published", ["typescript"], 7, 200),
+        ("unocss-tokens", "用 UnoCSS 重写一份设计令牌", "tooling", "published", ["typescript"], 7, 520),
     ]
     for slug, title, category_slug, status, tag_slugs, minutes, days_ago in post_rows:
         if slug in posts:
@@ -650,8 +651,11 @@ async def reset_all() -> None:
             Permission,
         ):
             await session.execute(delete(model))
+        # 自增序列一并回退，种子数据的主键保持稳定（演示链接与 fixtures 依赖 id=1）。
+        tables = ", ".join(f'"{table.name}"' for table in Base.metadata.sorted_tables if table.name != "alembic_version")
+        await session.execute(text(f"TRUNCATE {tables} RESTART IDENTITY CASCADE"))
         await session.commit()
-    print("已清空数据，可重新执行 seed。")
+    print("已清空数据（含自增序列），可重新执行 seed。")
 
 
 def main() -> None:

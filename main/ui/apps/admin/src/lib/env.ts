@@ -1,6 +1,6 @@
 import { THEME_KEY } from '@dx-hub/shared'
 
-export const API_MODE: 'mock' | 'http' = import.meta.env.VITE_API_MODE === 'http' ? 'http' : 'mock'
+export const API_MODE: 'mock' | 'http' = import.meta.env.VITE_API_MODE === 'mock' ? 'mock' : 'http'
 
 export const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? ''
 
