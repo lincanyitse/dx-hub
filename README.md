@@ -151,7 +151,6 @@ dx-hub/
 ├── LICENSE
 ├── .env.example
 ├── Makefile
-├── compose.yml
 │
 ├── contracts/
 │   └── openapi.yaml              # 前后端唯一契约
@@ -162,12 +161,11 @@ dx-hub/
 │   └── api/
 │
 ├── infra/
-│   ├── docker/
-│   │   ├── web.Dockerfile
-│   │   ├── admin.Dockerfile
-│   │   └── api-fastapi.Dockerfile
 │   └── nginx/
-│       └── default.conf
+│       ├── public.conf
+│       └── admin.conf
+├── compose.yml                    # db + api + public + admin
+├── .env.example                   # 部署变量模板
 │
 ├── scripts/
 │   ├── gen-api-client.sh
@@ -206,7 +204,7 @@ dx-hub/
 
 - `contracts/openapi.yaml` 是前后端唯一契约，先改契约，再改实现。
 - `main/ui` 是前端 workspace 根，`main/backend` 是后端实现根。
-- Dockerfile 和 Nginx 配置集中在 `infra/`，本地编排用根目录 `compose.yml`。
+- 每个应用的 `Dockerfile` 与它同目录（构建上下文限制），Nginx 配置在 `infra/nginx/`，编排用根目录 `compose.yml`。
 
 ## 快速开始
 
@@ -278,6 +276,27 @@ Windows 下必须用 `python -m app.run` 启动（Selector 事件循环），直
 ### 环境变量
 
 复制 `.env.example` 为 `.env`，按本地环境填写。`.env` 不进入版本库。示例文件会在配置项确定后补充，预计包括站点地址、API 地址、对象存储、邮件和会话密钥。
+
+## 部署
+
+```bash
+cp .env.example .env   # 至少填 JWT_SECRET
+docker compose up --build
+```
+
+- 公开站：<http://localhost:8080>（首次启动用镜像内 mock 构建产物）
+- 管理后台：<http://localhost:8081>
+- API 健康检查：`/api/health`；迁移在容器启动时执行
+
+公开站是 SSG，页面在构建时取数，而 `docker compose build` 阶段 API 还没启动。因此：
+
+```bash
+docker compose up -d --build          # 先跑起来（公开站是 mock 数据）
+bash scripts/build-site.sh            # API 就绪后按真实内容重建
+docker compose cp var/site/. web:/usr/share/nginx/html/
+```
+
+若公开站连的是外部 API，直接设 `PUBLIC_API_MODE=http PUBLIC_API_BASE_URL=https://...` 后重建镜像即可。
 
 ## 文档
 

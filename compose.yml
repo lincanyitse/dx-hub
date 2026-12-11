@@ -1,0 +1,90 @@
+name: dx-hub
+
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-dxhub}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-dxhub}
+      POSTGRES_DB: ${POSTGRES_DB:-dxhub}
+    volumes:
+      - dxhub-pg:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-dxhub} -d ${POSTGRES_DB:-dxhub}"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  api:
+    build:
+      context: main/backend
+      additional_contexts:
+        contracts: ./contracts
+    environment:
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-dxhub}:${POSTGRES_PASSWORD:-dxhub}@db:5432/${POSTGRES_DB:-dxhub}
+      JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET in .env}
+      APP_ENV: ${APP_ENV:-production}
+      CORS_ORIGINS: ${CORS_ORIGINS:-}
+      SITE_URL: ${SITE_URL:-http://localhost:8080}
+      OWNER_EMAIL: ${OWNER_EMAIL:-hi@example.com}
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USERNAME: ${SMTP_USERNAME:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      SMTP_FROM: ${SMTP_FROM:-}
+      SMTP_USE_TLS: ${SMTP_USE_TLS:-true}
+      UPLOAD_DIR: /data/uploads
+    volumes:
+      - dxhub-uploads:/data/uploads
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/health')"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 20s
+
+  # 公开站是 SSG：内容在镜像构建时抓取。compose 的构建阶段早于服务启动，
+  # 因此这里默认用 mock 数据构建（可直接跑通），真实内容请用
+  # `./scripts/build-site.sh` 在 api 运行后构建并替换 dist。
+  web:
+    build:
+      context: main/ui
+      dockerfile: apps/public/Dockerfile
+      args:
+        PUBLIC_API_MODE: ${PUBLIC_API_MODE:-mock}
+        PUBLIC_API_BASE_URL: ${SITE_URL:-http://localhost:8080}
+        PUBLIC_SITE_URL: ${SITE_URL:-http://localhost:8080}
+        PUBLIC_RESUME_SLUGS: ${PUBLIC_RESUME_SLUGS:-english}
+    ports:
+      - "${WEB_PORT:-8080}:80"
+    volumes:
+      - ./infra/nginx/public.conf:/etc/nginx/conf.d/default.conf:ro
+      # 首次启动用镜像内的 mock 构建产物；真实内容用 scripts/build-site.sh
+      # 重新构建后覆盖该卷（见 README「部署」）。
+      - dxhub-site:/usr/share/nginx/html
+    depends_on:
+      api:
+        condition: service_started
+
+  admin:
+    build:
+      context: main/ui
+      dockerfile: apps/admin/Dockerfile
+      args:
+        VITE_API_MODE: http
+        VITE_API_BASE_URL: ${SITE_URL:-http://localhost:8080}
+    ports:
+      - "${ADMIN_PORT:-8081}:80"
+    volumes:
+      - ./infra/nginx/admin.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on:
+      api:
+        condition: service_healthy
+
+volumes:
+  dxhub-pg:
+  dxhub-uploads:
+  dxhub-site:
