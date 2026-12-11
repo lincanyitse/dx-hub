@@ -1,0 +1,215 @@
+"""公开站只读接口与询盘提交。"""
+
+from __future__ import annotations
+
+from typing import Annotated
+
+from fastapi import APIRouter, Depends, Query, Request
+from sqlalchemy import func, select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.core.errors import AppError
+from app.db.models import Category, DictItem, DictType, Inquiry, Post, Resume, Tag, Work
+from app.db.session import get_session
+from app.schemas.common import Items
+from app.schemas.content import Category as CategoryOut
+from app.schemas.content import (
+    InquiryCreate,
+    InquiryCreated,
+    Neighbor,
+    PostList,
+    PublicPostDetail,
+    PublicResume,
+    PublicWorkDetail,
+    WorkList,
+)
+from app.schemas.content import Tag as TagOut
+from app.schemas.system import PublicDictGroup, PublicDictItem, PublicDicts
+from app.services.rate_limit import limit_public
+from app.services.serialize import (
+    category_out,
+    post_detail,
+    post_summary,
+    resume_detail,
+    tag_out,
+    utc_now,
+    work_detail,
+    work_summary,
+)
+
+router = APIRouter(prefix="/public", tags=["Public"])
+
+Session = Annotated[AsyncSession, Depends(get_session)]
+PageQuery = Annotated[int, Query(ge=1)]
+SizeQuery = Annotated[int, Query(ge=1, le=100)]
+
+
+def _public_works_statement():
+    now = utc_now()
+    return select(Work).where(Work.status == "published", Work.published_at <= now)
+
+
+def _public_posts_statement():
+    now = utc_now()
+    return select(Post).where(Post.status == "published", Post.published_at <= now)
+
+
+# ---- works ---------------------------------------------------------------
+
+
+@router.get("/works", operation_id="publicListWorks", response_model=WorkList)
+async def list_works(
+    request: Request,
+    session: Session,
+    page: PageQuery = 1,
+    size: SizeQuery = 100,
+    tag: str | None = None,
+) -> WorkList:
+    limit_public(request)
+    statement = _public_works_statement()
+    if tag:
+        statement = statement.where(Work.tags.any(Tag.slug == tag))
+    total = (await session.execute(select(func.count()).select_from(statement.subquery()))).scalar_one()
+    rows = (await session.execute(statement.order_by(Work.sort_order, Work.id).offset((page - 1) * size).limit(size))).scalars().all()
+    return WorkList(items=[work_summary(w) for w in rows], total=total, page=page, size=size)
+
+
+@router.get("/works/{slug}", operation_id="publicGetWork", response_model=PublicWorkDetail)
+async def get_work(slug: str, session: Session) -> PublicWorkDetail:
+    visible = list((await session.execute(_public_works_statement().order_by(Work.sort_order, Work.id))).scalars().all())
+    index = next((i for i, w in enumerate(visible) if w.slug == slug), None)
+    if index is None:
+        raise AppError(404, "作品不存在")
+
+    def neighbor(i: int) -> Neighbor | None:
+        if 0 <= i < len(visible):
+            return Neighbor(slug=visible[i].slug, title=visible[i].title)
+        return None
+
+    detail = work_detail(visible[index])
+    return PublicWorkDetail(**detail.model_dump(), prev=neighbor(index - 1), next=neighbor(index + 1))
+
+
+# ---- posts ---------------------------------------------------------------
+
+
+@router.get("/posts", operation_id="publicListPosts", response_model=PostList)
+async def list_posts(
+    request: Request,
+    session: Session,
+    page: PageQuery = 1,
+    size: SizeQuery = 100,
+    category: str | None = None,
+    tag: str | None = None,
+) -> PostList:
+    limit_public(request)
+    statement = _public_posts_statement()
+    if category:
+        statement = statement.where(Post.category.has(Category.slug == category))
+    if tag:
+        statement = statement.where(Post.tags.any(Tag.slug == tag))
+    total = (await session.execute(select(func.count()).select_from(statement.subquery()))).scalar_one()
+    rows = (
+        (await session.execute(statement.order_by(Post.published_at.desc(), Post.id.desc()).offset((page - 1) * size).limit(size)))
+        .scalars()
+        .all()
+    )
+    return PostList(items=[post_summary(p) for p in rows], total=total, page=page, size=size)
+
+
+@router.get("/posts/{slug}", operation_id="publicGetPost", response_model=PublicPostDetail)
+async def get_post(slug: str, session: Session) -> PublicPostDetail:
+    visible = list((await session.execute(_public_posts_statement().order_by(Post.published_at.desc(), Post.id.desc()))).scalars().all())
+    index = next((i for i, p in enumerate(visible) if p.slug == slug), None)
+    if index is None:
+        raise AppError(404, "文章不存在")
+
+    def neighbor(i: int) -> Neighbor | None:
+        if 0 <= i < len(visible):
+            return Neighbor(slug=visible[i].slug, title=visible[i].title)
+        return None
+
+    detail = post_detail(visible[index])
+    return PublicPostDetail(**detail.model_dump(), prev=neighbor(index - 1), next=neighbor(index + 1))
+
+
+# ---- resumes -------------------------------------------------------------
+
+
+def _public_resume(resume: Resume, site_default: bool) -> PublicResume:
+    return PublicResume(**resume_detail(resume).model_dump(), is_site_default=site_default)
+
+
+@router.get("/resume", operation_id="publicGetDefaultResume", response_model=PublicResume)
+async def get_default_resume(session: Session) -> PublicResume:
+    resume = (await session.execute(select(Resume).where(Resume.is_default.is_(True)).limit(1))).scalar_one_or_none()
+    if resume is None:
+        raise AppError(404, "尚未设置默认简历")
+    return _public_resume(resume, True)
+
+
+@router.get("/resumes/{slug}", operation_id="publicGetResumeBySlug", response_model=PublicResume)
+async def get_resume(slug: str, session: Session) -> PublicResume:
+    resume = (await session.execute(select(Resume).where(Resume.slug == slug).limit(1))).scalar_one_or_none()
+    if resume is None:
+        raise AppError(404, "简历不存在")
+    return _public_resume(resume, resume.is_default)
+
+
+# ---- taxonomy ------------------------------------------------------------
+
+
+@router.get("/categories", operation_id="publicListCategories", response_model=Items[CategoryOut])
+async def list_categories(request: Request, session: Session) -> dict:
+    limit_public(request)
+    rows = (await session.execute(select(Category).order_by(Category.sort_order, Category.id))).scalars().all()
+    return {"items": [category_out(c) for c in rows]}
+
+
+@router.get("/tags", operation_id="publicListTags", response_model=Items[TagOut])
+async def list_tags(request: Request, session: Session) -> dict:
+    limit_public(request)
+    rows = (await session.execute(select(Tag).order_by(Tag.id))).scalars().all()
+    return {"items": [tag_out(t) for t in rows]}
+
+
+# ---- dicts ---------------------------------------------------------------
+
+
+@router.get("/dicts", operation_id="publicListDicts", response_model=PublicDicts)
+async def list_dicts(request: Request, session: Session) -> PublicDicts:
+    limit_public(request)
+    types = (await session.execute(select(DictType).where(DictType.status == "enabled").order_by(DictType.id))).scalars().all()
+    groups: list[PublicDictGroup] = []
+    for dict_type in types:
+        items = (
+            (
+                await session.execute(
+                    select(DictItem)
+                    .where(DictItem.type_id == dict_type.id, DictItem.status == "enabled")
+                    .order_by(DictItem.sort_order, DictItem.id)
+                )
+            )
+            .scalars()
+            .all()
+        )
+        groups.append(
+            PublicDictGroup(
+                code=dict_type.code,
+                name=dict_type.name,
+                items=[PublicDictItem(value=i.value, label=i.label, is_default=i.is_default) for i in items],
+            )
+        )
+    return PublicDicts(items=groups)
+
+
+# ---- inquiry -------------------------------------------------------------
+
+
+@router.post("/inquiries", operation_id="publicCreateInquiry", status_code=201, response_model=InquiryCreated)
+async def create_inquiry(body: InquiryCreate, session: Session) -> InquiryCreated:
+    inquiry = Inquiry(**body.model_dump())
+    session.add(inquiry)
+    await session.commit()
+    await session.refresh(inquiry)
+    return InquiryCreated(id=inquiry.id, created_at=inquiry.created_at)

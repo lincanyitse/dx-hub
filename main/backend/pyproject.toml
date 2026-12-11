@@ -1,0 +1,55 @@
+[project]
+name = "dx-hub-backend"
+version = "0.1.0"
+description = "dx-hub HTTP API"
+requires-python = ">=3.12"
+dependencies = [
+  "alembic>=1.16.5",
+  "email-validator>=2.3.0",
+  "fastapi>=0.121.0",
+  "psycopg[binary]>=3.2.10",
+  "pwdlib[argon2]>=0.3.0",
+  "pydantic-settings>=2.11.0",
+  "pyjwt>=2.10.1",
+  "sqlalchemy[asyncio]>=2.0.44",
+  "uvicorn>=0.38.0",
+]
+
+[dependency-groups]
+dev = [
+  "httpx>=0.28.1",
+  "jsonschema>=4.25.1",
+  "mypy>=1.18.2",
+  "pixeltable-pgserver>=0.7.0",
+  "pytest>=8.4.2",
+  "pytest-asyncio>=1.2.0",
+  "pyyaml>=6.0.3",
+  "ruff>=0.14.2",
+  "types-pyyaml>=6.0.12",
+]
+
+[tool.uv]
+package = false
+
+[tool.ruff]
+line-length = 140
+target-version = "py312"
+src = ["app", "migrations", "tests", "tools"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+ignore = ["B008"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["app", "tests", "tools"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "session"
+
+[tool.mypy]
+python_version = "3.12"
+files = ["app", "migrations/env.py", "tools"]
+plugins = ["pydantic.mypy"]

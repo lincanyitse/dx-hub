@@ -1,0 +1,283 @@
+"""内容域 schema：分类、标签、作品、文章、简历、询盘。"""
+
+from __future__ import annotations
+
+from datetime import datetime
+
+from pydantic import BaseModel, Field
+
+from app.schemas.common import ContentStatus, InquiryStatus, Page, ResumeLanguage
+
+SLUG_PATTERN = r"^[a-z0-9]+(?:-[a-z0-9]+)*$"
+
+
+class Category(BaseModel):
+    id: int
+    slug: str
+    name: str
+    sort_order: int
+
+
+class CategoryInput(BaseModel):
+    slug: str = Field(min_length=2, max_length=80, pattern=SLUG_PATTERN)
+    name: str = Field(min_length=1, max_length=50)
+    sort_order: int | None = None
+
+
+class Tag(BaseModel):
+    id: int
+    slug: str
+    name: str
+    color: str | None = Field(default=None, pattern=r"^#[0-9a-fA-F]{6}$")
+
+
+class TagInput(BaseModel):
+    slug: str = Field(min_length=2, max_length=80, pattern=SLUG_PATTERN)
+    name: str = Field(min_length=1, max_length=50)
+    color: str | None = Field(default=None, pattern=r"^#[0-9a-fA-F]{6}$")
+
+
+class Neighbor(BaseModel):
+    slug: str
+    title: str
+
+
+class WorkSummary(BaseModel):
+    id: int
+    slug: str
+    title: str
+    summary: str | None = None
+    year: int | None = None
+    status: ContentStatus
+    sort_order: int
+    tags: list[Tag]
+    published_at: datetime | None = None
+    created_at: datetime = None  # type: ignore[assignment]
+    updated_at: datetime
+
+
+class WorkDetail(WorkSummary):
+    body_md: str | None
+    cover_url: str | None = None
+    role: str | None = None
+    tech_stack: list[str]
+    period: str | None = None
+    external_url: str | None = None
+    seo_title: str | None = None
+    seo_description: str | None = None
+
+
+class WorkInput(BaseModel):
+    title: str | None = Field(default=None, min_length=1, max_length=200)
+    slug: str | None = Field(default=None, min_length=2, max_length=80, pattern=SLUG_PATTERN)
+    summary: str | None = None
+    body_md: str | None = None
+    cover_url: str | None = None
+    year: int | None = Field(default=None, ge=1900, le=2100)
+    role: str | None = None
+    tech_stack: list[str] | None = None
+    period: str | None = None
+    external_url: str | None = None
+    status: ContentStatus | None = None
+    sort_order: int | None = None
+    published_at: datetime | None = None
+    seo_title: str | None = Field(default=None, max_length=70)
+    seo_description: str | None = Field(default=None, max_length=160)
+    tag_ids: list[int] | None = None
+
+
+class WorkCreate(WorkInput):
+    title: str = Field(min_length=1, max_length=200)
+    slug: str = Field(min_length=2, max_length=80, pattern=SLUG_PATTERN)
+
+
+class WorkUpdate(WorkInput):
+    pass
+
+
+class WorkList(Page[WorkSummary]):
+    pass
+
+
+class PublicWorkDetail(WorkDetail):
+    prev: Neighbor | None = None
+    next: Neighbor | None = None
+
+
+class PostSummary(BaseModel):
+    id: int
+    slug: str
+    title: str
+    status: ContentStatus
+    category: Category | None
+    tags: list[Tag]
+    published_at: datetime | None = None
+    reading_minutes: int | None = None
+    created_at: datetime = None  # type: ignore[assignment]
+    updated_at: datetime
+
+
+class PostDetail(PostSummary):
+    body_md: str | None = None
+    cover_url: str | None = None
+    seo_title: str | None = None
+    seo_description: str | None = None
+
+
+class PostInput(BaseModel):
+    title: str | None = Field(default=None, min_length=1, max_length=200)
+    slug: str | None = Field(default=None, min_length=2, max_length=80, pattern=SLUG_PATTERN)
+    body_md: str | None = None
+    cover_url: str | None = None
+    category_id: int | None = None
+    status: ContentStatus | None = None
+    published_at: datetime | None = None
+    seo_title: str | None = Field(default=None, max_length=70)
+    seo_description: str | None = Field(default=None, max_length=160)
+    tag_ids: list[int] | None = None
+
+
+class PostCreate(PostInput):
+    title: str = Field(min_length=1, max_length=200)
+    slug: str = Field(min_length=2, max_length=80, pattern=SLUG_PATTERN)
+
+
+class PostUpdate(PostInput):
+    pass
+
+
+class PostList(Page[PostSummary]):
+    pass
+
+
+class PublicPostDetail(PostDetail):
+    prev: Neighbor | None = None
+    next: Neighbor | None = None
+
+
+class ResumeExperience(BaseModel):
+    period: str
+    role: str
+    org: str | None = None
+    highlights: list[str] = Field(default_factory=list)
+
+
+class ResumeEducation(BaseModel):
+    period: str
+    degree: str
+    school: str | None = None
+
+
+class ResumeContent(BaseModel):
+    experiences: list[ResumeExperience] = Field(default_factory=list)
+    education: list[ResumeEducation] = Field(default_factory=list)
+    skills: list[str] = Field(default_factory=list)
+
+
+class ResumeSummary(BaseModel):
+    id: int
+    slug: str
+    name: str
+    full_name: str
+    headline: str
+    language: ResumeLanguage
+    is_default: bool
+    updated_at: datetime
+
+
+class ResumeDetail(ResumeSummary):
+    email: str
+    location: str | None = None
+    summary: str | None = None
+    content: ResumeContent
+    pdf_url: str | None = None
+    created_at: datetime = None  # type: ignore[assignment]
+
+
+class PublicResume(ResumeDetail):
+    is_site_default: bool = None  # type: ignore[assignment]
+
+
+class ResumeInput(BaseModel):
+    slug: str | None = Field(default=None, min_length=2, max_length=80, pattern=SLUG_PATTERN)
+    name: str | None = Field(default=None, min_length=1, max_length=80)
+    full_name: str | None = Field(default=None, min_length=1, max_length=80)
+    headline: str | None = Field(default=None, min_length=1, max_length=160)
+    language: ResumeLanguage | None = None
+    email: str | None = None
+    location: str | None = None
+    summary: str | None = None
+    content: ResumeContent | None = None
+    pdf_url: str | None = None
+
+
+class ResumeCreate(ResumeInput):
+    slug: str = Field(min_length=2, max_length=80, pattern=SLUG_PATTERN)
+    name: str = Field(min_length=1, max_length=80)
+    full_name: str = Field(min_length=1, max_length=80)
+    headline: str = Field(min_length=1, max_length=160)
+    language: ResumeLanguage
+    email: str
+
+
+class ResumeUpdate(ResumeInput):
+    pass
+
+
+class ResumeList(BaseModel):
+    items: list[ResumeSummary]
+
+
+class InquirySummary(BaseModel):
+    id: int
+    name: str
+    email: str
+    project_type: str
+    budget: str
+    status: InquiryStatus
+    created_at: datetime
+    updated_at: datetime = None  # type: ignore[assignment]
+
+
+class InquiryCounts(BaseModel):
+    all: int
+    new: int
+    following: int
+    won: int
+    closed: int
+
+
+class InquiryNote(BaseModel):
+    id: int
+    body: str
+    created_at: datetime
+
+
+class InquiryDetail(InquirySummary):
+    message: str
+    notes: list[InquiryNote]
+
+
+class InquiryUpdate(BaseModel):
+    status: InquiryStatus
+
+
+class InquiryCreate(BaseModel):
+    name: str = Field(min_length=1, max_length=80)
+    email: str
+    project_type: str = Field(min_length=1, max_length=50)
+    budget: str = Field(min_length=1, max_length=50)
+    message: str = Field(min_length=1, max_length=5000)
+
+
+class InquiryCreated(BaseModel):
+    id: int
+    created_at: datetime
+
+
+class InquiryNoteCreate(BaseModel):
+    body: str = Field(min_length=1, max_length=2000)
+
+
+class InquiryList(Page[InquirySummary]):
+    counts: InquiryCounts

@@ -1,0 +1,76 @@
+"""应用配置：环境变量优先，开发时可读主仓库根目录的 .env。"""
+
+from __future__ import annotations
+
+from functools import lru_cache
+from pathlib import Path
+
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+_REPO_MARKER = Path("contracts") / "openapi.yaml"
+
+
+def find_repo_root(start: Path | None = None) -> Path | None:
+    here = (start or Path(__file__)).resolve()
+    for parent in here.parents:
+        if (parent / _REPO_MARKER).is_file():
+            return parent
+    return None
+
+
+_REPO_ROOT = find_repo_root()
+_ENV_FILE = _REPO_ROOT / ".env" if _REPO_ROOT is not None else None
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(
+        env_file=_ENV_FILE if _ENV_FILE is not None and _ENV_FILE.is_file() else None,
+        extra="ignore",
+    )
+
+    database_url: str = ""
+    cors_origins: str = ""
+    log_level: str = "INFO"
+    app_version: str = "0.1.0"
+    app_env: str = "development"
+    jwt_secret: str = "dev-only-change-me-please-32b"
+    access_token_ttl_minutes: int = 720
+    rate_limit_per_minute: int = 60
+    seed_password: str = "dxhub-dev-2026"
+
+    @property
+    def resolved_database_url(self) -> str:
+        """DATABASE_URL wins; otherwise fall back to the dev database file."""
+        if self.database_url:
+            return self.database_url
+        if _REPO_ROOT is None:
+            raise RuntimeError("不在仓库目录里运行时必须设置 DATABASE_URL")
+        url_file = _REPO_ROOT / "var" / "pg" / "dev" / "url.txt"
+        if not url_file.is_file():
+            raise RuntimeError("没有 DATABASE_URL，且未启动嵌入式数据库（python -m tools.devdb）")
+        return url_file.read_text(encoding="utf-8").strip()
+
+    @property
+    def cors_origin_list(self) -> list[str]:
+        if self.cors_origins.strip():
+            return [item.strip() for item in self.cors_origins.split(",") if item.strip()]
+        return ["http://localhost:4321", "http://localhost:5173"]
+
+    def validate_runtime(self) -> None:
+        if self.app_env != "production":
+            return
+        if len(self.jwt_secret) < 32 or "change-me" in self.jwt_secret or self.jwt_secret.startswith("dev-only"):
+            raise RuntimeError("生产环境必须设置至少 32 位的 JWT_SECRET")
+
+
+@lru_cache
+def get_settings() -> Settings:
+    settings = Settings()
+    settings.validate_runtime()
+    return settings
+
+
+def repo_root() -> Path:
+    if _REPO_ROOT is None:
+        raise RuntimeError("不在仓库目录里运行")
+    return _REPO_ROOT

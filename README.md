@@ -89,8 +89,8 @@
 | 代码格式化 | Prettier + `prettier-plugin-astro` |
 | SEO | 每页 Meta、Sitemap、RSS、结构化数据 |
 | 接口契约 | OpenAPI，唯一契约文件为 `contracts/openapi.yaml`，`packages/api` 承载生成的客户端与类型 |
-| 后端 | FastAPI（Python），依赖用 uv 管理，数据库迁移用 Alembic |
-| 后端演进 | 业务定型后迁移到 Go（`main/services/api-go` 仅作预留，不主动实现）。Java 仅为备选，同样不主动实现 |
+| 后端 | FastAPI（Python，`main/backend`），依赖用 uv 管理，数据库迁移用 Alembic，PostgreSQL 16 |
+| 后端演进 | 业务定型后视情况迁移到 Go（预留，不主动实现）。Java 仅为备选，同样不主动实现 |
 | 部署 | Docker、Docker Compose、Nginx |
 
 密钥与环境相关配置走环境变量，仓库只提交示例文件。
@@ -192,26 +192,25 @@ dx-hub/
     │   └── packages/
     │       ├── api/              # API client + 请求/响应类型
     │       └── shared/           # 纯工具函数、常量、校验逻辑
-    └── services/
-        ├── api-fastapi/          # 当前后端
-        │   ├── pyproject.toml
-        │   ├── uv.lock
-        │   ├── alembic.ini
-        │   ├── app/
-        │   ├── migrations/
-        │   └── tests/
-        └── api-go/               # 未来预留，不主动实现
+    └── backend/                  # 当前后端（FastAPI）
+        ├── pyproject.toml
+        ├── uv.lock
+        ├── alembic.ini
+        ├── app/                  # api / core / db / schemas / services
+        ├── migrations/
+        ├── tools/devdb.py        # 嵌入式 PostgreSQL
+        └── tests/
 ```
 
 约定：
 
 - `contracts/openapi.yaml` 是前后端唯一契约，先改契约，再改实现。
-- `main/ui` 是前端 workspace 根，`main/services` 下每个子目录是一个独立后端实现。
+- `main/ui` 是前端 workspace 根，`main/backend` 是后端实现根。
 - Dockerfile 和 Nginx 配置集中在 `infra/`，本地编排用根目录 `compose.yml`。
 
 ## 快速开始
 
-前端 workspace 已搭好骨架（空白页），后端尚未落地。
+前端 workspace 与后端都已落地；默认 mock 模式，切 `http` 模式即可对接真实接口。
 
 ### 前置要求
 
@@ -258,12 +257,19 @@ PUBLIC_API_MODE=http PUBLIC_API_PROXY_TARGET=http://localhost:8787 pnpm dev
 ```
 
 ```bash
-# 后端（工作目录：main/services/api-fastapi）
-cd main/services/api-fastapi
-uv sync
-uv run alembic upgrade head
-uv run uvicorn app.main:app --reload --port 8000
+# 后端（工作目录：main/backend）
+cd main/backend
+python -m venv .bootstrap && .bootstrap/Scripts/pip install uv   # 本机没有 uv 时的引导
+UV_CACHE_DIR=.uv-cache .bootstrap/Scripts/uv sync
+UV_CACHE_DIR=.uv-cache .bootstrap/Scripts/uv run python -m tools.devdb   # 另开终端：嵌入式 PostgreSQL，写入 var/pg/dev/url.txt
+UV_CACHE_DIR=.uv-cache .bootstrap/Scripts/uv run alembic upgrade head
+UV_CACHE_DIR=.uv-cache .bootstrap/Scripts/uv run python -m app.cli seed
+UV_CACHE_DIR=.uv-cache .bootstrap/Scripts/uv run python -m app.run --port 8000
 ```
+
+有外部 PostgreSQL 时设置 `DATABASE_URL=postgresql+psycopg://...`，跳过 `tools.devdb`，其余命令相同。种子账号：`admin@example.com` / `dxhub-dev-2026`（`SEED_PASSWORD` 可覆盖），`editor@example.com` 为编辑角色、`assistant@example.com` 为停用账号。
+
+Windows 下必须用 `python -m app.run` 启动（Selector 事件循环），直接 `uvicorn` 会因 psycopg 异步驱动与 ProactorEventLoop 不兼容而连不上数据库。
 
 `apps/public` 和 `apps/admin` 的 `package.json` 中 `name` 分别为 `@dx-hub/public`、`@dx-hub/admin`。两个应用都配置了 `@/*` 指向各自 `src/` 的路径别名。
 

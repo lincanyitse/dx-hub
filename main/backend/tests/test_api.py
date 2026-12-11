@@ -1,0 +1,225 @@
+from __future__ import annotations
+
+from datetime import UTC, datetime, timedelta
+
+from httpx import AsyncClient
+
+from tests.conftest import auth, login
+
+
+async def test_public_hides_drafts_and_scheduled(client: AsyncClient) -> None:
+    works = await client.get("/api/public/works")
+    assert works.status_code == 200
+    slugs = [w["slug"] for w in works.json()["items"]]
+    assert "inquiry-workflow" not in slugs
+    assert len(slugs) == 3
+
+    posts = await client.get("/api/public/posts")
+    assert [p["slug"] for p in posts.json()["items"]] == ["why-astro", "api-contract-habits", "freelance-year-one", "unocss-tokens"]
+
+
+async def test_public_work_neighbors(client: AsyncClient) -> None:
+    detail = await client.get("/api/public/works/self-serve-publisher")
+    assert detail.status_code == 200
+    body = detail.json()
+    assert body["prev"] is None
+    assert body["next"]["slug"] == "design-system-sketcher"
+
+    tail = (await client.get("/api/public/works/astro-theme-plugin")).json()
+    assert tail["next"] is None
+    assert tail["prev"]["slug"] == "design-system-sketcher"
+
+
+async def test_public_post_neighbors(client: AsyncClient) -> None:
+    body = (await client.get("/api/public/posts/why-astro")).json()
+    assert body["prev"] is None
+    assert body["next"]["slug"] == "api-contract-habits"
+
+
+async def test_public_resume_default_and_alt(client: AsyncClient) -> None:
+    default = await client.get("/api/public/resume")
+    assert default.status_code == 200
+    assert default.json()["slug"] == "main"
+    assert default.json()["is_site_default"] is True
+
+    alt = await client.get("/api/public/resumes/english")
+    assert alt.status_code == 200
+    assert alt.json()["is_site_default"] is False
+    assert (await client.get("/api/public/resumes/nope")).status_code == 404
+
+
+async def test_public_inquiry_validation(client: AsyncClient) -> None:
+    created = await client.post(
+        "/api/public/inquiries",
+        json={"name": "测试", "email": "test@example.com", "project_type": "内容站 / 博客", "budget": "2 万以内", "message": "想做一个站"},
+    )
+    assert created.status_code == 201
+    assert created.json()["id"] > 0
+
+    bad = await client.post(
+        "/api/public/inquiries",
+        json={"name": "", "email": "x", "project_type": "a", "budget": "b", "message": "c"},
+    )
+    assert bad.status_code == 422
+    assert isinstance(bad.json()["detail"], list)
+
+
+async def test_work_crud_and_slug_conflict(client: AsyncClient) -> None:
+    token = await login(client)
+    created = await client.post(
+        "/api/admin/works",
+        headers=auth(token),
+        json={"title": "新作品", "slug": "new-work", "status": "published", "tag_ids": [1]},
+    )
+    assert created.status_code == 201
+    work = created.json()
+    assert work["status"] == "published"
+    assert work["published_at"] is not None
+    assert work["tags"][0]["slug"] == "web-app"
+
+    duplicate = await client.post("/api/admin/works", headers=auth(token), json={"title": "又一", "slug": "new-work"})
+    assert duplicate.status_code == 409
+
+    updated = await client.patch(f"/api/admin/works/{work['id']}", headers=auth(token), json={"title": "改名"})
+    assert updated.status_code == 200
+    assert updated.json()["title"] == "改名"
+
+    deleted = await client.delete(f"/api/admin/works/{work['id']}", headers=auth(token))
+    assert deleted.status_code == 204
+
+
+async def test_post_publish_permission_condition(client: AsyncClient) -> None:
+    admin = await login(client)
+    created = await client.post(
+        "/api/admin/posts",
+        headers=auth(admin),
+        json={"title": "定时", "slug": "scheduled-post", "category_id": 1, "status": "draft"},
+    )
+    assert created.status_code == 201
+    post_id = created.json()["id"]
+
+    editor = await login(client, "editor@example.com")
+    # 编辑器总是发送 status；有 post:publish 所以允许。
+    published = await client.patch(
+        f"/api/admin/posts/{post_id}",
+        headers=auth(editor),
+        json={"status": "published", "published_at": (datetime.now(UTC) + timedelta(days=1)).isoformat()},
+    )
+    assert published.status_code == 200
+
+    scheduled = await client.get("/api/admin/posts?status=scheduled", headers=auth(editor))
+    assert [p["slug"] for p in scheduled.json()["items"]] == ["scheduled-post"]
+
+    public_visible = await client.get("/api/public/posts")
+    assert "scheduled-post" not in [p["slug"] for p in public_visible.json()["items"]]
+
+
+async def test_publish_requires_category(client: AsyncClient) -> None:
+    admin = await login(client)
+    response = await client.post(
+        "/api/admin/posts",
+        headers=auth(admin),
+        json={"title": "无分类", "slug": "no-category", "status": "published"},
+    )
+    assert response.status_code == 422
+
+
+async def test_resume_default_rules(client: AsyncClient) -> None:
+    admin = await login(client)
+    listed = (await client.get("/api/admin/resumes", headers=auth(admin))).json()["items"]
+    assert listed[0]["is_default"] is True
+    assert {r["slug"] for r in listed} == {"main", "english", "concise"}
+
+    alt_id = next(r["id"] for r in listed if r["slug"] == "english")
+    switched = await client.post(f"/api/admin/resumes/{alt_id}/default", headers=auth(admin))
+    assert switched.status_code == 200
+    assert switched.json()["is_default"] is True
+
+    main_id = next(r["id"] for r in listed if r["slug"] == "main")
+    default_now = next(r["id"] for r in (await client.get("/api/admin/resumes", headers=auth(admin))).json()["items"] if r["is_default"])
+    deleted = await client.delete(f"/api/admin/resumes/{default_now}", headers=auth(admin))
+    assert deleted.status_code == 409
+    assert main_id != default_now
+
+
+async def test_inquiry_counts_and_notes(client: AsyncClient) -> None:
+    admin = await login(client)
+    page = (await client.get("/api/admin/inquiries", headers=auth(admin))).json()
+    assert page["counts"]["all"] == 4
+    assert page["counts"]["new"] == 1
+    assert "message" not in page["items"][0]
+
+    inquiry_id = page["items"][0]["id"]
+    note = await client.post(f"/api/admin/inquiries/{inquiry_id}/notes", headers=auth(admin), json={"body": "已电话沟通"})
+    assert note.status_code == 201
+
+    updated = await client.patch(f"/api/admin/inquiries/{inquiry_id}", headers=auth(admin), json={"status": "won"})
+    assert updated.json()["status"] == "won"
+    assert any(n["body"] == "已电话沟通" for n in updated.json()["notes"])
+
+
+async def test_navigation_filters_and_menu_crud(client: AsyncClient) -> None:
+    editor = await login(client, "editor@example.com")
+    navigation = (await client.get("/api/admin/navigation", headers=auth(editor))).json()
+    top_level = [n["code"] for n in navigation["items"]]
+    assert "system" not in top_level
+    assert "content" in top_level
+
+    admin = await login(client)
+    menus = (await client.get("/api/admin/menus", headers=auth(admin))).json()["items"]
+    system = next(n for n in menus if n["code"] == "system")
+    assert "users" in [c["code"] for c in system["children"]]
+
+    created = await client.post(
+        "/api/admin/menus",
+        headers=auth(admin),
+        json={"code": "reports", "menu_type": "menu", "label": "报表", "path": "reports.html", "parent_id": system["id"]},
+    )
+    assert created.status_code == 201
+    menu_id = created.json()["id"]
+
+    bad_parent = await client.patch(f"/api/admin/menus/{menu_id}", headers=auth(admin), json={"parent_id": menu_id})
+    assert bad_parent.status_code == 409
+
+    children_present = await client.delete(f"/api/admin/menus/{system['id']}", headers=auth(admin))
+    assert children_present.status_code == 409
+
+    assert (await client.delete(f"/api/admin/menus/{menu_id}", headers=auth(admin))).status_code == 204
+
+
+async def test_dict_default_uniqueness(client: AsyncClient) -> None:
+    admin = await login(client)
+    types = (await client.get("/api/admin/dict-types", headers=auth(admin))).json()["items"]
+    project_type = next(t for t in types if t["code"] == "inquiry_project_type")
+    items = (await client.get(f"/api/admin/dict-types/{project_type['id']}/items", headers=auth(admin))).json()["items"]
+    target = next(i for i in items if i["value"] == "admin-console")
+
+    updated = await client.patch(
+        f"/api/admin/dict-types/{project_type['id']}/items/{target['id']}",
+        headers=auth(admin),
+        json={"value": target["value"], "label": target["label"], "is_default": True},
+    )
+    assert updated.status_code == 200
+    defaults = [
+        i
+        for i in (await client.get(f"/api/admin/dict-types/{project_type['id']}/items", headers=auth(admin))).json()["items"]
+        if i["is_default"]
+    ]
+    assert len(defaults) == 1
+    assert defaults[0]["value"] == "admin-console"
+
+    duplicate = await client.post(
+        f"/api/admin/dict-types/{project_type['id']}/items",
+        headers=auth(admin),
+        json={"value": "admin-console", "label": "重复"},
+    )
+    assert duplicate.status_code == 409
+
+
+async def test_operation_logs_recorded(client: AsyncClient) -> None:
+    admin = await login(client)
+    await client.post("/api/admin/works", headers=auth(admin), json={"title": "日志作品", "slug": "log-work"})
+    logs = (await client.get("/api/admin/logs", headers=auth(admin))).json()
+    actions = [item["action"] for item in logs["items"]]
+    assert "auth.login" in actions
+    assert "work.create" in actions
