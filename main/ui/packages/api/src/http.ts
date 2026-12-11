@@ -3,6 +3,7 @@ import { createRequester } from './http-core'
 import type {
   Category,
   CurrentUser,
+  DashboardSummary,
   DictItem,
   DictType,
   InquiryDetail,
@@ -36,6 +37,7 @@ export function createHttpClient(options: ClientOptions): AdminClient {
     logout: () => request<void>('/api/admin/auth/logout', { method: 'POST' }),
     me: () => request<CurrentUser>('/api/admin/auth/me'),
 
+    dashboard: () => request<DashboardSummary>('/api/admin/dashboard'),
     navigation: () => request<NavigationTree>('/api/admin/navigation'),
     listPermissions: () => items<Permission>('/api/admin/permissions'),
 

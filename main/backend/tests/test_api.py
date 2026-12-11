@@ -300,3 +300,14 @@ async def test_media_upload_and_delete(client: AsyncClient, tmp_path, monkeypatc
     assert deleted.status_code == 204
     assert list(tmp_path.iterdir()) == []
     assert (await client.delete(f"/api/admin/media/{asset['id']}", headers=auth(admin))).status_code == 404
+
+
+async def test_dashboard_summary(client: AsyncClient) -> None:
+    admin = await login(client)
+    summary = (await client.get("/api/admin/dashboard", headers=auth(admin))).json()
+    assert summary["counts"] == {"works": 4, "posts": 5, "resumes": 3, "inquiries": 4}
+    assert len(summary["recent_inquiries"]) == 4
+    assert summary["recent_logs"]
+
+    editor = await login(client, "editor@example.com")
+    assert (await client.get("/api/admin/dashboard", headers=auth(editor))).status_code == 200

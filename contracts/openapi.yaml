@@ -756,6 +756,25 @@ paths:
         '422':
           $ref: '#/components/responses/ValidationError'
 
+  /api/admin/dashboard:
+    get:
+      tags: [System]
+      operationId: adminDashboard
+      summary: 概览统计
+      description: 内容数量、最近询盘与最近操作。
+      x-required-permissions: [dashboard:read]
+      responses:
+        '200':
+          description: 统计结果
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DashboardSummary'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
   /api/admin/navigation:
     get:
       tags: [System]
@@ -2536,6 +2555,8 @@ components:
         - dict_item.create
         - dict_item.update
         - dict_item.delete
+        - media.create
+        - media.delete
 
     RoleRef:
       type: object
@@ -2775,6 +2796,64 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/MenuNode'
+
+    DashboardCounts:
+      type: object
+      required: [works, posts, resumes, inquiries]
+      properties:
+        works:
+          type: integer
+        posts:
+          type: integer
+        resumes:
+          type: integer
+        inquiries:
+          type: integer
+
+    DashboardRecentInquiry:
+      type: object
+      required: [id, name, status, created_at]
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        status:
+          $ref: '#/components/schemas/InquiryStatus'
+        created_at:
+          type: string
+          format: date-time
+
+    DashboardRecentLog:
+      type: object
+      required: [id, user_email, action, summary, created_at]
+      properties:
+        id:
+          type: integer
+        user_email:
+          type: string
+        action:
+          $ref: '#/components/schemas/LogAction'
+        summary:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+
+    DashboardSummary:
+      type: object
+      required: [counts, recent_inquiries, recent_logs]
+      properties:
+        counts:
+          $ref: '#/components/schemas/DashboardCounts'
+        recent_inquiries:
+          type: array
+          items:
+            $ref: '#/components/schemas/DashboardRecentInquiry'
+        recent_logs:
+          type: array
+          items:
+            $ref: '#/components/schemas/DashboardRecentLog'
 
     NavigationTree:
       $ref: '#/components/schemas/MenuTree'

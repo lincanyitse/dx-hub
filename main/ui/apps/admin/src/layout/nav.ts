@@ -14,7 +14,7 @@ export interface NavItem {
 
 /** Mockup menu paths → SPA routes. */
 const ROUTES: Record<string, string> = {
-  'dashboard.html': '/works',
+  'dashboard.html': '/',
   'works.html': '/works',
   'blog.html': '/posts',
   'inquiries.html': '/inquiries',

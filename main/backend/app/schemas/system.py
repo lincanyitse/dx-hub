@@ -6,7 +6,7 @@ from datetime import datetime
 
 from pydantic import BaseModel, Field
 
-from app.schemas.common import EntityStatus, Layout, LogActionCode, MenuType, Page, PermissionCode
+from app.schemas.common import EntityStatus, InquiryStatus, Layout, LogActionCode, MenuType, Page, PermissionCode
 
 
 class MenuNode(BaseModel):
@@ -116,6 +116,34 @@ class MediaAsset(BaseModel):
     mime_type: str
     size_bytes: int
     created_at: datetime
+
+
+class DashboardCounts(BaseModel):
+    works: int
+    posts: int
+    resumes: int
+    inquiries: int
+
+
+class DashboardRecentInquiry(BaseModel):
+    id: int
+    name: str
+    status: InquiryStatus
+    created_at: datetime
+
+
+class DashboardRecentLog(BaseModel):
+    id: int
+    user_email: str
+    action: LogActionCode
+    summary: str
+    created_at: datetime
+
+
+class DashboardSummary(BaseModel):
+    counts: DashboardCounts
+    recent_inquiries: list[DashboardRecentInquiry]
+    recent_logs: list[DashboardRecentLog]
 
 
 class OperationLog(BaseModel):

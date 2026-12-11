@@ -1,7 +1,8 @@
-import { createBrowserRouter, Navigate } from 'react-router'
+import { createBrowserRouter } from 'react-router'
 
 import { RequireAuth, RequirePermission } from '@/auth/guards'
 import { AdminShell } from '@/layout/AdminShell'
+import { DashboardPage } from '@/pages/DashboardPage'
 import { InquiriesListPage } from '@/pages/inquiries/InquiriesListPage'
 import { InquiryDetailPage } from '@/pages/inquiries/InquiryDetailPage'
 import { LoginPage } from '@/pages/login/LoginPage'
@@ -32,7 +33,14 @@ export const router = createBrowserRouter(
         {
           element: <AdminShell />,
           children: [
-            { path: '/', element: <Navigate replace to="/works" /> },
+            {
+              path: '/',
+              element: (
+                <RequirePermission codes={['dashboard:read']}>
+                  <DashboardPage />
+                </RequirePermission>
+              ),
+            },
 
             {
               path: '/works',

@@ -1,6 +1,7 @@
 import type {
   Category,
   CurrentUser,
+  DashboardSummary,
   DictItem,
   DictItemInput,
   DictType,
@@ -73,6 +74,7 @@ export interface AdminClient {
   logout(): Promise<void>
   me(): Promise<CurrentUser>
 
+  dashboard(): Promise<DashboardSummary>
   navigation(): Promise<NavigationTree>
   listPermissions(): Promise<Permission[]>
 

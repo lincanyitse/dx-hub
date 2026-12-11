@@ -169,6 +169,27 @@ export function createMockClient(options: ClientOptions): AdminClient {
       return delay(undefined)
     },
 
+    async dashboard() {
+      requireAuth()
+      const works = store.works.length
+      const posts = store.posts.length
+      const resumes = store.resumes.length
+      const inquiries = store.inquiries.length
+      return delay({
+        counts: { works, posts, resumes, inquiries },
+        recent_inquiries: store.inquiries
+          .slice()
+          .sort((a, b) => b.created_at.localeCompare(a.created_at))
+          .slice(0, 5)
+          .map((q) => ({ id: q.id, name: q.name, status: q.status, created_at: q.created_at })),
+        recent_logs: logs
+          .slice()
+          .sort((a, b) => b.created_at.localeCompare(a.created_at))
+          .slice(0, 5)
+          .map((log) => ({ id: log.id, user_email: log.user_email, action: log.action, summary: log.summary, created_at: log.created_at })),
+      })
+    },
+
     async getLayoutPreference() {
       requireAuth()
       return delay(null)

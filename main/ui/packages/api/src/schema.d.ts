@@ -361,6 +361,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/dashboard": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * 概览统计
+         * @description 内容数量、最近询盘与最近操作。
+         */
+        get: operations["adminDashboard"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/navigation": {
         parameters: {
             query?: never;
@@ -1151,7 +1171,7 @@ export interface components {
         /** @enum {string} */
         PermissionCode: "dashboard:read" | "work:read" | "work:write" | "post:read" | "post:write" | "post:publish" | "taxonomy:read" | "taxonomy:write" | "resume:read" | "resume:write" | "inquiry:read" | "inquiry:update" | "user:read" | "user:manage" | "role:read" | "role:manage" | "menu:read" | "menu:manage" | "dict:read" | "dict:manage" | "log:read" | "media:write";
         /** @enum {string} */
-        LogAction: "auth.login" | "work.create" | "work.update" | "work.delete" | "post.create" | "post.update" | "post.delete" | "post.publish" | "category.create" | "category.update" | "category.delete" | "tag.create" | "tag.update" | "tag.delete" | "resume.create" | "resume.update" | "resume.delete" | "resume.set_default" | "inquiry.update_status" | "inquiry.add_note" | "user.create" | "user.update" | "user.reset_password" | "user.change_status" | "role.create" | "role.update" | "role.delete" | "role.set_permissions" | "menu.create" | "menu.update" | "menu.delete" | "dict_type.create" | "dict_type.update" | "dict_type.delete" | "dict_item.create" | "dict_item.update" | "dict_item.delete";
+        LogAction: "auth.login" | "work.create" | "work.update" | "work.delete" | "post.create" | "post.update" | "post.delete" | "post.publish" | "category.create" | "category.update" | "category.delete" | "tag.create" | "tag.update" | "tag.delete" | "resume.create" | "resume.update" | "resume.delete" | "resume.set_default" | "inquiry.update_status" | "inquiry.add_note" | "user.create" | "user.update" | "user.reset_password" | "user.change_status" | "role.create" | "role.update" | "role.delete" | "role.set_permissions" | "menu.create" | "menu.update" | "menu.delete" | "dict_type.create" | "dict_type.update" | "dict_type.delete" | "dict_item.create" | "dict_item.update" | "dict_item.delete" | "media.create" | "media.delete";
         RoleRef: {
             id: number;
             code: string;
@@ -1251,6 +1271,32 @@ export interface components {
         };
         MenuTree: {
             items: components["schemas"]["MenuNode"][];
+        };
+        DashboardCounts: {
+            works: number;
+            posts: number;
+            resumes: number;
+            inquiries: number;
+        };
+        DashboardRecentInquiry: {
+            id: number;
+            name: string;
+            status: components["schemas"]["InquiryStatus"];
+            /** Format: date-time */
+            created_at: string;
+        };
+        DashboardRecentLog: {
+            id: number;
+            user_email: string;
+            action: components["schemas"]["LogAction"];
+            summary: string;
+            /** Format: date-time */
+            created_at: string;
+        };
+        DashboardSummary: {
+            counts: components["schemas"]["DashboardCounts"];
+            recent_inquiries: components["schemas"]["DashboardRecentInquiry"][];
+            recent_logs: components["schemas"]["DashboardRecentLog"][];
         };
         /** @description 仅含当前用户可见且未隐藏的菜单 */
         NavigationTree: components["schemas"]["MenuTree"];
@@ -2305,6 +2351,28 @@ export interface operations {
             };
             401: components["responses"]["Unauthorized"];
             422: components["responses"]["ValidationError"];
+        };
+    };
+    adminDashboard: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 统计结果 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DashboardSummary"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
         };
     };
     adminNavigation: {
