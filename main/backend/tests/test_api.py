@@ -241,3 +241,23 @@ async def test_error_bodies_match_contract_shape(client: AsyncClient) -> None:
     invalid = await client.post("/api/admin/works", headers=auth(await login(client)), json={"title": "", "slug": "x"})
     assert invalid.status_code == 422
     assert isinstance(invalid.json()["detail"], list)
+
+
+async def test_inquiry_notification_respects_smtp_config(client: AsyncClient, monkeypatch) -> None:
+    from app.core.config import get_settings
+    from app.services import notify
+
+    sent: list[tuple[str, object]] = []
+    monkeypatch.setattr(notify, "_send", lambda settings, message: sent.append((message["To"], message["Subject"])))
+
+    payload = {"name": "通知", "email": "notify@example.com", "project_type": "内容站 / 博客", "budget": "2 万以内", "message": "测试通知"}
+    await client.post("/api/public/inquiries", json=payload)
+    assert sent == []  # 未配置 SMTP 时静默跳过
+
+    settings = get_settings()
+    monkeypatch.setattr(settings, "smtp_host", "smtp.example.com")
+    monkeypatch.setattr(settings, "smtp_from", "dx-hub <no-reply@example.com>")
+    await client.post("/api/public/inquiries", json=payload)
+    assert [to for to, _ in sent] == [settings.owner_email, "notify@example.com"]
+    assert "新询盘" in sent[0][1]
+    assert "已收到" in sent[1][1]

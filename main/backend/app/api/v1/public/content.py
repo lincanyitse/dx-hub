@@ -8,6 +8,7 @@ from fastapi import APIRouter, Depends, Query, Request
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.config import get_settings
 from app.core.errors import AppError
 from app.db.models import Category, DictItem, DictType, Inquiry, Post, Resume, Tag, Work
 from app.db.session import get_session
@@ -25,6 +26,7 @@ from app.schemas.content import (
 )
 from app.schemas.content import Tag as TagOut
 from app.schemas.system import PublicDictGroup, PublicDictItem, PublicDicts
+from app.services.notify import notify_inquiry
 from app.services.rate_limit import limit_public
 from app.services.serialize import (
     category_out,
@@ -212,4 +214,5 @@ async def create_inquiry(body: InquiryCreate, session: Session) -> InquiryCreate
     session.add(inquiry)
     await session.commit()
     await session.refresh(inquiry)
+    notify_inquiry(get_settings(), inquiry)
     return InquiryCreated(id=inquiry.id, created_at=inquiry.created_at)

@@ -37,6 +37,15 @@ class Settings(BaseSettings):
     access_token_ttl_minutes: int = 720
     rate_limit_per_minute: int = 60
     seed_password: str = "dxhub-dev-2026"
+    # SMTP 未配置时询盘邮件通知静默跳过，不影响提交。
+    smtp_host: str = ""
+    smtp_port: int = 587
+    smtp_username: str = ""
+    smtp_password: str = ""
+    smtp_from: str = ""
+    smtp_use_tls: bool = True
+    owner_email: str = "hi@example.com"
+    site_url: str = "http://localhost:4321"
 
     @property
     def resolved_database_url(self) -> str:
