@@ -12,6 +12,7 @@ export type MenuTree = S['MenuTree']
 export type NavigationTree = S['NavigationTree']
 export type PermissionCode = S['PermissionCode']
 export type Permission = S['Permission']
+export type MediaAsset = S['MediaAsset']
 export type RoleRef = S['RoleRef']
 
 export type Tag = S['Tag']

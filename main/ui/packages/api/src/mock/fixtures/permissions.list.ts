@@ -150,5 +150,12 @@ export const permissionsList = {
       group_name: '系统',
       sort_order: 9,
     },
+    {
+      code: 'media:write',
+      name: '上传媒体',
+      group_code: 'system',
+      group_name: '系统',
+      sort_order: 10,
+    },
   ],
 } satisfies PermissionList

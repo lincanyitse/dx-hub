@@ -38,6 +38,7 @@ export const authLogin = {
       'dict:read',
       'dict:manage',
       'log:read',
+      'media:write',
     ],
   },
 } satisfies LoginResponse

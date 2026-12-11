@@ -261,3 +261,42 @@ async def test_inquiry_notification_respects_smtp_config(client: AsyncClient, mo
     assert [to for to, _ in sent] == [settings.owner_email, "notify@example.com"]
     assert "新询盘" in sent[0][1]
     assert "已收到" in sent[1][1]
+
+
+async def test_media_upload_and_delete(client: AsyncClient, tmp_path, monkeypatch) -> None:
+    from app.core.config import get_settings
+
+    settings = get_settings()
+    monkeypatch.setattr(settings, "upload_dir", str(tmp_path))
+
+    editor = await login(client, "editor@example.com")
+    denied = await client.post(
+        "/api/admin/media",
+        headers=auth(editor),
+        files={"file": ("a.png", b"\x89PNG", "image/png")},
+    )
+    assert denied.status_code == 403  # editor 没有 media:write
+
+    admin = await login(client)
+    uploaded = await client.post(
+        "/api/admin/media",
+        headers=auth(admin),
+        files={"file": ("cover.png", b"\x89PNG\r\n", "image/png")},
+    )
+    assert uploaded.status_code == 201, uploaded.text
+    asset = uploaded.json()
+    assert asset["mime_type"] == "image/png"
+    assert asset["url"].endswith(f"/uploads/{asset['url'].rsplit('/', 1)[-1]}")
+    assert len(list(tmp_path.iterdir())) == 1
+
+    rejected = await client.post(
+        "/api/admin/media",
+        headers=auth(admin),
+        files={"file": ("a.txt", b"hello", "text/plain")},
+    )
+    assert rejected.status_code == 422
+
+    deleted = await client.delete(f"/api/admin/media/{asset['id']}", headers=auth(admin))
+    assert deleted.status_code == 204
+    assert list(tmp_path.iterdir()) == []
+    assert (await client.delete(f"/api/admin/media/{asset['id']}", headers=auth(admin))).status_code == 404

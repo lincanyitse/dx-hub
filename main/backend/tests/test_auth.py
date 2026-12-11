@@ -12,7 +12,7 @@ async def test_login_and_me(client: AsyncClient) -> None:
     assert me.status_code == 200
     body = me.json()
     assert body["email"] == "admin@example.com"
-    assert len(body["permissions"]) == 21
+    assert len(body["permissions"]) == 22
     assert body["roles"][0]["code"] == "admin"
 
 
@@ -44,7 +44,7 @@ async def test_manage_implies_read(client: AsyncClient) -> None:
     token = await login(client)
     response = await client.get("/api/admin/permissions", headers=auth(token))
     assert response.status_code == 200
-    assert len(response.json()["items"]) == 21
+    assert len(response.json()["items"]) == 22
 
 
 async def test_password_change(client: AsyncClient) -> None:

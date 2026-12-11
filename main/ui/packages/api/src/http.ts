@@ -11,6 +11,7 @@ import type {
   LayoutPreference,
   LoginRequest,
   LoginResponse,
+  MediaAsset,
   MenuNode,
   MenuTree,
   NavigationTree,
@@ -37,6 +38,23 @@ export function createHttpClient(options: ClientOptions): AdminClient {
 
     navigation: () => request<NavigationTree>('/api/admin/navigation'),
     listPermissions: () => items<Permission>('/api/admin/permissions'),
+
+    uploadMedia: async (file) => {
+      const form = new FormData()
+      form.append('file', file)
+      const headers: Record<string, string> = { Accept: 'application/json' }
+      const token = options.getToken()
+      if (token) headers.Authorization = `Bearer ${token}`
+      const url = new URL((options.baseUrl ?? '').replace(/\/$/, '') + '/api/admin/media', location.origin)
+      const res = await fetch(url.toString(), { method: 'POST', headers, body: form })
+      const payload = await res.json().catch(() => null)
+      if (!res.ok) {
+        const detail = payload && typeof payload.detail === 'string' ? payload.detail : `请求失败（HTTP ${res.status}）`
+        throw new ApiError(res.status, detail)
+      }
+      return payload as MediaAsset
+    },
+    deleteMedia: (id) => request<void>(`/api/admin/media/${id}`, { method: 'DELETE' }),
 
     getLayoutPreference: () =>
       request<LayoutPreference>('/api/admin/preferences/layout').catch((e) => {

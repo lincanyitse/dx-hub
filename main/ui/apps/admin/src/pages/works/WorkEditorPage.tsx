@@ -5,6 +5,7 @@ import { ApiError, type Tag, type WorkCreate, type WorkDetail, type WorkUpdate }
 
 import { Can } from '@/auth/guards'
 import { useAuth } from '@/auth/useAuth'
+import { CoverUpload } from '@/components/CoverUpload'
 import { isoToLocalInput, localInputToIso } from '@/lib/format'
 
 interface FormState {
@@ -273,11 +274,7 @@ export function WorkEditorPage() {
                 <input id="link" onChange={(e) => set('external_url', e.target.value)} value={form.external_url} />
               </div>
             </div>
-            <div className="field">
-              <label>封面 URL</label>
-              <input onChange={(e) => set('cover_url', e.target.value)} placeholder="https://" value={form.cover_url} />
-              <span className="hint">本轮不做上传，先填图片地址。</span>
-            </div>
+            <CoverUpload onChange={(url) => set('cover_url', url)} value={form.cover_url} />
           </div>
         </section>
 

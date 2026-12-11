@@ -33,5 +33,6 @@ export const role1 = {
     'dict:read',
     'dict:manage',
     'log:read',
+    'media:write',
   ],
 } satisfies RoleDetail

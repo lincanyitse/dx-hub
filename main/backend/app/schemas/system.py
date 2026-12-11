@@ -110,6 +110,14 @@ class PublicDicts(BaseModel):
     items: list[PublicDictGroup]
 
 
+class MediaAsset(BaseModel):
+    id: int
+    url: str
+    mime_type: str
+    size_bytes: int
+    created_at: datetime
+
+
 class OperationLog(BaseModel):
     id: int
     user_id: int | None = None

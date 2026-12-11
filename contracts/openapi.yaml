@@ -37,6 +37,8 @@ tags:
     description: 公开站只读接口
   - name: System
     description: 用户、角色、菜单、字典与操作日志
+  - name: Media
+    description: 图片与 PDF 上传
 
 paths:
   /api/admin/auth/login:
@@ -1572,6 +1574,50 @@ paths:
         '422':
           $ref: '#/components/responses/ValidationError'
 
+  /api/admin/media:
+    post:
+      tags: [Media]
+      operationId: adminUploadMedia
+      summary: 上传图片或 PDF（multipart）
+      x-required-permissions: [media:write]
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/MediaUpload'
+      responses:
+        '201':
+          description: 已上传
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MediaAsset'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+
+  /api/admin/media/{id}:
+    delete:
+      tags: [Media]
+      operationId: adminDeleteMedia
+      summary: 删除媒体
+      x-required-permissions: [media:write]
+      parameters:
+        - $ref: '#/components/parameters/IdPath'
+      responses:
+        '204':
+          description: 已删除
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
 components:
   securitySchemes:
     bearerAuth:
@@ -2131,6 +2177,30 @@ components:
         sort_order:
           type: integer
 
+    MediaUpload:
+      type: object
+      required: [file]
+      properties:
+        file:
+          type: string
+          format: binary
+
+    MediaAsset:
+      type: object
+      required: [id, url, mime_type, size_bytes, created_at]
+      properties:
+        id:
+          type: integer
+        url:
+          type: string
+        mime_type:
+          type: string
+        size_bytes:
+          type: integer
+        created_at:
+          type: string
+          format: date-time
+
     TagInput:
       type: object
       required: [slug, name]
@@ -2424,6 +2494,7 @@ components:
         - dict:read
         - dict:manage
         - log:read
+        - media:write
 
     LogAction:
       type: string

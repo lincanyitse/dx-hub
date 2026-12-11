@@ -44,6 +44,7 @@ export function createMockClient(options: ClientOptions): AdminClient {
   let currentUser: CurrentUser | null = restored ? clone(restored.includes('editor') ? authMeEditor : authMe) : null
 
   const store = loadStore()
+  let mediaSeq = 100
   const logs: OperationLog[] = clone(logsList.items)
   let nextLogId = Math.max(...logs.map((l) => l.id)) + 1
 
@@ -149,6 +150,23 @@ export function createMockClient(options: ClientOptions): AdminClient {
     async listPermissions() {
       requireAuth()
       return delay(staticData.permissions())
+    },
+
+    async uploadMedia(file) {
+      requirePerm('media:write')
+      const asset = {
+        id: ++mediaSeq,
+        url: URL.createObjectURL(file),
+        mime_type: file.type || 'application/octet-stream',
+        size_bytes: file.size,
+        created_at: now(),
+      }
+      return delay(asset)
+    },
+
+    async deleteMedia(_id) {
+      requirePerm('media:write')
+      return delay(undefined)
     },
 
     async getLayoutPreference() {

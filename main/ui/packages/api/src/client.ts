@@ -12,6 +12,7 @@ import type {
   LayoutPreference,
   LoginRequest,
   LoginResponse,
+  MediaAsset,
   MenuInput,
   MenuNode,
   MenuTree,
@@ -74,6 +75,9 @@ export interface AdminClient {
 
   navigation(): Promise<NavigationTree>
   listPermissions(): Promise<Permission[]>
+
+  uploadMedia(file: File): Promise<MediaAsset>
+  deleteMedia(id: number): Promise<void>
 
   getLayoutPreference(): Promise<LayoutPreference | null>
   setLayoutPreference(pref: LayoutPreference): Promise<LayoutPreference>

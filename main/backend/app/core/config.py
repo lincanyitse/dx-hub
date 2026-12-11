@@ -46,6 +46,8 @@ class Settings(BaseSettings):
     smtp_use_tls: bool = True
     owner_email: str = "hi@example.com"
     site_url: str = "http://localhost:4321"
+    upload_dir: str = ""
+    max_upload_mb: int = 10
 
     @property
     def resolved_database_url(self) -> str:
@@ -58,6 +60,14 @@ class Settings(BaseSettings):
         if not url_file.is_file():
             raise RuntimeError("没有 DATABASE_URL，且未启动嵌入式数据库（python -m tools.devdb）")
         return url_file.read_text(encoding="utf-8").strip()
+
+    @property
+    def upload_path(self) -> Path:
+        if self.upload_dir:
+            return Path(self.upload_dir)
+        if _REPO_ROOT is None:
+            raise RuntimeError("不在仓库目录里运行时必须设置 UPLOAD_DIR")
+        return _REPO_ROOT / "var" / "uploads"
 
     @property
     def cors_origin_list(self) -> list[str]:

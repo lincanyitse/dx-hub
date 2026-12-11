@@ -25,6 +25,7 @@ PERMISSION_CODES: dict[str, tuple[str, str, str, int]] = {
     "dict:read": ("查看字典", "system", "系统", 46),
     "dict:manage": ("维护字典", "system", "系统", 47),
     "log:read": ("查看操作日志", "system", "系统", 48),
+    "media:write": ("上传媒体", "system", "系统", 49),
 }
 
 ALL_PERMISSION_CODES = tuple(PERMISSION_CODES)
