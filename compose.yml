@@ -2,7 +2,7 @@ name: dx-hub
 
 services:
   db:
-    image: postgres:16-alpine
+    image: ${POSTGRES_IMAGE:-postgres:16-alpine}
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-dxhub}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-dxhub}
@@ -20,6 +20,9 @@ services:
       context: main/backend
       additional_contexts:
         contracts: ./contracts
+      args:
+        BASE_IMAGE: ${BASE_IMAGE:-python:3.12-slim}
+        UV_IMAGE: ${UV_IMAGE:-ghcr.io/astral-sh/uv:0.13.14}
     environment:
       DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-dxhub}:${POSTGRES_PASSWORD:-dxhub}@db:5432/${POSTGRES_DB:-dxhub}
       JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET in .env}
@@ -54,6 +57,8 @@ services:
       context: main/ui
       dockerfile: apps/public/Dockerfile
       args:
+        NODE_IMAGE: ${NODE_IMAGE:-node:22-alpine}
+        NGINX_IMAGE: ${NGINX_IMAGE:-nginx:1.27-alpine}
         PUBLIC_API_MODE: ${PUBLIC_API_MODE:-mock}
         PUBLIC_API_BASE_URL: ${SITE_URL:-http://localhost:8080}
         PUBLIC_SITE_URL: ${SITE_URL:-http://localhost:8080}
@@ -74,8 +79,12 @@ services:
       context: main/ui
       dockerfile: apps/admin/Dockerfile
       args:
+        NODE_IMAGE: ${NODE_IMAGE:-node:22-alpine}
+        NGINX_IMAGE: ${NGINX_IMAGE:-nginx:1.27-alpine}
         VITE_API_MODE: http
-        VITE_API_BASE_URL: ${SITE_URL:-http://localhost:8080}
+        # 同源部署：后台与 API 都由本 Nginx 提供，/api 走代理即可
+        VITE_API_BASE_URL: ${ADMIN_API_BASE_URL:-}
+        VITE_BASE: ${ADMIN_BASE:-/admin/}
     ports:
       - "${ADMIN_PORT:-8081}:80"
     volumes:

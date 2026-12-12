@@ -1,8 +1,9 @@
-# syntax=docker/dockerfile:1
 # 后端镜像：构建上下文为 main/backend。
-FROM python:3.12-slim AS base
-
-COPY --from=ghcr.io/astral-sh/uv:0.13.14 /uv /uvx /bin/
+ARG BASE_IMAGE=python:3.12-slim
+ARG UV_IMAGE=ghcr.io/astral-sh/uv:0.13.14
+FROM ${UV_IMAGE} AS uv
+FROM ${BASE_IMAGE} AS base
+COPY --from=uv /uv /uvx /bin/
 
 WORKDIR /app
 ENV UV_COMPILE_BYTECODE=1 \
@@ -13,7 +14,7 @@ COPY pyproject.toml uv.lock ./
 RUN uv sync --frozen --no-dev --no-install-project
 
 # 契约供 OpenAPI 错误响应对齐（运行时读取）。
-COPY --from=contracts contracts ./contracts
+COPY --from=contracts . ./contracts
 
 COPY app ./app
 COPY migrations ./migrations
