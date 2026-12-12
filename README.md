@@ -265,7 +265,9 @@ UV_CACHE_DIR=.uv-cache .bootstrap/Scripts/uv run python -m app.cli seed
 UV_CACHE_DIR=.uv-cache .bootstrap/Scripts/uv run python -m app.run --port 8000
 ```
 
-有外部 PostgreSQL 时设置 `DATABASE_URL=postgresql+psycopg://...`，跳过 `tools.devdb`，其余命令相同。种子账号：`admin@example.com` / `dxhub-dev-2026`（`SEED_PASSWORD` 可覆盖），`editor@example.com` 为编辑角色、`assistant@example.com` 为停用账号。
+有外部 PostgreSQL 时设置 `DATABASE_URL=postgresql+psycopg://...`，跳过 `tools.devdb`，其余命令相同。
+
+`seed` 只写入权限、角色、菜单、字典与演示内容，**不创建管理员**：打开后台会进入「创建管理员」初始化页。需要演示账号时加 `--with-demo-users`（`admin@example.com` / `editor@example.com` / `assistant@example.com`，密码取 `SEED_PASSWORD`，默认 `dxhub-dev-2026`）。无浏览器场景可用 `python -m app.cli create-admin --email ... --password ...`。
 
 Windows 下必须用 `python -m app.run` 启动（Selector 事件循环），直接 `uvicorn` 会因 psycopg 异步驱动与 ProactorEventLoop 不兼容而连不上数据库。
 
@@ -285,7 +287,7 @@ docker compose up --build
 ```
 
 - 公开站：<http://localhost:8080>（首次启动用镜像内 mock 构建产物）
-- 管理后台：<http://localhost:8081>
+- 管理后台：<http://localhost:8081>；全新数据库首次打开会进入「创建管理员」页，创建后初始化入口永久关闭
 - API 健康检查：`/api/health`；迁移在容器启动时执行
 
 公开站是 SSG，页面在构建时取数，而 `docker compose build` 阶段 API 还没启动。因此：

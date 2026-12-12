@@ -6,6 +6,8 @@ import type {
   DictItemInput,
   DictType,
   DictTypeInput,
+  InitRequest,
+  InitStatus,
   InquiryDetail,
   InquiryList,
   InquiryNote,
@@ -70,6 +72,8 @@ export interface InquiryListQuery {
 }
 
 export interface AdminClient {
+  initStatus(): Promise<InitStatus>
+  init(body: InitRequest): Promise<LoginResponse>
   login(body: LoginRequest): Promise<LoginResponse>
   logout(): Promise<void>
   me(): Promise<CurrentUser>

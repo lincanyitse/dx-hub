@@ -14,6 +14,8 @@ export type PermissionCode = S['PermissionCode']
 export type Permission = S['Permission']
 export type MediaAsset = S['MediaAsset']
 export type DashboardSummary = S['DashboardSummary']
+export type InitStatus = S['InitStatus']
+export type InitRequest = S['InitRequest']
 export type RoleRef = S['RoleRef']
 
 export type Tag = S['Tag']

@@ -4,6 +4,46 @@
  */
 
 export interface paths {
+    "/api/admin/auth/init-status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * 系统是否已初始化
+         * @description 无启用中的管理员时为 false；初始化后永久为 true。
+         */
+        get: operations["adminInitStatus"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/auth/init": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 创建首个管理员
+         * @description 仅在系统未初始化时可用；成功后入口永久关闭。
+         */
+        post: operations["adminInit"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/auth/login": {
         parameters: {
             query?: never;
@@ -922,6 +962,15 @@ export interface components {
             /** Format: date-time */
             last_login_at?: string | null;
         };
+        InitStatus: {
+            initialized: boolean;
+        };
+        InitRequest: {
+            /** Format: email */
+            email: string;
+            display_name: string;
+            password: string;
+        };
         LoginRequest: {
             /** Format: email */
             email: string;
@@ -1171,7 +1220,7 @@ export interface components {
         /** @enum {string} */
         PermissionCode: "dashboard:read" | "work:read" | "work:write" | "post:read" | "post:write" | "post:publish" | "taxonomy:read" | "taxonomy:write" | "resume:read" | "resume:write" | "inquiry:read" | "inquiry:update" | "user:read" | "user:manage" | "role:read" | "role:manage" | "menu:read" | "menu:manage" | "dict:read" | "dict:manage" | "log:read" | "media:write";
         /** @enum {string} */
-        LogAction: "auth.login" | "work.create" | "work.update" | "work.delete" | "post.create" | "post.update" | "post.delete" | "post.publish" | "category.create" | "category.update" | "category.delete" | "tag.create" | "tag.update" | "tag.delete" | "resume.create" | "resume.update" | "resume.delete" | "resume.set_default" | "inquiry.update_status" | "inquiry.add_note" | "user.create" | "user.update" | "user.reset_password" | "user.change_status" | "role.create" | "role.update" | "role.delete" | "role.set_permissions" | "menu.create" | "menu.update" | "menu.delete" | "dict_type.create" | "dict_type.update" | "dict_type.delete" | "dict_item.create" | "dict_item.update" | "dict_item.delete" | "media.create" | "media.delete";
+        LogAction: "auth.login" | "auth.init" | "work.create" | "work.update" | "work.delete" | "post.create" | "post.update" | "post.delete" | "post.publish" | "category.create" | "category.update" | "category.delete" | "tag.create" | "tag.update" | "tag.delete" | "resume.create" | "resume.update" | "resume.delete" | "resume.set_default" | "inquiry.update_status" | "inquiry.add_note" | "user.create" | "user.update" | "user.reset_password" | "user.change_status" | "role.create" | "role.update" | "role.delete" | "role.set_permissions" | "menu.create" | "menu.update" | "menu.delete" | "dict_type.create" | "dict_type.update" | "dict_type.delete" | "dict_item.create" | "dict_item.update" | "dict_item.delete" | "media.create" | "media.delete";
         RoleRef: {
             id: number;
             code: string;
@@ -1479,6 +1528,52 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    adminInitStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 初始化状态 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InitStatus"];
+                };
+            };
+        };
+    };
+    adminInit: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InitRequest"];
+            };
+        };
+        responses: {
+            /** @description 已创建并登录 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LoginResponse"];
+                };
+            };
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
     adminLogin: {
         parameters: {
             query?: never;

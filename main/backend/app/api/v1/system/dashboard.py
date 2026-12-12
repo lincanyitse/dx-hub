@@ -36,9 +36,7 @@ async def dashboard(session: Session, _user: AdminUser = Depends(require("dashbo
         await _count(session, Inquiry),
     )
     recent_inquiries = (
-        (await session.execute(select(Inquiry).order_by(Inquiry.created_at.desc(), Inquiry.id.desc()).limit(5)))
-        .scalars()
-        .all()
+        (await session.execute(select(Inquiry).order_by(Inquiry.created_at.desc(), Inquiry.id.desc()).limit(5))).scalars().all()
     )
     recent_logs = (
         (await session.execute(select(OperationLog).order_by(OperationLog.created_at.desc(), OperationLog.id.desc()).limit(5)))
@@ -47,9 +45,7 @@ async def dashboard(session: Session, _user: AdminUser = Depends(require("dashbo
     )
     return DashboardSummary(
         counts=DashboardCounts(works=works, posts=posts, resumes=resumes, inquiries=inquiries),
-        recent_inquiries=[
-            DashboardRecentInquiry(id=i.id, name=i.name, status=i.status, created_at=i.created_at) for i in recent_inquiries
-        ],
+        recent_inquiries=[DashboardRecentInquiry(id=i.id, name=i.name, status=i.status, created_at=i.created_at) for i in recent_inquiries],
         recent_logs=[
             DashboardRecentLog(id=log.id, user_email=log.user_email, action=log.action, summary=log.summary, created_at=log.created_at)
             for log in recent_logs

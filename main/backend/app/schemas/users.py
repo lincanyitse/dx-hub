@@ -9,6 +9,16 @@ from pydantic import BaseModel, EmailStr, Field
 from app.schemas.common import EntityStatus, Page, PermissionCode
 
 
+class InitStatus(BaseModel):
+    initialized: bool
+
+
+class InitRequest(BaseModel):
+    email: EmailStr
+    display_name: str = Field(min_length=1, max_length=80)
+    password: str = Field(min_length=8)
+
+
 class LoginRequest(BaseModel):
     email: EmailStr
     password: str = Field(min_length=8)

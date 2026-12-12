@@ -11,6 +11,7 @@ from functools import lru_cache
 from sqlalchemy import delete, select, text
 
 from app.core.config import Settings, get_settings
+from app.core.errors import AppError
 from app.core.rbac import EDITOR_PERMISSION_CODES, PERMISSION_CODES, VIEWER_PERMISSION_CODES
 from app.core.security import hash_password
 from app.db.base import Base
@@ -36,6 +37,7 @@ from app.db.models import (
     WorkTag,
 )
 from app.db.session import get_sessionmaker
+from app.services import init as init_service
 
 if sys.platform == "win32":
     asyncio.set_event_loop_policy(asyncio.WindowsSelectorEventLoopPolicy())
@@ -270,7 +272,7 @@ TAGS = [
 ]
 
 
-async def seed(settings: Settings) -> None:
+async def seed(settings: Settings, with_demo_users: bool = False) -> None:
     async with get_sessionmaker()() as session:
         for code, (name, group_code, group_name, sort_order) in PERMISSION_CODES.items():
             if await session.get(Permission, code) is None:
@@ -302,36 +304,37 @@ async def seed(settings: Settings) -> None:
                     session.add(RolePermission(role_id=role.id, permission_code=code))
 
         users = {u.email: u for u in (await session.execute(select(AdminUser))).scalars().all()}
-        if "admin@example.com" not in users:
-            admin_user = AdminUser(
-                email="admin@example.com",
-                display_name="林澈",
-                password_hash=_seed_hash(settings.seed_password),
-                status="enabled",
-                roles=[roles["admin"]],
-            )
-            session.add(admin_user)
-            users[admin_user.email] = admin_user
-        if "editor@example.com" not in users:
-            editor_user = AdminUser(
-                email="editor@example.com",
-                display_name="周编辑",
-                password_hash=_seed_hash(settings.seed_password),
-                status="enabled",
-                roles=[roles["editor"]],
-            )
-            session.add(editor_user)
-            users[editor_user.email] = editor_user
-        if "assistant@example.com" not in users:
-            session.add(
-                AdminUser(
-                    email="assistant@example.com",
-                    display_name="实习助理",
+        if with_demo_users:
+            if "admin@example.com" not in users:
+                admin_user = AdminUser(
+                    email="admin@example.com",
+                    display_name="林澈",
                     password_hash=_seed_hash(settings.seed_password),
-                    status="disabled",
+                    status="enabled",
+                    roles=[roles["admin"]],
+                )
+                session.add(admin_user)
+                users[admin_user.email] = admin_user
+            if "editor@example.com" not in users:
+                editor_user = AdminUser(
+                    email="editor@example.com",
+                    display_name="周编辑",
+                    password_hash=_seed_hash(settings.seed_password),
+                    status="enabled",
                     roles=[roles["editor"]],
                 )
-            )
+                session.add(editor_user)
+                users[editor_user.email] = editor_user
+            if "assistant@example.com" not in users:
+                session.add(
+                    AdminUser(
+                        email="assistant@example.com",
+                        display_name="实习助理",
+                        password_hash=_seed_hash(settings.seed_password),
+                        status="disabled",
+                        roles=[roles["editor"]],
+                    )
+                )
         await session.flush()
 
         menus = {m.code: m for m in (await session.execute(select(Menu))).scalars().all()}
@@ -611,20 +614,15 @@ async def _seed_logs(session, users) -> None:
         )
 
 
-async def create_admin(email: str, password: str) -> None:
+async def create_admin(email: str, password: str, display_name: str | None = None) -> None:
     async with get_sessionmaker()() as session:
-        if (await session.execute(select(AdminUser.id).where(AdminUser.email == email.lower()))).first():
-            print(f"用户 {email} 已存在")
+        try:
+            user = await init_service.create_admin(session, email=email, password=password, display_name=display_name)
+        except AppError as exc:
+            print(exc.detail)
             return
-        role = (await session.execute(select(Role).where(Role.code == "admin"))).scalar_one_or_none()
-        if role is None:
-            role = Role(code="admin", name="管理员", is_system=True, status="enabled")
-            session.add(role)
-            await session.flush()
-        user = AdminUser(email=email.lower(), display_name=email.split("@")[0], password_hash=hash_password(password), roles=[role])
-        session.add(user)
         await session.commit()
-        print(f"已创建管理员 {email}")
+        print(f"已创建管理员 {user.email}")
 
 
 async def reset_all() -> None:
@@ -661,18 +659,20 @@ async def reset_all() -> None:
 def main() -> None:
     parser = argparse.ArgumentParser(description="dx-hub 后端命令行")
     sub = parser.add_subparsers(dest="command", required=True)
-    sub.add_parser("seed", help="写入演示数据（可重复执行）")
+    seed_parser = sub.add_parser("seed", help="写入权限、角色、菜单与演示内容（可重复执行）")
+    seed_parser.add_argument("--with-demo-users", action="store_true", help="同时创建 admin/editor/assistant 演示账号")
     admin_parser = sub.add_parser("create-admin", help="创建管理员")
     admin_parser.add_argument("--email", required=True)
     admin_parser.add_argument("--password", required=True)
+    admin_parser.add_argument("--display-name")
     sub.add_parser("reset", help="清空所有业务数据")
     args = parser.parse_args()
 
     settings = get_settings()
     if args.command == "seed":
-        asyncio.run(seed(settings))
+        asyncio.run(seed(settings, with_demo_users=args.with_demo_users))
     elif args.command == "create-admin":
-        asyncio.run(create_admin(args.email, args.password))
+        asyncio.run(create_admin(args.email, args.password, args.display_name))
     elif args.command == "reset":
         asyncio.run(reset_all())
 

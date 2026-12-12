@@ -118,6 +118,30 @@ export function createMockClient(options: ClientOptions): AdminClient {
   }
 
   return {
+    async initStatus() {
+      // 初始化标记只存在当前浏览器；首个管理员创建后即视为已初始化。
+      const initialized = sessionStorage.getItem('dxh.mock.initialized') === '1'
+      return delay({ initialized })
+    },
+
+    async init(body) {
+      if (sessionStorage.getItem('dxh.mock.initialized') === '1') throw new ApiError(409, '系统已初始化')
+      if (!body.email?.includes('@')) {
+        throw new ApiError(422, '请求校验失败', [{ loc: ['body', 'email'], msg: '邮箱格式不正确', type: 'value_error' }])
+      }
+      if (!body.password || body.password.length < 8) {
+        throw new ApiError(422, '请求校验失败', [{ loc: ['body', 'password'], msg: '密码至少 8 位', type: 'value_error' }])
+      }
+      sessionStorage.setItem('dxh.mock.initialized', '1')
+      currentUser = clone({
+        ...authMe,
+        email: body.email,
+        display_name: body.display_name,
+        roles: [{ id: 1, code: 'admin', name: '管理员' }],
+      })
+      return delay({ token: authLogin.token, user: clone(currentUser) } as LoginResponse)
+    },
+
     async login(body) {
       if (!body.password || body.password.length < 8) {
         throw new ApiError(422, '请求校验失败', [{ loc: ['body', 'password'], msg: '密码至少 8 位', type: 'value_error' }])

@@ -14,6 +14,7 @@ export function RequireAuth() {
   if (status === 'loading') {
     return <div className="boot-splash">加载中…</div>
   }
+  if (status === 'uninitialized') return <Navigate to="/init" replace />
   if (status === 'anonymous') {
     const next = encodeURIComponent(location.pathname + location.search)
     return <Navigate to={`/login?next=${next}`} replace />

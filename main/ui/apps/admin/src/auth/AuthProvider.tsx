@@ -4,7 +4,7 @@ import { createClient, type AdminClient, type CurrentUser, type LoginRequest } f
 
 import { API_BASE_URL, API_MODE, STORAGE } from '@/lib/env'
 
-export type AuthStatus = 'loading' | 'authenticated' | 'anonymous'
+export type AuthStatus = 'loading' | 'authenticated' | 'anonymous' | 'uninitialized'
 
 export interface AuthContextValue {
   client: AdminClient | null
@@ -12,6 +12,8 @@ export interface AuthContextValue {
   status: AuthStatus
   login: (body: LoginRequest) => Promise<CurrentUser>
   logout: () => Promise<void>
+  /** 初始化首个管理员，成功后直接进入已登录状态。 */
+  initialize: (body: { email: string; display_name: string; password: string }) => Promise<CurrentUser>
 }
 
 export const AuthContext = createContext<AuthContextValue | null>(null)
@@ -57,8 +59,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (cancelled) return
       setClient(c)
 
+      const init = await c.initStatus().catch(() => ({ initialized: true }))
+      if (cancelled) return
+
       if (!tokenRef.current) {
-        setStatus('anonymous')
+        setStatus(init.initialized ? 'anonymous' : 'uninitialized')
         return
       }
       try {
@@ -70,7 +75,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         if (cancelled) return
         tokenRef.current = null
         writeToken(null)
-        setStatus('anonymous')
+        setStatus(init.initialized ? 'anonymous' : 'uninitialized')
       }
     })()
 
@@ -92,6 +97,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [client],
   )
 
+  const initialize = useCallback(
+    async (body: { email: string; display_name: string; password: string }) => {
+      if (!client) throw new Error('客户端尚未就绪')
+      const res = await client.init(body)
+      tokenRef.current = res.token
+      writeToken(res.token)
+      setUser(res.user)
+      setStatus('authenticated')
+      return res.user
+    },
+    [client],
+  )
+
   const logout = useCallback(async () => {
     try {
       await client?.logout()
@@ -103,7 +121,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, [client])
 
-  const value = useMemo<AuthContextValue>(() => ({ client, user, status, login, logout }), [client, user, status, login, logout])
+  const value = useMemo<AuthContextValue>(() => ({ client, user, status, login, logout, initialize }), [client, user, status, login, logout, initialize])
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
 }

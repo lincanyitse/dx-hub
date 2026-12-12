@@ -19,6 +19,7 @@ export function LoginPage() {
   const next = params.get('next') ?? '/'
 
   if (status === 'authenticated') return <Navigate replace to={next} />
+  if (status === 'uninitialized') return <Navigate replace to="/init" />
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault()

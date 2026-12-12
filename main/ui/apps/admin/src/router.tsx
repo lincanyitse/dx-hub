@@ -3,6 +3,7 @@ import { createBrowserRouter } from 'react-router'
 import { RequireAuth, RequirePermission } from '@/auth/guards'
 import { AdminShell } from '@/layout/AdminShell'
 import { DashboardPage } from '@/pages/DashboardPage'
+import { InitPage } from '@/pages/InitPage'
 import { InquiriesListPage } from '@/pages/inquiries/InquiriesListPage'
 import { InquiryDetailPage } from '@/pages/inquiries/InquiryDetailPage'
 import { LoginPage } from '@/pages/login/LoginPage'
@@ -27,6 +28,7 @@ const basename = import.meta.env.BASE_URL.replace(/\/$/, '') || '/'
 export const router = createBrowserRouter(
   [
     { path: '/login', element: <LoginPage /> },
+    { path: '/init', element: <InitPage /> },
     {
       element: <RequireAuth />,
       children: [

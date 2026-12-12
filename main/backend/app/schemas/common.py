@@ -86,6 +86,7 @@ PERMISSION_CODES = (
 
 LOG_ACTIONS = (
     "auth.login",
+    "auth.init",
     "work.create",
     "work.update",
     "work.delete",

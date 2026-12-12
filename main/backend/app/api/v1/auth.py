@@ -12,7 +12,8 @@ from app.core.errors import AppError
 from app.core.security import create_access_token, hash_password, verify_password
 from app.db.models import AdminUser
 from app.db.session import get_session
-from app.schemas.users import ChangePasswordRequest, CurrentUser, LoginRequest, LoginResponse
+from app.schemas.users import ChangePasswordRequest, CurrentUser, InitRequest, InitStatus, LoginRequest, LoginResponse
+from app.services import init as init_service
 from app.services import logs
 from app.services.authz import effective_permissions
 from app.services.serialize import role_ref, utc_now
@@ -32,6 +33,42 @@ def current_user_out(user: AdminUser) -> CurrentUser:
     )
 
 
+def _login_response(user: AdminUser, settings: Settings) -> LoginResponse:
+    token = create_access_token(settings, user.id)
+    return LoginResponse(token=token, user=current_user_out(user))
+
+
+@router.get("/init-status", operation_id="adminInitStatus", response_model=InitStatus)
+async def init_status(session: AsyncSession = Depends(get_session)) -> InitStatus:
+    return InitStatus(initialized=await init_service.has_admin(session))
+
+
+@router.post("/init", operation_id="adminInit", response_model=LoginResponse)
+async def init_first_admin(
+    body: InitRequest,
+    request: Request,
+    session: AsyncSession = Depends(get_session),
+    settings: Settings = Depends(get_settings),
+) -> LoginResponse:
+    user = await init_service.initialize(
+        session,
+        email=str(body.email),
+        password=body.password,
+        display_name=body.display_name,
+    )
+    await logs.record(
+        session,
+        user=user,
+        user_email=user.email,
+        action="auth.init",
+        summary="初始化管理员",
+        request=request,
+    )
+    user.last_login_at = utc_now()
+    await session.commit()
+    return _login_response(user, settings)
+
+
 @router.post("/login", operation_id="adminLogin", response_model=LoginResponse)
 async def login(
     body: LoginRequest,
@@ -47,8 +84,7 @@ async def login(
     user.last_login_at = utc_now()
     await logs.record(session, user=user, user_email=user.email, action="auth.login", summary="登录后台", request=request)
     await session.commit()
-    token = create_access_token(settings, user.id)
-    return LoginResponse(token=token, user=current_user_out(user))
+    return _login_response(user, settings)
 
 
 @router.get("/me", operation_id="adminMe", response_model=CurrentUser)

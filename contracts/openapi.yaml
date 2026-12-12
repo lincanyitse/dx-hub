@@ -41,6 +41,46 @@ tags:
     description: 图片与 PDF 上传
 
 paths:
+  /api/admin/auth/init-status:
+    get:
+      tags: [Auth]
+      operationId: adminInitStatus
+      summary: 系统是否已初始化
+      description: 无启用中的管理员时为 false；初始化后永久为 true。
+      security: []
+      responses:
+        '200':
+          description: 初始化状态
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InitStatus'
+
+  /api/admin/auth/init:
+    post:
+      tags: [Auth]
+      operationId: adminInit
+      summary: 创建首个管理员
+      description: 仅在系统未初始化时可用；成功后入口永久关闭。
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InitRequest'
+      responses:
+        '200':
+          description: 已创建并登录
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LoginResponse'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+
   /api/admin/auth/login:
     post:
       tags: [Auth]
@@ -1891,6 +1931,28 @@ components:
           type: [string, 'null']
           format: date-time
 
+    InitStatus:
+      type: object
+      required: [initialized]
+      properties:
+        initialized:
+          type: boolean
+
+    InitRequest:
+      type: object
+      required: [email, display_name, password]
+      properties:
+        email:
+          type: string
+          format: email
+        display_name:
+          type: string
+          minLength: 1
+          maxLength: 80
+        password:
+          type: string
+          minLength: 8
+
     LoginRequest:
       type: object
       required: [email, password]
@@ -2519,6 +2581,7 @@ components:
       type: string
       enum:
         - auth.login
+        - auth.init
         - work.create
         - work.update
         - work.delete

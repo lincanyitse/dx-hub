@@ -6,6 +6,8 @@ import type {
   DashboardSummary,
   DictItem,
   DictType,
+  InitRequest,
+  InitStatus,
   InquiryDetail,
   InquiryList,
   InquiryNote,
@@ -33,6 +35,8 @@ export function createHttpClient(options: ClientOptions): AdminClient {
   const { request, items } = createRequester(options)
 
   return {
+    initStatus: () => request<InitStatus>('/api/admin/auth/init-status'),
+    init: (body: InitRequest) => request<LoginResponse>('/api/admin/auth/init', { method: 'POST', body }),
     login: (body: LoginRequest) => request<LoginResponse>('/api/admin/auth/login', { method: 'POST', body }),
     logout: () => request<void>('/api/admin/auth/logout', { method: 'POST' }),
     me: () => request<CurrentUser>('/api/admin/auth/me'),
