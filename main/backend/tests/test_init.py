@@ -39,6 +39,12 @@ async def test_init_status_and_create(fresh: AsyncClient) -> None:
     assert me.status_code == 200
     assert me.json()["display_name"] == "站长"
 
+    # 初始化应同时安装参考数据：导航非空、权限码齐全。
+    navigation = await fresh.get("/api/admin/navigation", headers=auth(body["token"]))
+    assert [n["code"] for n in navigation.json()["items"]]
+    permissions = await fresh.get("/api/admin/permissions", headers=auth(body["token"]))
+    assert len(permissions.json()["items"]) == 22
+
     assert (await fresh.get("/api/admin/auth/init-status")).json() == {"initialized": True}
 
 

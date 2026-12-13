@@ -8,6 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.errors import AppError
 from app.core.security import hash_password
 from app.db.models import AdminUser, Role, UserRole
+from app.services.reference_data import install_reference_data
 from app.services.repository import ensure_unique
 
 _ADMIN_LOCK_KEY = "dxhub_admin_init"
@@ -63,4 +64,6 @@ async def initialize(session: AsyncSession, *, email: str, password: str, displa
     await session.execute(text("SELECT pg_advisory_xact_lock(hashtext(:key))"), {"key": _ADMIN_LOCK_KEY})
     if await has_admin(session):
         raise AppError(409, "系统已初始化")
+    # 初始化即安装参考数据（权限、角色、菜单、字典），否则后台导航为空。
+    await install_reference_data(session)
     return await create_admin(session, email=email, password=password, display_name=display_name)

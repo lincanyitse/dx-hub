@@ -12,7 +12,6 @@ from sqlalchemy import delete, select, text
 
 from app.core.config import Settings, get_settings
 from app.core.errors import AppError
-from app.core.rbac import EDITOR_PERMISSION_CODES, PERMISSION_CODES, VIEWER_PERMISSION_CODES
 from app.core.security import hash_password
 from app.db.base import Base
 from app.db.models import (
@@ -38,6 +37,7 @@ from app.db.models import (
 )
 from app.db.session import get_sessionmaker
 from app.services import init as init_service
+from app.services.reference_data import install_reference_data
 
 if sys.platform == "win32":
     asyncio.set_event_loop_policy(asyncio.WindowsSelectorEventLoopPolicy())
@@ -52,212 +52,6 @@ def _seed_hash(password: str) -> str:
 def now_minus(days: int) -> datetime:
     return datetime.now(UTC) - timedelta(days=days)
 
-
-MENUS: list[dict] = [
-    {"code": "dashboard", "menu_type": "directory", "label": "仪表盘", "sort_order": 1},
-    {"code": "dashboard-view", "menu_type": "menu", "label": "概览", "path": "dashboard.html", "parent": "dashboard", "sort_order": 1},
-    {"code": "content", "menu_type": "directory", "label": "内容", "sort_order": 2},
-    {
-        "code": "works",
-        "menu_type": "menu",
-        "label": "作品",
-        "path": "works.html",
-        "parent": "content",
-        "sort_order": 1,
-        "permission_code": "work:read",
-    },
-    {
-        "code": "works-create",
-        "menu_type": "button",
-        "label": "新建作品",
-        "parent": "works",
-        "sort_order": 1,
-        "permission_code": "work:write",
-    },
-    {
-        "code": "works-update",
-        "menu_type": "button",
-        "label": "编辑作品",
-        "parent": "works",
-        "sort_order": 2,
-        "permission_code": "work:write",
-    },
-    {
-        "code": "works-delete",
-        "menu_type": "button",
-        "label": "删除作品",
-        "parent": "works",
-        "sort_order": 3,
-        "permission_code": "work:write",
-    },
-    {
-        "code": "blog",
-        "menu_type": "menu",
-        "label": "博客",
-        "path": "blog.html",
-        "parent": "content",
-        "sort_order": 2,
-        "permission_code": "post:read",
-    },
-    {"code": "blog-create", "menu_type": "button", "label": "新建文章", "parent": "blog", "sort_order": 1, "permission_code": "post:write"},
-    {
-        "code": "blog-publish",
-        "menu_type": "button",
-        "label": "发布文章",
-        "parent": "blog",
-        "sort_order": 2,
-        "permission_code": "post:publish",
-    },
-    {"code": "inquiries", "menu_type": "directory", "label": "询盘", "sort_order": 3},
-    {
-        "code": "inquiry-list",
-        "menu_type": "menu",
-        "label": "询盘列表",
-        "path": "inquiries.html",
-        "parent": "inquiries",
-        "sort_order": 1,
-        "permission_code": "inquiry:read",
-    },
-    {"code": "resume", "menu_type": "directory", "label": "简历", "sort_order": 4},
-    {
-        "code": "resume-list",
-        "menu_type": "menu",
-        "label": "简历列表",
-        "path": "resume-list.html",
-        "parent": "resume",
-        "sort_order": 1,
-        "permission_code": "resume:read",
-    },
-    {"code": "system", "menu_type": "directory", "label": "系统", "sort_order": 5},
-    {
-        "code": "users",
-        "menu_type": "menu",
-        "label": "用户",
-        "path": "users.html",
-        "parent": "system",
-        "sort_order": 1,
-        "permission_code": "user:read",
-    },
-    {
-        "code": "users-create",
-        "menu_type": "button",
-        "label": "新建用户",
-        "parent": "users",
-        "sort_order": 1,
-        "permission_code": "user:manage",
-    },
-    {
-        "code": "users-reset",
-        "menu_type": "button",
-        "label": "重置密码",
-        "parent": "users",
-        "sort_order": 2,
-        "permission_code": "user:manage",
-    },
-    {
-        "code": "roles",
-        "menu_type": "menu",
-        "label": "角色",
-        "path": "roles.html",
-        "parent": "system",
-        "sort_order": 2,
-        "permission_code": "role:read",
-    },
-    {
-        "code": "roles-create",
-        "menu_type": "button",
-        "label": "新建角色",
-        "parent": "roles",
-        "sort_order": 1,
-        "permission_code": "role:manage",
-    },
-    {
-        "code": "roles-set-perms",
-        "menu_type": "button",
-        "label": "设置权限",
-        "parent": "roles",
-        "sort_order": 2,
-        "permission_code": "role:manage",
-    },
-    {
-        "code": "menus",
-        "menu_type": "menu",
-        "label": "菜单",
-        "path": "menus.html",
-        "parent": "system",
-        "sort_order": 3,
-        "permission_code": "menu:read",
-    },
-    {
-        "code": "menus-create",
-        "menu_type": "button",
-        "label": "新建菜单",
-        "parent": "menus",
-        "sort_order": 1,
-        "permission_code": "menu:manage",
-    },
-    {
-        "code": "dicts",
-        "menu_type": "menu",
-        "label": "字典",
-        "path": "dict-types.html",
-        "parent": "system",
-        "sort_order": 4,
-        "permission_code": "dict:read",
-    },
-    {
-        "code": "dicts-manage",
-        "menu_type": "button",
-        "label": "维护字典",
-        "parent": "dicts",
-        "sort_order": 1,
-        "permission_code": "dict:manage",
-    },
-    {
-        "code": "logs",
-        "menu_type": "menu",
-        "label": "操作日志",
-        "path": "logs.html",
-        "parent": "system",
-        "sort_order": 5,
-        "permission_code": "log:read",
-    },
-]
-
-DICT_TYPES = [
-    (
-        "inquiry_project_type",
-        "询盘项目类型",
-        True,
-        [
-            ("content-site", "内容站 / 博客", True),
-            ("admin-console", "管理后台", False),
-            ("fullstack-product", "前后端一体的产品", False),
-            ("other", "其他", False),
-        ],
-    ),
-    (
-        "inquiry_budget",
-        "询盘预算范围",
-        True,
-        [
-            ("under-20k", "2 万以内", True),
-            ("20k-50k", "2–5 万", False),
-            ("50k-100k", "5–10 万", False),
-            ("over-100k", "10 万以上", False),
-        ],
-    ),
-    (
-        "content_tag_suggestion",
-        "内容标签建议",
-        False,
-        [
-            ("astro", "Astro", False),
-            ("typescript", "TypeScript", False),
-            ("design-system", "设计系统", False),
-        ],
-    ),
-]
 
 CATEGORIES = [("engineering", "工程", 1), ("tooling", "工具", 2), ("essay", "随笔", 3)]
 TAGS = [
@@ -274,37 +68,11 @@ TAGS = [
 
 async def seed(settings: Settings, with_demo_users: bool = False) -> None:
     async with get_sessionmaker()() as session:
-        for code, (name, group_code, group_name, sort_order) in PERMISSION_CODES.items():
-            if await session.get(Permission, code) is None:
-                session.add(Permission(code=code, name=name, group_code=group_code, group_name=group_name, sort_order=sort_order))
-        await session.flush()
-
-        roles = {r.code: r for r in (await session.execute(select(Role))).scalars().all()}
-        if "admin" not in roles:
-            admin_role = Role(code="admin", name="管理员", description="拥有全部权限", is_system=True, status="enabled")
-            session.add(admin_role)
-            roles["admin"] = admin_role
-        if "editor" not in roles:
-            editor = Role(code="editor", name="编辑", description="维护内容与询盘", is_system=False, status="enabled")
-            session.add(editor)
-            roles["editor"] = editor
-        if "viewer" not in roles:
-            viewer = Role(code="viewer", name="只读", description="只读访问", is_system=False, status="disabled")
-            session.add(viewer)
-            roles["viewer"] = viewer
-        await session.flush()
-
-        for role_code, codes in (("editor", EDITOR_PERMISSION_CODES), ("viewer", VIEWER_PERMISSION_CODES)):
-            role = roles[role_code]
-            existing = set(
-                (await session.execute(select(RolePermission.permission_code).where(RolePermission.role_id == role.id))).scalars()
-            )
-            for code in codes:
-                if code not in existing:
-                    session.add(RolePermission(role_id=role.id, permission_code=code))
+        await install_reference_data(session)
 
         users = {u.email: u for u in (await session.execute(select(AdminUser))).scalars().all()}
         if with_demo_users:
+            roles = {r.code: r for r in (await session.execute(select(Role))).scalars().all()}
             demo_users = [
                 ("admin@example.com", "林澈", "admin", "enabled"),
                 ("editor@example.com", "周编辑", "editor", "enabled"),
@@ -323,36 +91,6 @@ async def seed(settings: Settings, with_demo_users: bool = False) -> None:
                 session.add(user)
                 users[email] = user
         await session.flush()
-
-        menus = {m.code: m for m in (await session.execute(select(Menu))).scalars().all()}
-        for item in MENUS:
-            if item["code"] in menus:
-                continue
-            parent = menus.get(item.get("parent", "")) if item.get("parent") else None
-            menu = Menu(
-                parent_id=parent.id if parent else None,
-                code=item["code"],
-                menu_type=item["menu_type"],
-                label=item["label"],
-                path=item.get("path"),
-                sort_order=item["sort_order"],
-                permission_code=item.get("permission_code"),
-            )
-            session.add(menu)
-            await session.flush()
-            menus[menu.code] = menu
-        await session.flush()
-
-        dict_types = {d.code: d for d in (await session.execute(select(DictType))).scalars().all()}
-        for code, name, is_system, items in DICT_TYPES:
-            if code in dict_types:
-                continue
-            dict_type = DictType(code=code, name=name, is_system=is_system, status="enabled")
-            session.add(dict_type)
-            await session.flush()
-            for index, (value, label, is_default) in enumerate(items, start=1):
-                session.add(DictItem(type_id=dict_type.id, value=value, label=label, sort_order=index, is_default=is_default))
-            dict_types[code] = dict_type
 
         categories = {c.slug: c for c in (await session.execute(select(Category))).scalars().all()}
         for slug, name, sort_order in CATEGORIES:
@@ -376,7 +114,7 @@ async def seed(settings: Settings, with_demo_users: bool = False) -> None:
         if with_demo_users:
             print(f"种子数据完成：演示账号 admin@example.com / {settings.seed_password}")
         else:
-            print("种子数据完成（权限、角色、菜单与演示内容）；打开后台即可创建管理员。")
+            print("种子数据完成（参考数据与演示内容）；打开后台即可创建管理员。")
 
 
 async def _seed_content(session, categories, tags) -> None:
