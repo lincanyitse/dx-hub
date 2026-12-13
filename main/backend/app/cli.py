@@ -305,36 +305,23 @@ async def seed(settings: Settings, with_demo_users: bool = False) -> None:
 
         users = {u.email: u for u in (await session.execute(select(AdminUser))).scalars().all()}
         if with_demo_users:
-            if "admin@example.com" not in users:
-                admin_user = AdminUser(
-                    email="admin@example.com",
-                    display_name="林澈",
+            demo_users = [
+                ("admin@example.com", "林澈", "admin", "enabled"),
+                ("editor@example.com", "周编辑", "editor", "enabled"),
+                ("assistant@example.com", "实习助理", "editor", "disabled"),
+            ]
+            for email, display_name, role_code, status in demo_users:
+                if email in users:
+                    continue
+                user = AdminUser(
+                    email=email,
+                    display_name=display_name,
                     password_hash=_seed_hash(settings.seed_password),
-                    status="enabled",
-                    roles=[roles["admin"]],
+                    status=status,
+                    roles=[roles[role_code]],
                 )
-                session.add(admin_user)
-                users[admin_user.email] = admin_user
-            if "editor@example.com" not in users:
-                editor_user = AdminUser(
-                    email="editor@example.com",
-                    display_name="周编辑",
-                    password_hash=_seed_hash(settings.seed_password),
-                    status="enabled",
-                    roles=[roles["editor"]],
-                )
-                session.add(editor_user)
-                users[editor_user.email] = editor_user
-            if "assistant@example.com" not in users:
-                session.add(
-                    AdminUser(
-                        email="assistant@example.com",
-                        display_name="实习助理",
-                        password_hash=_seed_hash(settings.seed_password),
-                        status="disabled",
-                        roles=[roles["editor"]],
-                    )
-                )
+                session.add(user)
+                users[email] = user
         await session.flush()
 
         menus = {m.code: m for m in (await session.execute(select(Menu))).scalars().all()}
@@ -386,7 +373,10 @@ async def seed(settings: Settings, with_demo_users: bool = False) -> None:
         await _seed_inquiries(session)
         await _seed_logs(session, users)
         await session.commit()
-        print(f"种子数据完成：管理账号 admin@example.com / {settings.seed_password}")
+        if with_demo_users:
+            print(f"种子数据完成：演示账号 admin@example.com / {settings.seed_password}")
+        else:
+            print("种子数据完成（权限、角色、菜单与演示内容）；打开后台即可创建管理员。")
 
 
 async def _seed_content(session, categories, tags) -> None:

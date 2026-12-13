@@ -33,7 +33,18 @@ def current_user_out(user: AdminUser) -> CurrentUser:
     )
 
 
-def _login_response(user: AdminUser, settings: Settings) -> LoginResponse:
+async def _finish_login(
+    session: AsyncSession,
+    *,
+    user: AdminUser,
+    request: Request,
+    settings: Settings,
+    action: str,
+    summary: str,
+) -> LoginResponse:
+    user.last_login_at = utc_now()
+    await logs.record(session, user=user, user_email=user.email, action=action, summary=summary, request=request)
+    await session.commit()
     token = create_access_token(settings, user.id)
     return LoginResponse(token=token, user=current_user_out(user))
 
@@ -56,17 +67,7 @@ async def init_first_admin(
         password=body.password,
         display_name=body.display_name,
     )
-    await logs.record(
-        session,
-        user=user,
-        user_email=user.email,
-        action="auth.init",
-        summary="初始化管理员",
-        request=request,
-    )
-    user.last_login_at = utc_now()
-    await session.commit()
-    return _login_response(user, settings)
+    return await _finish_login(session, user=user, request=request, settings=settings, action="auth.init", summary="初始化管理员")
 
 
 @router.post("/login", operation_id="adminLogin", response_model=LoginResponse)
@@ -81,10 +82,7 @@ async def login(
         raise AppError(401, "邮箱或密码不正确")
     if user.status != "enabled":
         raise AppError(401, "账号已停用")
-    user.last_login_at = utc_now()
-    await logs.record(session, user=user, user_email=user.email, action="auth.login", summary="登录后台", request=request)
-    await session.commit()
-    return _login_response(user, settings)
+    return await _finish_login(session, user=user, request=request, settings=settings, action="auth.login", summary="登录后台")
 
 
 @router.get("/me", operation_id="adminMe", response_model=CurrentUser)

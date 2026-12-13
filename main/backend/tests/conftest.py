@@ -15,11 +15,9 @@ import pytest  # noqa: E402
 from alembic import command  # noqa: E402
 from alembic.config import Config  # noqa: E402
 from httpx import ASGITransport, AsyncClient  # noqa: E402
-from sqlalchemy import select  # noqa: E402
 from sqlalchemy.ext.asyncio import AsyncSession  # noqa: E402
 
 from app.core.config import get_settings  # noqa: E402
-from app.db.models import AdminUser  # noqa: E402
 from app.db.session import get_engine, reset_engine  # noqa: E402
 from app.main import create_app  # noqa: E402
 from tools.devdb import start_embedded  # noqa: E402
@@ -57,31 +55,8 @@ async def db_session(embedded_database: str) -> AsyncIterator[AsyncSession]:
 @pytest.fixture
 async def client(db_session: AsyncSession) -> AsyncIterator[AsyncClient]:
     from app.cli import seed
-    from app.services.init import create_admin
 
-    await seed(get_settings())
-    # seed 不再创建演示账号；测试统一通过共享创建逻辑建管理员。
-    await create_admin(db_session, email="admin@example.com", password="dxhub-dev-2026", display_name="林澈")
-    # 部分用例需要受限角色账号。
-    from app.core.rbac import EDITOR_PERMISSION_CODES
-    from app.core.security import hash_password
-    from app.db.models import Role, RolePermission, UserRole
-
-    editor_role = (await db_session.execute(select(Role).where(Role.code == "editor"))).scalar_one()
-    for code in EDITOR_PERMISSION_CODES:
-        if not (
-            await db_session.execute(
-                select(RolePermission).where(RolePermission.role_id == editor_role.id, RolePermission.permission_code == code).limit(1)
-            )
-        ).first():
-            db_session.add(RolePermission(role_id=editor_role.id, permission_code=code))
-    editor_user = AdminUser(
-        email="editor@example.com", display_name="周编辑", password_hash=hash_password("dxhub-dev-2026"), status="enabled"
-    )
-    db_session.add(editor_user)
-    await db_session.flush()
-    db_session.add(UserRole(user_id=editor_user.id, role_id=editor_role.id))
-    await db_session.flush()
+    await seed(get_settings(), with_demo_users=True)
     app = create_app()
     from app.db.session import get_session
 

@@ -1,6 +1,6 @@
 import { createContext, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 
-import { createClient, type AdminClient, type CurrentUser, type LoginRequest } from '@dx-hub/api'
+import { createClient, type AdminClient, type CurrentUser, type InitRequest, type LoginRequest, type LoginResponse } from '@dx-hub/api'
 
 import { API_BASE_URL, API_MODE, STORAGE } from '@/lib/env'
 
@@ -13,7 +13,7 @@ export interface AuthContextValue {
   login: (body: LoginRequest) => Promise<CurrentUser>
   logout: () => Promise<void>
   /** 初始化首个管理员，成功后直接进入已登录状态。 */
-  initialize: (body: { email: string; display_name: string; password: string }) => Promise<CurrentUser>
+  initialize: (body: InitRequest) => Promise<CurrentUser>
 }
 
 export const AuthContext = createContext<AuthContextValue | null>(null)
@@ -59,10 +59,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (cancelled) return
       setClient(c)
 
-      const init = await c.initStatus().catch(() => ({ initialized: true }))
-      if (cancelled) return
-
       if (!tokenRef.current) {
+        const init = await c.initStatus()
+        if (cancelled) return
         setStatus(init.initialized ? 'anonymous' : 'uninitialized')
         return
       }
@@ -75,6 +74,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         if (cancelled) return
         tokenRef.current = null
         writeToken(null)
+        const init = await c.initStatus().catch(() => ({ initialized: true }))
+        if (cancelled) return
         setStatus(init.initialized ? 'anonymous' : 'uninitialized')
       }
     })()
@@ -84,30 +85,28 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, [])
 
+  const applySession = useCallback((res: LoginResponse) => {
+    tokenRef.current = res.token
+    writeToken(res.token)
+    setUser(res.user)
+    setStatus('authenticated')
+    return res.user
+  }, [])
+
   const login = useCallback(
     async (body: LoginRequest) => {
       if (!client) throw new Error('客户端尚未就绪')
-      const res = await client.login(body)
-      tokenRef.current = res.token
-      writeToken(res.token)
-      setUser(res.user)
-      setStatus('authenticated')
-      return res.user
+      return applySession(await client.login(body))
     },
-    [client],
+    [client, applySession],
   )
 
   const initialize = useCallback(
-    async (body: { email: string; display_name: string; password: string }) => {
+    async (body: InitRequest) => {
       if (!client) throw new Error('客户端尚未就绪')
-      const res = await client.init(body)
-      tokenRef.current = res.token
-      writeToken(res.token)
-      setUser(res.user)
-      setStatus('authenticated')
-      return res.user
+      return applySession(await client.init(body))
     },
-    [client],
+    [client, applySession],
   )
 
   const logout = useCallback(async () => {

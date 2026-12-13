@@ -45,6 +45,8 @@ export function createMockClient(options: ClientOptions): AdminClient {
 
   const store = loadStore()
   let mediaSeq = 100
+  // 初始化标记只存在当前浏览器；首个管理员创建后即视为已初始化。
+  let initialized = sessionStorage.getItem('dxh.mock.initialized') === '1'
   const logs: OperationLog[] = clone(logsList.items)
   let nextLogId = Math.max(...logs.map((l) => l.id)) + 1
 
@@ -63,6 +65,15 @@ export function createMockClient(options: ClientOptions): AdminClient {
   const requirePerm = (code: PermissionCode) => {
     requireAuth()
     if (!can(code)) throw new ApiError(403, `缺少权限：${code}`)
+  }
+
+  function validateCredentials(body: { email?: string; password?: string }) {
+    if (!body.password || body.password.length < 8) {
+      throw new ApiError(422, '请求校验失败', [{ loc: ['body', 'password'], msg: '密码至少 8 位', type: 'value_error' }])
+    }
+    if (!body.email?.includes('@')) {
+      throw new ApiError(422, '请求校验失败', [{ loc: ['body', 'email'], msg: '邮箱格式不正确', type: 'value_error' }])
+    }
   }
 
   function log(action: string, targetType: string | null, targetId: string | null, summary: string) {
@@ -119,20 +130,13 @@ export function createMockClient(options: ClientOptions): AdminClient {
 
   return {
     async initStatus() {
-      // 初始化标记只存在当前浏览器；首个管理员创建后即视为已初始化。
-      const initialized = sessionStorage.getItem('dxh.mock.initialized') === '1'
       return delay({ initialized })
     },
 
     async init(body) {
-      if (sessionStorage.getItem('dxh.mock.initialized') === '1') throw new ApiError(409, '系统已初始化')
-      if (!body.email?.includes('@')) {
-        throw new ApiError(422, '请求校验失败', [{ loc: ['body', 'email'], msg: '邮箱格式不正确', type: 'value_error' }])
-      }
-      if (!body.password || body.password.length < 8) {
-        throw new ApiError(422, '请求校验失败', [{ loc: ['body', 'password'], msg: '密码至少 8 位', type: 'value_error' }])
-      }
-      sessionStorage.setItem('dxh.mock.initialized', '1')
+      if (initialized) throw new ApiError(409, '系统已初始化')
+      validateCredentials(body)
+      initialized = true
       currentUser = clone({
         ...authMe,
         email: body.email,
@@ -143,12 +147,7 @@ export function createMockClient(options: ClientOptions): AdminClient {
     },
 
     async login(body) {
-      if (!body.password || body.password.length < 8) {
-        throw new ApiError(422, '请求校验失败', [{ loc: ['body', 'password'], msg: '密码至少 8 位', type: 'value_error' }])
-      }
-      if (!body.email?.includes('@')) {
-        throw new ApiError(422, '请求校验失败', [{ loc: ['body', 'email'], msg: '邮箱格式不正确', type: 'value_error' }])
-      }
+      validateCredentials(body)
       currentUser = loginUser(body)
       const isEditor = currentUser.email.startsWith('editor')
       return delay({
