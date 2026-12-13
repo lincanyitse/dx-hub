@@ -118,6 +118,15 @@ class MediaAsset(BaseModel):
     created_at: datetime
 
 
+class SiteBuildStatus(BaseModel):
+    enabled: bool
+    building: bool
+    last_built_at: datetime | None = None
+    last_result: str | None = None
+    last_error: str | None = None
+    next_scheduled_at: datetime | None = None
+
+
 class DashboardCounts(BaseModel):
     works: int
     posts: int

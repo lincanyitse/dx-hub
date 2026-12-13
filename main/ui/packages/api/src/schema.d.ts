@@ -915,6 +915,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/site/rebuild": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * 公开站构建状态
+         * @description 定时构建与手动触发的最近一次结果。
+         */
+        get: operations["adminGetSiteBuildStatus"];
+        put?: never;
+        /**
+         * 手动重建公开站
+         * @description 触发一次构建（约 10–30 秒），不阻塞返回；结果通过状态接口查看。
+         */
+        post: operations["adminRebuildSite"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1341,6 +1365,17 @@ export interface components {
             summary: string;
             /** Format: date-time */
             created_at: string;
+        };
+        SiteBuildStatus: {
+            /** @description 是否配置了构建器（未配置时手动重建不可用） */
+            enabled: boolean;
+            building: boolean;
+            /** Format: date-time */
+            last_built_at?: string | null;
+            last_result?: ("success" | "failed") | null;
+            last_error?: string | null;
+            /** Format: date-time */
+            next_scheduled_at?: string | null;
         };
         DashboardSummary: {
             counts: components["schemas"]["DashboardCounts"];
@@ -3464,6 +3499,50 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+        };
+    };
+    adminGetSiteBuildStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 构建状态 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SiteBuildStatus"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    adminRebuildSite: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 已触发 */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SiteBuildStatus"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
         };
     };
 }

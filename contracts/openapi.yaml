@@ -1677,6 +1677,42 @@ paths:
         '404':
           $ref: '#/components/responses/NotFound'
 
+  /api/admin/site/rebuild:
+    get:
+      tags: [System]
+      operationId: adminGetSiteBuildStatus
+      summary: 公开站构建状态
+      description: 定时构建与手动触发的最近一次结果。
+      x-required-permissions: [menu:read]
+      responses:
+        '200':
+          description: 构建状态
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SiteBuildStatus'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    post:
+      tags: [System]
+      operationId: adminRebuildSite
+      summary: 手动重建公开站
+      description: 触发一次构建（约 10–30 秒），不阻塞返回；结果通过状态接口查看。
+      x-required-permissions: [menu:read]
+      responses:
+        '202':
+          description: 已触发
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SiteBuildStatus'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
 components:
   securitySchemes:
     bearerAuth:
@@ -2901,6 +2937,29 @@ components:
           type: string
         created_at:
           type: string
+          format: date-time
+
+    SiteBuildStatus:
+      type: object
+      required: [enabled, building]
+      properties:
+        enabled:
+          type: boolean
+          description: 是否配置了构建器（未配置时手动重建不可用）
+        building:
+          type: boolean
+        last_built_at:
+          type: [string, 'null']
+          format: date-time
+        last_result:
+          oneOf:
+            - type: string
+              enum: [success, failed]
+            - type: 'null'
+        last_error:
+          type: [string, 'null']
+        next_scheduled_at:
+          type: [string, 'null']
           format: date-time
 
     DashboardSummary:

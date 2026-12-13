@@ -213,6 +213,16 @@ export function createMockClient(options: ClientOptions): AdminClient {
       })
     },
 
+    async siteBuildStatus() {
+      requireAuth()
+      return delay({ enabled: false, building: false })
+    },
+
+    async rebuildSite() {
+      requireAuth()
+      return delay({ enabled: false, building: false })
+    },
+
     async getLayoutPreference() {
       requireAuth()
       return delay(null)

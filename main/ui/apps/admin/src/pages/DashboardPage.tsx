@@ -1,6 +1,7 @@
 import { Link } from 'react-router'
 
 import { useAuth } from '@/auth/useAuth'
+import { SiteBuildCard } from '@/components/SiteBuildCard'
 import { InquiryPill } from '@/components/table'
 import { fmtDateTime } from '@/lib/format'
 import { useAsync } from '@/lib/useAsync'
@@ -39,6 +40,8 @@ export function DashboardPage() {
           </Link>
         ))}
       </div>
+
+      <SiteBuildCard />
 
       <div style={{ display: 'grid', gap: 16, gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', marginTop: 24 }}>
         <section className="card">

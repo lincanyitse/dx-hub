@@ -48,6 +48,9 @@ class Settings(BaseSettings):
     site_url: str = "http://localhost:4321"
     upload_dir: str = ""
     max_upload_mb: int = 10
+    # 公开站构建器；留空表示未配置，手动重建返回 enabled=false。
+    site_builder_url: str = ""
+    site_builder_token: str = ""
 
     @property
     def resolved_database_url(self) -> str:

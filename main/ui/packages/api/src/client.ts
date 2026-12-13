@@ -34,6 +34,7 @@ import type {
   RoleDetail,
   RoleInput,
   RoleSummary,
+  SiteBuildStatus,
   Tag,
   UserCreate,
   UserDetail,
@@ -79,6 +80,8 @@ export interface AdminClient {
   me(): Promise<CurrentUser>
 
   dashboard(): Promise<DashboardSummary>
+  siteBuildStatus(): Promise<SiteBuildStatus>
+  rebuildSite(): Promise<SiteBuildStatus>
   navigation(): Promise<NavigationTree>
   listPermissions(): Promise<Permission[]>
 

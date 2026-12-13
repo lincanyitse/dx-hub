@@ -29,6 +29,8 @@ services:
       APP_ENV: ${APP_ENV:-production}
       CORS_ORIGINS: ${CORS_ORIGINS:-}
       SITE_URL: ${SITE_URL:-http://localhost:8080}
+      SITE_BUILDER_URL: http://builder:8790
+      SITE_BUILDER_TOKEN: ${BUILDER_TOKEN:-}
       OWNER_EMAIL: ${OWNER_EMAIL:-hi@example.com}
       SMTP_HOST: ${SMTP_HOST:-}
       SMTP_PORT: ${SMTP_PORT:-587}
@@ -73,6 +75,26 @@ services:
     depends_on:
       api:
         condition: service_started
+
+  # 公开站构建器：定时（默认 10 分钟）与手动触发重建，写入 dxhub-site 卷。
+  builder:
+    build:
+      context: main/ui
+      dockerfile: Dockerfile.builder
+      args:
+        NODE_IMAGE: ${NODE_IMAGE:-node:22-alpine}
+    environment:
+      SITE_OUT_DIR: /srv/site
+      API_BASE_URL: http://api:8000
+      SITE_URL: ${SITE_URL:-http://localhost:8080}
+      BUILDER_INTERVAL_MINUTES: ${BUILDER_INTERVAL_MINUTES:-10}
+      BUILDER_TOKEN: ${BUILDER_TOKEN:-}
+    volumes:
+      - dxhub-site:/srv/site
+    depends_on:
+      api:
+        condition: service_healthy
+    restart: unless-stopped
 
   admin:
     build:

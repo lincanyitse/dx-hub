@@ -26,6 +26,7 @@ import type {
   ResumeSummary,
   RoleDetail,
   RoleSummary,
+  SiteBuildStatus,
   Tag,
   UserDetail,
   UserList,
@@ -42,6 +43,8 @@ export function createHttpClient(options: ClientOptions): AdminClient {
     me: () => request<CurrentUser>('/api/admin/auth/me'),
 
     dashboard: () => request<DashboardSummary>('/api/admin/dashboard'),
+    siteBuildStatus: () => request<SiteBuildStatus>('/api/admin/site/rebuild'),
+    rebuildSite: () => request<SiteBuildStatus>('/api/admin/site/rebuild', { method: 'POST' }),
     navigation: () => request<NavigationTree>('/api/admin/navigation'),
     listPermissions: () => items<Permission>('/api/admin/permissions'),
 

@@ -12,6 +12,8 @@ const API_PROXY_TARGET = process.env.PUBLIC_API_PROXY_TARGET ?? 'http://localhos
 export default defineConfig({
   site: process.env.PUBLIC_SITE_URL ?? 'http://localhost:4321',
   trailingSlash: 'always',
+  // 构建器可指定输出目录（先写临时目录再原子替换）。
+  outDir: process.env.PUBLIC_OUT_DIR || undefined,
   integrations: [UnoCSS({ injectReset: true })],
   vite: {
     resolve: {
