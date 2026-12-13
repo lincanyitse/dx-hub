@@ -1,4 +1,4 @@
-import { ApiError, type AdminClient, type ClientOptions, type InquiryListQuery, type LogListQuery, type PostListQuery, type UserListQuery, type WorkListQuery } from '../client'
+import { ApiError, type AdminClient, type ClientOptions, type InquiryListQuery, type LogListQuery, type PostListQuery, type SiteBuildListQuery, type UserListQuery, type WorkListQuery } from '../client'
 import type {
   CurrentUser,
   DictItemInput,
@@ -38,6 +38,9 @@ const LATENCY = 120
 const delay = <T>(value: T): Promise<T> => new Promise((r) => setTimeout(() => r(value), LATENCY))
 const clone = <T>(v: T): T => structuredClone(v)
 const now = () => new Date().toISOString().replace(/\.\d{3}Z$/, 'Z')
+
+// mock 没有构建器，统一返回未配置。
+const UNCONFIGURED_SITE = { enabled: false, building: false } as const
 
 export function createMockClient(options: ClientOptions): AdminClient {
   const restored = options.getToken()
@@ -215,12 +218,32 @@ export function createMockClient(options: ClientOptions): AdminClient {
 
     async siteBuildStatus() {
       requireAuth()
-      return delay({ enabled: false, building: false })
+      return delay(UNCONFIGURED_SITE)
     },
 
     async rebuildSite() {
       requireAuth()
-      return delay({ enabled: false, building: false })
+      return delay(UNCONFIGURED_SITE)
+    },
+
+    async siteSettings() {
+      requireAuth()
+      return delay({ schedule_enabled: true, interval_minutes: 10, next_scheduled_at: null, updated_at: null })
+    },
+
+    async updateSiteSettings(body) {
+      requirePerm('site:rebuild')
+      if (body.interval_minutes < 1 || body.interval_minutes > 1440) {
+        throw new ApiError(422, '请求校验失败', [{ loc: ['body', 'interval_minutes'], msg: '间隔需在 1–1440 分钟之间', type: 'value_error' }])
+      }
+      return delay({ ...body, next_scheduled_at: null, updated_at: now() })
+    },
+
+    async siteBuilds(query: SiteBuildListQuery = {}) {
+      requireAuth()
+      const page = query.page ?? 1
+      const size = query.size ?? 20
+      return delay({ items: [], total: 0, page, size })
     },
 
     async getLayoutPreference() {

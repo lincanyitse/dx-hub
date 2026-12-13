@@ -34,7 +34,10 @@ import type {
   RoleDetail,
   RoleInput,
   RoleSummary,
+  SiteBuildRunList,
   SiteBuildStatus,
+  SiteBuilderSettings,
+  SiteBuilderSettingsInput,
   Tag,
   UserCreate,
   UserDetail,
@@ -82,6 +85,9 @@ export interface AdminClient {
   dashboard(): Promise<DashboardSummary>
   siteBuildStatus(): Promise<SiteBuildStatus>
   rebuildSite(): Promise<SiteBuildStatus>
+  siteSettings(): Promise<SiteBuilderSettings>
+  updateSiteSettings(body: SiteBuilderSettingsInput): Promise<SiteBuilderSettings>
+  siteBuilds(query?: SiteBuildListQuery): Promise<SiteBuildRunList>
   navigation(): Promise<NavigationTree>
   listPermissions(): Promise<Permission[]>
 
@@ -164,6 +170,11 @@ export interface LogListQuery {
   action?: string
   from?: string
   to?: string
+}
+
+export interface SiteBuildListQuery {
+  page?: number
+  size?: number
 }
 
 export interface ApiIssue {

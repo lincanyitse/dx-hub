@@ -125,6 +125,8 @@ LOG_ACTIONS = (
     "dict_item.delete",
     "media.create",
     "media.delete",
+    "site.rebuild",
+    "site.update_settings",
 )
 
 PermissionCode = Literal[ALL_PERMISSION_CODES]  # type: ignore[valid-type]

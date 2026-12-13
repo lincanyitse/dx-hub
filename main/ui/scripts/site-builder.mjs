@@ -11,30 +11,32 @@ const run = promisify(execFile)
 const OUT_DIR = process.env.SITE_OUT_DIR
 const API_BASE_URL = process.env.API_BASE_URL ?? 'http://api:8000'
 const SITE_URL = process.env.SITE_URL ?? 'http://localhost:8080'
-const INTERVAL_MINUTES = Number(process.env.BUILDER_INTERVAL_MINUTES ?? '10')
+const INTERVAL_MS = Number(process.env.BUILDER_INTERVAL_MINUTES ?? '10') * 60_000
 const PORT = Number(process.env.BUILDER_PORT ?? '8790')
 const TOKEN = process.env.BUILDER_TOKEN ?? ''
 
+// Astro 输出必须在构建目录所在的文件系统内（跨卷 rename 会 EXDEV），
+// 构建完成后再同步进挂载卷。
+const LOCAL_DIST = 'apps/public/dist'
+
 if (!OUT_DIR) throw new Error('SITE_OUT_DIR is required')
 
-const state = {
+// 与 API 的 SiteBuildStatus 同形，直接作为 /status 响应。
+const status = {
+  enabled: true,
   building: false,
-  lastBuiltAt: null,
-  lastResult: null,
-  lastError: null,
-  nextScheduledAt: null,
+  last_built_at: null,
+  last_result: null,
+  last_error: null,
+  next_scheduled_at: null,
 }
 
 async function build() {
-  if (state.building) return
-  state.building = true
+  if (status.building) return
+  status.building = true
   const started = Date.now()
   try {
-    // Astro 输出必须在构建目录所在的文件系统内（跨卷 rename 会 EXDEV），
-    // 构建完成后再复制进挂载卷。
-    const localDist = '/repo/apps/public/dist'
     await run('pnpm', ['--filter', '@dx-hub/public', 'build'], {
-      cwd: '/repo',
       env: {
         ...process.env,
         PUBLIC_API_MODE: 'http',
@@ -43,29 +45,18 @@ async function build() {
       },
       timeout: 5 * 60 * 1000,
     })
-    await run('sh', ['-c', `rm -rf "${OUT_DIR}"/_astro "${OUT_DIR}"/blog "${OUT_DIR}"/works "${OUT_DIR}"/resume "${OUT_DIR}"/resumes "${OUT_DIR}"/contact "${OUT_DIR}"/*.html "${OUT_DIR}"/*.xml`])
-    await run('sh', ['-c', `cp -r "${localDist}"/. "${OUT_DIR}"/`])
-    state.lastResult = 'success'
-    state.lastError = null
+    // --delete 同时清掉已删除页面的残留。
+    await run('rsync', ['-a', '--delete', `${LOCAL_DIST}/`, `${OUT_DIR}/`])
+    status.last_result = 'success'
+    status.last_error = null
     console.log(`[builder] rebuilt in ${Date.now() - started}ms`)
   } catch (err) {
-    state.lastResult = 'failed'
-    state.lastError = String(err?.stderr ?? err?.message ?? err).slice(0, 2000)
-    console.error('[builder] build failed:', state.lastError)
+    status.last_result = 'failed'
+    status.last_error = String(err?.stderr ?? err?.message ?? err).slice(0, 2000)
+    console.error('[builder] build failed:', status.last_error)
   } finally {
-    state.building = false
-    state.lastBuiltAt = new Date().toISOString()
-  }
-}
-
-function status() {
-  return {
-    enabled: true,
-    building: state.building,
-    last_built_at: state.lastBuiltAt,
-    last_result: state.lastResult,
-    last_error: state.lastError,
-    next_scheduled_at: state.nextScheduledAt,
+    status.building = false
+    status.last_built_at = new Date().toISOString()
   }
 }
 
@@ -75,19 +66,19 @@ const server = createServer((req, res) => {
     res.end(JSON.stringify(body))
   }
 
-  if (req.method === 'GET' && req.url === '/status') return send(200, status())
+  if (req.method === 'GET' && req.url === '/status') return send(200, status)
   if (req.method === 'POST' && req.url === '/rebuild') {
     if (TOKEN && req.headers.authorization !== `Bearer ${TOKEN}`) return send(401, { detail: 'unauthorized' })
-    if (state.building) return send(409, { detail: 'build already running' })
+    if (status.building) return send(409, { detail: 'build already running' })
     void build()
-    return send(202, status())
+    return send(202, status)
   }
   send(404, { detail: 'not found' })
 })
 
 server.listen(PORT, () => {
-  console.log(`[builder] listening on ${PORT}, out=${OUT_DIR}, interval=${INTERVAL_MINUTES}m`)
-  if (INTERVAL_MINUTES > 0) {
+  console.log(`[builder] listening on ${PORT}, out=${OUT_DIR}, interval=${INTERVAL_MS / 60_000}m`)
+  if (INTERVAL_MS > 0) {
     void schedule()
   } else {
     console.log('[builder] scheduled builds disabled')
@@ -96,9 +87,8 @@ server.listen(PORT, () => {
 
 async function schedule() {
   for (;;) {
-    const next = new Date(Date.now() + INTERVAL_MINUTES * 60_000)
-    state.nextScheduledAt = next.toISOString()
-    await new Promise((r) => setTimeout(r, INTERVAL_MINUTES * 60_000))
+    status.next_scheduled_at = new Date(Date.now() + INTERVAL_MS).toISOString()
+    await new Promise((r) => setTimeout(r, INTERVAL_MS))
     await build()
   }
 }

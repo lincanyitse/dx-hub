@@ -1,66 +1,82 @@
-"""公开站构建状态与手动触发：转发到 builder 容器。"""
+"""公开站管理：状态、手动重建、定时设置与构建历史。"""
 
 from __future__ import annotations
 
-import httpx
-from fastapi import APIRouter, Depends
+from typing import Annotated
+
+from fastapi import APIRouter, Depends, Query, Request
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import require
 from app.core.config import Settings, get_settings
 from app.db.models import AdminUser
-from app.schemas.system import SiteBuildStatus
+from app.db.session import get_session
+from app.schemas.system import (
+    SiteBuilderSettings,
+    SiteBuilderSettingsInput,
+    SiteBuildRunList,
+    SiteBuildStatus,
+)
+from app.services import logs, site_builder
 
 router = APIRouter(prefix="/admin/site", tags=["System"])
 
-_TIMEOUT = httpx.Timeout(5.0)
-
-
-def _url(settings: Settings, path: str) -> str:
-    return settings.site_builder_url.rstrip("/") + path
-
-
-def _headers(settings: Settings) -> dict[str, str]:
-    return {"Authorization": f"Bearer {settings.site_builder_token}"} if settings.site_builder_token else {}
-
-
-def _disabled() -> SiteBuildStatus:
-    return SiteBuildStatus(enabled=False, building=False)
-
-
-async def _status(settings: Settings) -> SiteBuildStatus:
-    if not settings.site_builder_url:
-        return _disabled()
-    try:
-        async with httpx.AsyncClient(timeout=_TIMEOUT) as client:
-            res = await client.get(_url(settings, "/status"))
-            res.raise_for_status()
-            return SiteBuildStatus(**res.json())
-    except Exception:  # noqa: BLE001
-        # 构建器未启动或不可达时仍返回可用结构，前端据此显示状态。
-        return SiteBuildStatus(enabled=True, building=False, last_result="failed", last_error="builder unreachable")
+Session = Annotated[AsyncSession, Depends(get_session)]
 
 
 @router.get("/rebuild", operation_id="adminGetSiteBuildStatus", response_model=SiteBuildStatus)
 async def site_build_status(
     settings: Settings = Depends(get_settings),
-    _user: AdminUser = Depends(require("menu:read")),
+    _user: AdminUser = Depends(require("site:read")),
 ) -> SiteBuildStatus:
-    return await _status(settings)
+    return await site_builder.status(settings)
 
 
 @router.post("/rebuild", operation_id="adminRebuildSite", status_code=202, response_model=SiteBuildStatus)
 async def rebuild_site(
+    request: Request,
+    session: Session,
     settings: Settings = Depends(get_settings),
-    _user: AdminUser = Depends(require("menu:read")),
+    user: AdminUser = Depends(require("site:rebuild")),
 ) -> SiteBuildStatus:
-    if not settings.site_builder_url:
-        return _disabled()
-    try:
-        async with httpx.AsyncClient(timeout=_TIMEOUT) as client:
-            res = await client.post(_url(settings, "/rebuild"), headers=_headers(settings))
-            if res.status_code == 409:
-                return await _status(settings)
-            res.raise_for_status()
-            return SiteBuildStatus(**res.json())
-    except Exception:  # noqa: BLE001
-        return SiteBuildStatus(enabled=True, building=False, last_result="failed", last_error="builder unreachable")
+    result = await site_builder.rebuild_now(session, settings, triggered_by=user.email)
+    if result.enabled and result.building:
+        await logs.record(session, user=user, user_email=user.email, action="site.rebuild", summary="手动重建公开站", request=request)
+        await session.commit()
+    return result
+
+
+@router.get("/settings", operation_id="adminGetSiteSettings", response_model=SiteBuilderSettings)
+async def get_site_settings(
+    session: Session,
+    settings: Settings = Depends(get_settings),
+    _user: AdminUser = Depends(require("site:read")),
+) -> SiteBuilderSettings:
+    return await site_builder.get_settings(session, settings)
+
+
+@router.put("/settings", operation_id="adminUpdateSiteSettings", response_model=SiteBuilderSettings)
+async def update_site_settings(
+    body: SiteBuilderSettingsInput,
+    request: Request,
+    session: Session,
+    settings: Settings = Depends(get_settings),
+    user: AdminUser = Depends(require("site:rebuild")),
+) -> SiteBuilderSettings:
+    result = await site_builder.update_settings(session, settings, body)
+    state = "启用" if body.schedule_enabled else "关闭"
+    summary = f"公开站定时构建：{state}，每 {body.interval_minutes} 分钟"
+    await logs.record(session, user=user, user_email=user.email, action="site.update_settings", summary=summary, request=request)
+    await session.commit()
+    return result
+
+
+@router.get("/builds", operation_id="adminListSiteBuilds", response_model=SiteBuildRunList)
+async def list_site_builds(
+    session: Session,
+    page: Annotated[int, Query(ge=1)] = 1,
+    size: Annotated[int, Query(ge=1, le=100)] = 20,
+    _user: AdminUser = Depends(require("site:read")),
+) -> SiteBuildRunList:
+    items, total = await site_builder.list_runs(session, page=page, size=size)
+    return SiteBuildRunList(items=items, total=total, page=page, size=size)

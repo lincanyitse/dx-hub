@@ -23,6 +23,7 @@ function codeForPath(pathname: string): string | null {
   if (pathname.startsWith('/system/menus')) return 'menus'
   if (pathname.startsWith('/system/dicts')) return 'dicts'
   if (pathname.startsWith('/system/logs')) return 'logs'
+  if (pathname.startsWith('/system/site')) return 'site'
   return null
 }
 

@@ -87,7 +87,8 @@ services:
       SITE_OUT_DIR: /srv/site
       API_BASE_URL: http://api:8000
       SITE_URL: ${SITE_URL:-http://localhost:8080}
-      BUILDER_INTERVAL_MINUTES: ${BUILDER_INTERVAL_MINUTES:-10}
+      # 定时由 API 调度（后台可配置），builder 自身不排程，只保留启动构建。
+      BUILDER_INTERVAL_MINUTES: "0"
       BUILDER_TOKEN: ${BUILDER_TOKEN:-}
     volumes:
       - dxhub-site:/srv/site

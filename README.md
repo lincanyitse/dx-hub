@@ -300,6 +300,8 @@ docker compose cp var/site/. web:/usr/share/nginx/html/
 
 若公开站连的是外部 API，直接设 `PUBLIC_API_MODE=http PUBLIC_API_BASE_URL=https://...` 后重建镜像即可。
 
+部署后由 `builder` 服务自动重建：容器启动时先构建一次，之后可在后台「系统 → 公开站」手动重建，或启用定时重建（间隔可改、立即生效）。构建历史也在该页面查看。已有部署升级后需执行一次 `docker compose exec api python -m app.cli seed` 以安装新增的菜单与权限（幂等）。
+
 ## 文档
 
 - [项目需求文档](docs/PRD.md)

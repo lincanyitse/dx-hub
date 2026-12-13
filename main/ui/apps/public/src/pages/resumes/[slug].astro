@@ -5,22 +5,12 @@ import type { PublicResume } from '@dx-hub/api/public'
 
 import ResumeView from '@/components/ResumeView.astro'
 import BaseLayout from '@/layouts/BaseLayout.astro'
-import { publicClient } from '@/lib/client'
-import { RESUME_SLUGS } from '@/lib/env'
+import { getPublishedResumes, publicClient } from '@/lib/client'
 
 export const getStaticPaths: GetStaticPaths = async () => {
   const client = await publicClient()
-  // 声明的 slug 可能尚未发布，构建时跳过不存在的版本。
-  const results = await Promise.all(
-    RESUME_SLUGS.map(async (slug) => {
-      try {
-        return { params: { slug }, props: { resume: await client.getResume(slug) } }
-      } catch {
-        return null
-      }
-    }),
-  )
-  return results.filter((r) => r !== null)
+  // 只有已发布的版本才有页面。
+  return (await getPublishedResumes(client)).map((resume) => ({ params: { slug: resume.slug }, props: { resume } }))
 }
 
 interface Props {

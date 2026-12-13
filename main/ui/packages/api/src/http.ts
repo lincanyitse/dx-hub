@@ -1,4 +1,4 @@
-import { ApiError, type AdminClient, type ClientOptions, type InquiryListQuery, type LogListQuery, type PostListQuery, type UserListQuery, type WorkListQuery } from './client'
+import { ApiError, type AdminClient, type ClientOptions, type InquiryListQuery, type LogListQuery, type PostListQuery, type SiteBuildListQuery, type UserListQuery, type WorkListQuery } from './client'
 import { createRequester } from './http-core'
 import type {
   Category,
@@ -26,7 +26,9 @@ import type {
   ResumeSummary,
   RoleDetail,
   RoleSummary,
+  SiteBuildRunList,
   SiteBuildStatus,
+  SiteBuilderSettings,
   Tag,
   UserDetail,
   UserList,
@@ -45,6 +47,10 @@ export function createHttpClient(options: ClientOptions): AdminClient {
     dashboard: () => request<DashboardSummary>('/api/admin/dashboard'),
     siteBuildStatus: () => request<SiteBuildStatus>('/api/admin/site/rebuild'),
     rebuildSite: () => request<SiteBuildStatus>('/api/admin/site/rebuild', { method: 'POST' }),
+    siteSettings: () => request<SiteBuilderSettings>('/api/admin/site/settings'),
+    updateSiteSettings: (body) => request<SiteBuilderSettings>('/api/admin/site/settings', { method: 'PUT', body }),
+    siteBuilds: (query: SiteBuildListQuery = {}) =>
+      request<SiteBuildRunList>('/api/admin/site/builds', { query: { page: query.page, size: query.size } }),
     navigation: () => request<NavigationTree>('/api/admin/navigation'),
     listPermissions: () => items<Permission>('/api/admin/permissions'),
 

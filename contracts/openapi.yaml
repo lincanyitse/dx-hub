@@ -1683,7 +1683,7 @@ paths:
       operationId: adminGetSiteBuildStatus
       summary: 公开站构建状态
       description: 定时构建与手动触发的最近一次结果。
-      x-required-permissions: [menu:read]
+      x-required-permissions: [site:read]
       responses:
         '200':
           description: 构建状态
@@ -1700,7 +1700,7 @@ paths:
       operationId: adminRebuildSite
       summary: 手动重建公开站
       description: 触发一次构建（约 10–30 秒），不阻塞返回；结果通过状态接口查看。
-      x-required-permissions: [menu:read]
+      x-required-permissions: [site:rebuild]
       responses:
         '202':
           description: 已触发
@@ -1712,6 +1712,71 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
+
+  /api/admin/site/settings:
+    get:
+      tags: [System]
+      operationId: adminGetSiteSettings
+      summary: 公开站定时构建设置
+      x-required-permissions: [site:read]
+      responses:
+        '200':
+          description: 设置
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SiteBuilderSettings'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    put:
+      tags: [System]
+      operationId: adminUpdateSiteSettings
+      summary: 更新公开站定时构建设置
+      x-required-permissions: [site:rebuild]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SiteBuilderSettingsInput'
+      responses:
+        '200':
+          description: 更新后的设置
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SiteBuilderSettings'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+
+  /api/admin/site/builds:
+    get:
+      tags: [System]
+      operationId: adminListSiteBuilds
+      summary: 公开站构建历史
+      x-required-permissions: [site:read]
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Size'
+      responses:
+        '200':
+          description: 构建历史分页
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SiteBuildRunList'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/ValidationError'
 
 components:
   securitySchemes:
@@ -2611,6 +2676,8 @@ components:
         - dict:read
         - dict:manage
         - log:read
+        - site:read
+        - site:rebuild
         - media:write
 
     LogAction:
@@ -2656,6 +2723,8 @@ components:
         - dict_item.delete
         - media.create
         - media.delete
+        - site.rebuild
+        - site.update_settings
 
     RoleRef:
       type: object
@@ -2961,6 +3030,72 @@ components:
         next_scheduled_at:
           type: [string, 'null']
           format: date-time
+
+    SiteBuilderSettings:
+      type: object
+      required: [schedule_enabled, interval_minutes]
+      properties:
+        schedule_enabled:
+          type: boolean
+          description: 是否启用定时重建
+        interval_minutes:
+          type: integer
+          minimum: 1
+          maximum: 1440
+        next_scheduled_at:
+          type: [string, 'null']
+          format: date-time
+        updated_at:
+          type: [string, 'null']
+          format: date-time
+
+    SiteBuilderSettingsInput:
+      type: object
+      required: [schedule_enabled, interval_minutes]
+      properties:
+        schedule_enabled:
+          type: boolean
+        interval_minutes:
+          type: integer
+          minimum: 1
+          maximum: 1440
+
+    SiteBuildRun:
+      type: object
+      required: [id, started_at, result, trigger]
+      properties:
+        id:
+          type: integer
+        started_at:
+          type: string
+          format: date-time
+        finished_at:
+          type: [string, 'null']
+          format: date-time
+        result:
+          type: string
+          enum: [running, success, failed]
+        trigger:
+          type: string
+          enum: [scheduled, manual]
+        duration_ms:
+          type: [integer, 'null']
+        error:
+          type: [string, 'null']
+        triggered_by:
+          type: [string, 'null']
+          description: 手动触发者的邮箱；定时触发为空
+
+    SiteBuildRunList:
+      allOf:
+        - $ref: '#/components/schemas/PageMeta'
+        - type: object
+          required: [items]
+          properties:
+            items:
+              type: array
+              items:
+                $ref: '#/components/schemas/SiteBuildRun'
 
     DashboardSummary:
       type: object

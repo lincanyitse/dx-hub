@@ -157,5 +157,19 @@ export const permissionsList = {
       group_name: '系统',
       sort_order: 10,
     },
+    {
+      code: 'site:read',
+      name: '查看公开站状态',
+      group_code: 'system',
+      group_name: '系统',
+      sort_order: 11,
+    },
+    {
+      code: 'site:rebuild',
+      name: '重建公开站',
+      group_code: 'system',
+      group_name: '系统',
+      sort_order: 12,
+    },
   ],
 } satisfies PermissionList

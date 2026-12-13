@@ -51,6 +51,8 @@ class Settings(BaseSettings):
     # 公开站构建器；留空表示未配置，手动重建返回 enabled=false。
     site_builder_url: str = ""
     site_builder_token: str = ""
+    # 设置行尚未创建时的默认定时间隔（分钟）。
+    site_builder_interval_minutes: int = 10
 
     @property
     def resolved_database_url(self) -> str:

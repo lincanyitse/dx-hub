@@ -4,6 +4,7 @@ ARG NODE_IMAGE=node:22-alpine
 FROM ${NODE_IMAGE}
 
 RUN corepack enable
+RUN apk add --no-cache rsync
 WORKDIR /repo
 
 COPY package.json pnpm-workspace.yaml pnpm-lock.yaml tsconfig.base.json ./

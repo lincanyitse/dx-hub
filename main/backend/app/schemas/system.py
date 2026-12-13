@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from datetime import datetime
+from typing import Literal
 
 from pydantic import BaseModel, Field
 
@@ -125,6 +126,33 @@ class SiteBuildStatus(BaseModel):
     last_result: str | None = None
     last_error: str | None = None
     next_scheduled_at: datetime | None = None
+
+
+class SiteBuilderSettings(BaseModel):
+    schedule_enabled: bool
+    interval_minutes: int = Field(ge=1, le=1440)
+    next_scheduled_at: datetime | None = None
+    updated_at: datetime | None = None
+
+
+class SiteBuilderSettingsInput(BaseModel):
+    schedule_enabled: bool
+    interval_minutes: int = Field(ge=1, le=1440)
+
+
+class SiteBuildRun(BaseModel):
+    id: int
+    started_at: datetime
+    finished_at: datetime | None = None
+    result: Literal["running", "success", "failed"]
+    trigger: Literal["scheduled", "manual"]
+    duration_ms: int | None = None
+    error: str | None = None
+    triggered_by: str | None = None
+
+
+class SiteBuildRunList(Page[SiteBuildRun]):
+    pass
 
 
 class DashboardCounts(BaseModel):

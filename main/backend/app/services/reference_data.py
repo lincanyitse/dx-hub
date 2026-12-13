@@ -181,6 +181,23 @@ MENUS: list[dict] = [
         "sort_order": 5,
         "permission_code": "log:read",
     },
+    {
+        "code": "site",
+        "menu_type": "menu",
+        "label": "公开站",
+        "path": "site.html",
+        "parent": "system",
+        "sort_order": 6,
+        "permission_code": "site:read",
+    },
+    {
+        "code": "site-rebuild",
+        "menu_type": "button",
+        "label": "重建公开站",
+        "parent": "site",
+        "sort_order": 1,
+        "permission_code": "site:rebuild",
+    },
 ]
 
 DICT_TYPES = [

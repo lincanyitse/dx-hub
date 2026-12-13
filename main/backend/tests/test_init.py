@@ -7,6 +7,7 @@ from httpx import AsyncClient
 from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.rbac import ALL_PERMISSION_CODES
 from app.db.models import AdminUser, OperationLog, UserRole
 from tests.conftest import auth
 
@@ -33,7 +34,7 @@ async def test_init_status_and_create(fresh: AsyncClient) -> None:
     body = created.json()
     assert body["user"]["email"] == "owner@example.com"
     assert body["user"]["roles"][0]["code"] == "admin"
-    assert len(body["user"]["permissions"]) == 22
+    assert len(body["user"]["permissions"]) == len(ALL_PERMISSION_CODES)
 
     me = await fresh.get("/api/admin/auth/me", headers=auth(body["token"]))
     assert me.status_code == 200
@@ -43,7 +44,7 @@ async def test_init_status_and_create(fresh: AsyncClient) -> None:
     navigation = await fresh.get("/api/admin/navigation", headers=auth(body["token"]))
     assert [n["code"] for n in navigation.json()["items"]]
     permissions = await fresh.get("/api/admin/permissions", headers=auth(body["token"]))
-    assert len(permissions.json()["items"]) == 22
+    assert len(permissions.json()["items"]) == len(ALL_PERMISSION_CODES)
 
     assert (await fresh.get("/api/admin/auth/init-status")).json() == {"initialized": True}
 

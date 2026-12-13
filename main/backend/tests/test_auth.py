@@ -3,6 +3,7 @@ from __future__ import annotations
 import pytest
 from httpx import AsyncClient
 
+from app.core.rbac import ALL_PERMISSION_CODES
 from tests.conftest import auth, login
 
 
@@ -12,7 +13,7 @@ async def test_login_and_me(client: AsyncClient) -> None:
     assert me.status_code == 200
     body = me.json()
     assert body["email"] == "admin@example.com"
-    assert len(body["permissions"]) == 22
+    assert len(body["permissions"]) == len(ALL_PERMISSION_CODES)
     assert body["roles"][0]["code"] == "admin"
 
 
@@ -44,7 +45,7 @@ async def test_manage_implies_read(client: AsyncClient) -> None:
     token = await login(client)
     response = await client.get("/api/admin/permissions", headers=auth(token))
     assert response.status_code == 200
-    assert len(response.json()["items"]) == 22
+    assert len(response.json()["items"]) == len(ALL_PERMISSION_CODES)
 
 
 async def test_password_change(client: AsyncClient) -> None:

@@ -24,6 +24,7 @@ const ROUTES: Record<string, string> = {
   'menus.html': '/system/menus',
   'dict-types.html': '/system/dicts',
   'logs.html': '/system/logs',
+  'site.html': '/system/site',
 }
 
 export function routeFor(path: string | null | undefined): string | null {

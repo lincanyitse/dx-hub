@@ -1,15 +1,10 @@
 ---
-import { ApiError } from '@dx-hub/api/public'
 import ResumeView from '@/components/ResumeView.astro'
 import BaseLayout from '@/layouts/BaseLayout.astro'
-import { publicClient } from '@/lib/client'
+import { getOptionalDefaultResume, publicClient } from '@/lib/client'
 
 const client = await publicClient()
-const resume = await client.getDefaultResume().catch((err) => {
-  // 全新站点还没有默认简历时不应阻断整站构建。
-  if (err instanceof ApiError && err.status === 404) return null
-  throw err
-})
+const resume = await getOptionalDefaultResume(client)
 ---
 
 <BaseLayout title={resume ? `简历 — ${resume.full_name}` : '简历 — dx-hub'}>
