@@ -1,15 +1,33 @@
 ---
 import type { GetStaticPaths } from 'astro'
 
+import type { PublicResume } from '@dx-hub/api/public'
+
 import ResumeView from '@/components/ResumeView.astro'
 import BaseLayout from '@/layouts/BaseLayout.astro'
 import { publicClient } from '@/lib/client'
 import { RESUME_SLUGS } from '@/lib/env'
 
-export const getStaticPaths: GetStaticPaths = () => RESUME_SLUGS.map((slug) => ({ params: { slug } }))
+export const getStaticPaths: GetStaticPaths = async () => {
+  const client = await publicClient()
+  // 声明的 slug 可能尚未发布，构建时跳过不存在的版本。
+  const results = await Promise.all(
+    RESUME_SLUGS.map(async (slug) => {
+      try {
+        return { params: { slug }, props: { resume: await client.getResume(slug) } }
+      } catch {
+        return null
+      }
+    }),
+  )
+  return results.filter((r) => r !== null)
+}
 
-const client = await publicClient()
-const resume = await client.getResume(Astro.params.slug!)
+interface Props {
+  resume: PublicResume
+}
+
+const { resume } = Astro.props
 ---
 
 <BaseLayout title={`简历（${resume.name}） — ${resume.full_name}`}>

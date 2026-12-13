@@ -1,14 +1,27 @@
 ---
+import { ApiError } from '@dx-hub/api/public'
 import ResumeView from '@/components/ResumeView.astro'
 import BaseLayout from '@/layouts/BaseLayout.astro'
 import { publicClient } from '@/lib/client'
 
 const client = await publicClient()
-const resume = await client.getDefaultResume()
+const resume = await client.getDefaultResume().catch((err) => {
+  // 全新站点还没有默认简历时不应阻断整站构建。
+  if (err instanceof ApiError && err.status === 404) return null
+  throw err
+})
 ---
 
-<BaseLayout title={`简历 — ${resume.full_name}`}>
+<BaseLayout title={resume ? `简历 — ${resume.full_name}` : '简历 — dx-hub'}>
   <div class="dx-wrap">
-    <ResumeView resume={resume} eyebrow={`默认版本 · ${resume.language === 'en' ? 'English' : '中文'}`} />
+    {resume ? (
+      <ResumeView resume={resume} eyebrow={`默认版本 · ${resume.language === 'en' ? 'English' : '中文'}`} />
+    ) : (
+      <div class="pt-16 pb-10">
+        <p class="dx-eyebrow">Resume</p>
+        <h1 class="font-display text-title mt-3">简历</h1>
+        <p class="mt-6 text-ink-muted">简历尚未发布。</p>
+      </div>
+    )}
   </div>
 </BaseLayout>

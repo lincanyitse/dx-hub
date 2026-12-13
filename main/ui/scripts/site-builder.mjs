@@ -3,9 +3,7 @@
 // BUILDER_INTERVAL_MINUTES（默认 10，0 关闭定时）、BUILDER_PORT（默认 8790）、
 // BUILDER_TOKEN（手动触发密钥，与 API 共享）。
 import { execFile } from 'node:child_process'
-import { mkdir, rename, rm, writeFile } from 'node:fs/promises'
 import { createServer } from 'node:http'
-import { join } from 'node:path'
 import { promisify } from 'node:util'
 
 const run = promisify(execFile)
@@ -32,10 +30,9 @@ async function build() {
   state.building = true
   const started = Date.now()
   try {
-    // 先构建到临时目录，成功后原子替换，避免访客看到半成品。
-    const staging = join(OUT_DIR, '.staging')
-    await rm(staging, { recursive: true, force: true })
-    await mkdir(staging, { recursive: true })
+    // Astro 输出必须在构建目录所在的文件系统内（跨卷 rename 会 EXDEV），
+    // 构建完成后再复制进挂载卷。
+    const localDist = '/repo/apps/public/dist'
     await run('pnpm', ['--filter', '@dx-hub/public', 'build'], {
       cwd: '/repo',
       env: {
@@ -43,14 +40,11 @@ async function build() {
         PUBLIC_API_MODE: 'http',
         PUBLIC_API_BASE_URL: API_BASE_URL,
         PUBLIC_SITE_URL: SITE_URL,
-        // Astro 输出到临时目录，成功后整体替换。
-        PUBLIC_OUT_DIR: staging,
       },
       timeout: 5 * 60 * 1000,
     })
     await run('sh', ['-c', `rm -rf "${OUT_DIR}"/_astro "${OUT_DIR}"/blog "${OUT_DIR}"/works "${OUT_DIR}"/resume "${OUT_DIR}"/resumes "${OUT_DIR}"/contact "${OUT_DIR}"/*.html "${OUT_DIR}"/*.xml`])
-    await run('sh', ['-c', `cp -r "${staging}"/. "${OUT_DIR}"/`])
-    await rm(staging, { recursive: true, force: true })
+    await run('sh', ['-c', `cp -r "${localDist}"/. "${OUT_DIR}"/`])
     state.lastResult = 'success'
     state.lastError = null
     console.log(`[builder] rebuilt in ${Date.now() - started}ms`)
@@ -110,5 +104,4 @@ async function schedule() {
 }
 
 // 启动时先构建一次，确保首次部署不是 mock 产物。
-await writeFile(join(OUT_DIR, '.gitkeep'), '').catch(() => {})
 void build()
