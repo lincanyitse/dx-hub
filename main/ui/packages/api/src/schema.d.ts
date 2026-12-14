@@ -1416,6 +1416,20 @@ export interface components {
             /** @description 是否启用定时重建 */
             schedule_enabled: boolean;
             interval_minutes: number;
+            /** @description 内容自上次成功构建后没有变化时跳过本次构建 */
+            skip_unchanged: boolean;
+            /** @description 构建失败后的自动重试次数 */
+            max_retries: number;
+            /** @description 单次构建的等待超时（超时按失败处理） */
+            build_timeout_minutes: number;
+            /** @description 允许构建的星期（0=周一 … 6=周日）；空数组表示每天 */
+            schedule_days: number[];
+            /** @description 每日允许构建的起始时间（HH:MM） */
+            schedule_start: string;
+            /** @description 每日允许构建的结束时间（HH:MM），需晚于起始时间 */
+            schedule_end: string;
+            /** @description 星期与时段所用的 IANA 时区，如 Asia/Shanghai */
+            timezone: string;
             /** Format: date-time */
             next_scheduled_at?: string | null;
             /** Format: date-time */
@@ -1424,6 +1438,13 @@ export interface components {
         SiteBuilderSettingsInput: {
             schedule_enabled: boolean;
             interval_minutes: number;
+            skip_unchanged: boolean;
+            max_retries: number;
+            build_timeout_minutes: number;
+            schedule_days: number[];
+            schedule_start: string;
+            schedule_end: string;
+            timezone: string;
         };
         SiteBuildRun: {
             id: number;
@@ -1432,9 +1453,11 @@ export interface components {
             /** Format: date-time */
             finished_at?: string | null;
             /** @enum {string} */
-            result: "running" | "success" | "failed";
+            result: "running" | "success" | "failed" | "skipped";
             /** @enum {string} */
             trigger: "scheduled" | "manual";
+            /** @description 第几次尝试（失败自动重试时递增） */
+            attempt: number;
             duration_ms?: number | null;
             error?: string | null;
             /** @description 手动触发者的邮箱；定时触发为空 */

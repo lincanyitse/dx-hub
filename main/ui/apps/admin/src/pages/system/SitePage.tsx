@@ -10,9 +10,31 @@ import { formatApiError } from '@/lib/errors'
 import { fmtDateTime } from '@/lib/format'
 import { useAsync } from '@/lib/useAsync'
 
-const RESULT_LABEL = { running: '构建中', success: '成功', failed: '失败' } as const
-const RESULT_CLASS = { running: '', success: 'pill--published', failed: 'pill--closed' } as const
+const RESULT_LABEL = { running: '构建中', success: '成功', failed: '失败', skipped: '已跳过' } as const
+const RESULT_CLASS = { running: '', success: 'pill--published', failed: 'pill--closed', skipped: 'pill--draft' } as const
 const TRIGGER_LABEL = { scheduled: '定时', manual: '手动' } as const
+
+const INTERVAL_PRESETS = [
+  { label: '10 分钟', minutes: 10 },
+  { label: '30 分钟', minutes: 30 },
+  { label: '1 小时', minutes: 60 },
+  { label: '6 小时', minutes: 360 },
+  { label: '每天', minutes: 1440 },
+]
+
+const WEEKDAYS = [
+  { value: 0, label: '一' },
+  { value: 1, label: '二' },
+  { value: 2, label: '三' },
+  { value: 3, label: '四' },
+  { value: 4, label: '五' },
+  { value: 5, label: '六' },
+  { value: 6, label: '日' },
+]
+
+function toggleDay(days: number[], day: number): number[] {
+  return days.includes(day) ? days.filter((d) => d !== day) : [...days, day].sort((a, b) => a - b)
+}
 
 function RunPill({ run }: { run: SiteBuildRun }) {
   return <span className={'pill ' + RESULT_CLASS[run.result]}>{RESULT_LABEL[run.result]}</span>
@@ -161,8 +183,8 @@ export function SitePage() {
             {settings.loading ? <p className="muted">加载中…</p> : null}
             {settings.error ? <p className="hint field-error">{settings.error}</p> : null}
             {form ? (
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 24, alignItems: 'flex-start' }}>
-                <label className="perm-item" style={{ alignItems: 'center', minHeight: 36 }} htmlFor="schedule-enabled">
+              <div style={{ display: 'grid', gap: 20 }}>
+                <label className="perm-item" style={{ alignItems: 'center' }} htmlFor="schedule-enabled">
                   <input
                     checked={form.schedule_enabled}
                     disabled={busy}
@@ -177,19 +199,136 @@ export function SitePage() {
                     </span>
                   </span>
                 </label>
-                <div className="field" style={{ margin: 0, width: 180 }}>
-                  <label htmlFor="interval-minutes">间隔（分钟）</label>
-                  <input
-                    disabled={busy || !form.schedule_enabled}
-                    id="interval-minutes"
-                    max={1440}
-                    min={1}
-                    onChange={(e) => setDraft({ ...form, interval_minutes: Number(e.target.value) })}
-                    type="number"
-                    value={form.interval_minutes}
-                  />
-                  <span className="hint">1–1440 分钟；保存后立即生效。</span>
+
+                <div className="field" style={{ margin: 0 }}>
+                  <span>构建间隔</span>
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
+                    <div className="seg" role="group" aria-label="间隔预设">
+                      {INTERVAL_PRESETS.map((preset) => (
+                        <button
+                          aria-pressed={form.interval_minutes === preset.minutes}
+                          className={form.interval_minutes === preset.minutes ? 'is-on' : ''}
+                          disabled={busy || !form.schedule_enabled}
+                          key={preset.minutes}
+                          onClick={() => setDraft({ ...form, interval_minutes: preset.minutes })}
+                          type="button"
+                        >
+                          {preset.label}
+                        </button>
+                      ))}
+                    </div>
+                    <input
+                      aria-label="自定义间隔（分钟）"
+                      disabled={busy || !form.schedule_enabled}
+                      id="interval-minutes"
+                      max={1440}
+                      min={1}
+                      onChange={(e) => setDraft({ ...form, interval_minutes: Number(e.target.value) })}
+                      style={{ width: 96 }}
+                      type="number"
+                      value={form.interval_minutes}
+                    />
+                    <span className="hint">分钟，可自定义 1–1440</span>
+                  </div>
                 </div>
+
+                <div className="field" style={{ margin: 0 }}>
+                  <span>允许构建的星期</span>
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+                    {WEEKDAYS.map((day) => {
+                      const active = form.schedule_days.length === 0 || form.schedule_days.includes(day.value)
+                      return (
+                        <button
+                          aria-pressed={active}
+                          className={'btn btn--sm' + (form.schedule_days.includes(day.value) ? ' btn--primary' : '')}
+                          disabled={busy || !form.schedule_enabled}
+                          key={day.value}
+                          onClick={() => setDraft({ ...form, schedule_days: toggleDay(form.schedule_days, day.value) })}
+                          type="button"
+                        >
+                          {day.label}
+                        </button>
+                      )
+                    })}
+                  </div>
+                  <span className="hint">{form.schedule_days.length === 0 ? '未选择 = 每天' : '仅在选中的星期构建'}</span>
+                </div>
+
+                <div className="field-row" style={{ margin: 0 }}>
+                  <div className="field" style={{ margin: 0 }}>
+                    <label htmlFor="schedule-start">每日时段</label>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                      <input
+                        disabled={busy || !form.schedule_enabled}
+                        id="schedule-start"
+                        onChange={(e) => setDraft({ ...form, schedule_start: e.target.value })}
+                        type="time"
+                        value={form.schedule_start}
+                      />
+                      <span className="muted">至</span>
+                      <input
+                        aria-label="结束时间"
+                        disabled={busy || !form.schedule_enabled}
+                        onChange={(e) => setDraft({ ...form, schedule_end: e.target.value })}
+                        type="time"
+                        value={form.schedule_end}
+                      />
+                    </div>
+                  </div>
+                  <div className="field" style={{ margin: 0 }}>
+                    <label htmlFor="schedule-timezone">时区</label>
+                    <input
+                      disabled={busy || !form.schedule_enabled}
+                      id="schedule-timezone"
+                      onChange={(e) => setDraft({ ...form, timezone: e.target.value })}
+                      value={form.timezone}
+                    />
+                  </div>
+                </div>
+
+                <div className="field-row" style={{ margin: 0 }}>
+                  <div className="field" style={{ margin: 0 }}>
+                    <label htmlFor="max-retries">失败重试（次）</label>
+                    <input
+                      disabled={busy}
+                      id="max-retries"
+                      max={5}
+                      min={0}
+                      onChange={(e) => setDraft({ ...form, max_retries: Number(e.target.value) })}
+                      type="number"
+                      value={form.max_retries}
+                    />
+                    <span className="hint">失败后按 15/30/60 秒退避自动重试</span>
+                  </div>
+                  <div className="field" style={{ margin: 0 }}>
+                    <label htmlFor="build-timeout">单次超时（分钟）</label>
+                    <input
+                      disabled={busy}
+                      id="build-timeout"
+                      max={60}
+                      min={1}
+                      onChange={(e) => setDraft({ ...form, build_timeout_minutes: Number(e.target.value) })}
+                      type="number"
+                      value={form.build_timeout_minutes}
+                    />
+                  </div>
+                </div>
+
+                <label className="perm-item" style={{ alignItems: 'center' }} htmlFor="skip-unchanged">
+                  <input
+                    checked={form.skip_unchanged}
+                    disabled={busy}
+                    id="skip-unchanged"
+                    onChange={(e) => setDraft({ ...form, skip_unchanged: e.target.checked })}
+                    type="checkbox"
+                  />
+                  <span>
+                    内容无变化时跳过构建
+                    <span className="hint" style={{ display: 'block' }}>
+                      自上次成功构建以来内容没有修改时，记录一条「跳过」而不重新构建
+                    </span>
+                  </span>
+                </label>
               </div>
             ) : null}
             {saved ? (
@@ -212,6 +351,7 @@ export function SitePage() {
                 <th>开始时间</th>
                 <th>触发方式</th>
                 <th>结果</th>
+                <th>尝试</th>
                 <th>耗时</th>
                 <th>触发者</th>
                 <th>错误</th>
@@ -225,6 +365,7 @@ export function SitePage() {
                   <td>
                     <RunPill run={run} />
                   </td>
+                  <td className="num">{run.attempt}</td>
                   <td className="num">
                     <Duration ms={run.duration_ms} />
                   </td>

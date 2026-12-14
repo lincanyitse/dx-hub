@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
+import re
 from datetime import datetime
 from typing import Literal
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator, model_validator
 
 from app.schemas.common import EntityStatus, InquiryStatus, Layout, LogActionCode, MenuType, Page, PermissionCode
 
@@ -131,21 +133,68 @@ class SiteBuildStatus(BaseModel):
 class SiteBuilderSettings(BaseModel):
     schedule_enabled: bool
     interval_minutes: int = Field(ge=1, le=1440)
+    skip_unchanged: bool
+    max_retries: int = Field(ge=0, le=5)
+    build_timeout_minutes: int = Field(ge=1, le=60)
+    schedule_days: list[int]
+    schedule_start: str
+    schedule_end: str
+    timezone: str
     next_scheduled_at: datetime | None = None
     updated_at: datetime | None = None
+
+
+_TIME_PATTERN = re.compile(r"^([01]\d|2[0-3]):[0-5]\d$")
 
 
 class SiteBuilderSettingsInput(BaseModel):
     schedule_enabled: bool
     interval_minutes: int = Field(ge=1, le=1440)
+    skip_unchanged: bool = True
+    max_retries: int = Field(default=1, ge=0, le=5)
+    build_timeout_minutes: int = Field(default=10, ge=1, le=60)
+    schedule_days: list[int] = Field(default_factory=list)
+    schedule_start: str = "00:00"
+    schedule_end: str = "23:59"
+    timezone: str = "Asia/Shanghai"
+
+    @field_validator("schedule_days")
+    @classmethod
+    def _valid_days(cls, value: list[int]) -> list[int]:
+        if any(day < 0 or day > 6 for day in value):
+            raise ValueError("星期取值需在 0–6 之间")
+        return sorted(set(value))
+
+    @field_validator("schedule_start", "schedule_end")
+    @classmethod
+    def _valid_time(cls, value: str) -> str:
+        if not _TIME_PATTERN.match(value):
+            raise ValueError("时间格式需为 HH:MM")
+        return value
+
+    @field_validator("timezone")
+    @classmethod
+    def _valid_timezone(cls, value: str) -> str:
+        try:
+            ZoneInfo(value)
+        except (ZoneInfoNotFoundError, ValueError) as exc:
+            raise ValueError("未知时区") from exc
+        return value
+
+    @model_validator(mode="after")
+    def _window(self) -> SiteBuilderSettingsInput:
+        if self.schedule_start >= self.schedule_end:
+            raise ValueError("结束时间需晚于起始时间")
+        return self
 
 
 class SiteBuildRun(BaseModel):
     id: int
     started_at: datetime
     finished_at: datetime | None = None
-    result: Literal["running", "success", "failed"]
+    result: Literal["running", "success", "failed", "skipped"]
     trigger: Literal["scheduled", "manual"]
+    attempt: int
     duration_ms: int | None = None
     error: str | None = None
     triggered_by: str | None = None

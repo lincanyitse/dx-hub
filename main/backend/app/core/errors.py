@@ -30,7 +30,14 @@ def install_error_handlers(app: FastAPI) -> None:
 
     @app.exception_handler(RequestValidationError)
     async def handle_validation_error(_request: Request, exc: RequestValidationError) -> JSONResponse:
-        return JSONResponse(status_code=422, content={"detail": exc.errors()})
+        # errors() 的 ctx 可能带异常对象，统一转成可序列化的文本。
+        errors = []
+        for error in exc.errors():
+            item = {key: value for key, value in error.items() if key != "ctx"}
+            if "ctx" in error:
+                item["ctx"] = {key: str(value) for key, value in error["ctx"].items()}
+            errors.append(item)
+        return JSONResponse(status_code=422, content={"detail": errors})
 
     @app.exception_handler(Exception)
     async def handle_unexpected_error(_request: Request, exc: Exception) -> JSONResponse:

@@ -42,6 +42,20 @@ const now = () => new Date().toISOString().replace(/\.\d{3}Z$/, 'Z')
 // mock 没有构建器，统一返回未配置。
 const UNCONFIGURED_SITE = { enabled: false, building: false } as const
 
+const MOCK_SITE_SETTINGS = {
+  schedule_enabled: true,
+  interval_minutes: 10,
+  skip_unchanged: true,
+  max_retries: 1,
+  build_timeout_minutes: 10,
+  schedule_days: [] as number[],
+  schedule_start: '00:00',
+  schedule_end: '23:59',
+  timezone: 'Asia/Shanghai',
+  next_scheduled_at: null,
+  updated_at: null,
+}
+
 export function createMockClient(options: ClientOptions): AdminClient {
   const restored = options.getToken()
   let currentUser: CurrentUser | null = restored ? clone(restored.includes('editor') ? authMeEditor : authMe) : null
@@ -228,7 +242,7 @@ export function createMockClient(options: ClientOptions): AdminClient {
 
     async siteSettings() {
       requireAuth()
-      return delay({ schedule_enabled: true, interval_minutes: 10, next_scheduled_at: null, updated_at: null })
+      return delay(MOCK_SITE_SETTINGS)
     },
 
     async updateSiteSettings(body) {

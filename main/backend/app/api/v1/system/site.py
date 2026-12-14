@@ -66,6 +66,8 @@ async def update_site_settings(
     result = await site_builder.update_settings(session, settings, body)
     state = "启用" if body.schedule_enabled else "关闭"
     summary = f"公开站定时构建：{state}，每 {body.interval_minutes} 分钟"
+    if body.schedule_enabled:
+        summary += f"，时段 {body.schedule_start}–{body.schedule_end}（{body.timezone}）"
     await logs.record(session, user=user, user_email=user.email, action="site.update_settings", summary=summary, request=request)
     await session.commit()
     return result

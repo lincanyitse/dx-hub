@@ -9,7 +9,8 @@ from __future__ import annotations
 import asyncio
 import contextlib
 import logging
-from datetime import datetime, timedelta
+from datetime import datetime, time, timedelta
+from zoneinfo import ZoneInfo
 
 import httpx
 from sqlalchemy import func, select, text
@@ -17,8 +18,8 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.core.config import Settings
 from app.core.config import get_settings as load_settings
+from app.db.models import AdminUser, Category, DictItem, DictType, Media, Post, Resume, SiteBuildRun, Tag, Work
 from app.db.models import SiteBuilderSettings as SiteBuilderSettingsRow
-from app.db.models import SiteBuildRun
 from app.db.session import get_engine, get_sessionmaker
 from app.schemas.system import (
     SiteBuilderSettings,
@@ -32,8 +33,8 @@ logger = logging.getLogger(__name__)
 
 _TIMEOUT = httpx.Timeout(5.0)
 _WATCH_INTERVAL_SECONDS = 3.0
-_WATCH_TIMEOUT_MINUTES = 10.0
 _LOCK_KEY = "dxhub-site-scheduler"
+_MAX_RETRY_BACKOFF_SECONDS = 120.0
 
 _wake = asyncio.Event()
 _state: dict[str, datetime | None] = {"next_scheduled_at": None}
@@ -83,6 +84,13 @@ async def status(settings: Settings) -> SiteBuildStatus:
         return _unreachable()
 
 
+async def _trigger_builder(settings: Settings) -> bool:
+    """POST /rebuild；已在构建时返回 True（视为成功，不重复记录）。"""
+    async with httpx.AsyncClient(timeout=_TIMEOUT) as client:
+        res = await client.post(_url(settings, "/rebuild"), headers=_headers(settings))
+        return res.status_code == 409 or res.is_success
+
+
 async def rebuild_now(session: AsyncSession, settings: Settings, *, triggered_by: str | None) -> SiteBuildStatus:
     """手动触发；builder 已在构建时不重复记录历史。"""
     if not builder_enabled(settings):
@@ -96,7 +104,15 @@ async def rebuild_now(session: AsyncSession, settings: Settings, *, triggered_by
             payload = SiteBuildStatus(**res.json())
     except Exception:  # noqa: BLE001
         return _unreachable()
-    await _start_run(session, trigger="manual", triggered_by=triggered_by)
+    settings_row = await _ensure_settings_row(session, settings)
+    await _start_run(
+        session,
+        trigger="manual",
+        triggered_by=triggered_by,
+        attempt=1,
+        timeout_minutes=settings_row.build_timeout_minutes,
+        retries_left=settings_row.max_retries,
+    )
     payload.next_scheduled_at = _state["next_scheduled_at"]
     return payload
 
@@ -118,6 +134,13 @@ def _settings_out(row: SiteBuilderSettingsRow) -> SiteBuilderSettings:
     return SiteBuilderSettings(
         schedule_enabled=row.schedule_enabled,
         interval_minutes=row.interval_minutes,
+        skip_unchanged=row.skip_unchanged,
+        max_retries=row.max_retries,
+        build_timeout_minutes=row.build_timeout_minutes,
+        schedule_days=list(row.schedule_days or []),
+        schedule_start=row.schedule_start,
+        schedule_end=row.schedule_end,
+        timezone=row.timezone,
         next_scheduled_at=_state["next_scheduled_at"],
         updated_at=row.updated_at,
     )
@@ -131,11 +154,43 @@ async def update_settings(session: AsyncSession, settings: Settings, body: SiteB
     row = await _ensure_settings_row(session, settings)
     row.schedule_enabled = body.schedule_enabled
     row.interval_minutes = body.interval_minutes
+    row.skip_unchanged = body.skip_unchanged
+    row.max_retries = body.max_retries
+    row.build_timeout_minutes = body.build_timeout_minutes
+    row.schedule_days = body.schedule_days
+    row.schedule_start = body.schedule_start
+    row.schedule_end = body.schedule_end
+    row.timezone = body.timezone
     await session.commit()
     await session.refresh(row)
-    # 唤醒本进程的调度循环，让新间隔立即生效。
+    # 唤醒本进程的调度循环，让新设置立即生效。
     _wake.set()
     return _settings_out(row)
+
+
+# ---- content fingerprint -------------------------------------------------
+
+# 影响公开站产物的表；任一行的 updated_at/created_at 都比上次成功构建更晚即视为有变化。
+_FINGERPRINT_MODELS: tuple[type, ...] = (Work, Post, Resume, Category, Tag, DictType, DictItem, Media, AdminUser)
+
+
+async def _last_success_at(session: AsyncSession) -> datetime | None:
+    return (await session.execute(select(func.max(SiteBuildRun.finished_at)).where(SiteBuildRun.result == "success"))).scalar_one_or_none()
+
+
+async def _has_content_changed(session: AsyncSession) -> bool:
+    """无成功记录（或记录被清理）时保守地视为有变化。"""
+    last = await _last_success_at(session)
+    if last is None:
+        return True
+    for model in _FINGERPRINT_MODELS:
+        columns = [model.created_at]
+        if hasattr(model, "updated_at"):
+            columns.append(model.updated_at)
+        newest = (await session.execute(select(func.max(func.greatest(*columns))))).scalar_one_or_none()
+        if newest is not None and newest > last:
+            return True
+    return False
 
 
 # ---- history -------------------------------------------------------------
@@ -159,6 +214,7 @@ async def list_runs(session: AsyncSession, *, page: int, size: int) -> tuple[lis
             finished_at=run.finished_at,
             result=run.result,  # type: ignore[arg-type]
             trigger=run.trigger,  # type: ignore[arg-type]
+            attempt=run.attempt,
             duration_ms=run.duration_ms,
             error=run.error,
             triggered_by=run.triggered_by,
@@ -170,14 +226,17 @@ async def list_runs(session: AsyncSession, *, page: int, size: int) -> tuple[lis
 # ---- runs & watcher ------------------------------------------------------
 
 
-async def _start_run(session: AsyncSession, *, trigger: str, triggered_by: str | None) -> None:
-    run = SiteBuildRun(result="running", trigger=trigger, triggered_by=triggered_by, started_at=utc_now())
+async def _start_run(
+    session: AsyncSession, *, trigger: str, triggered_by: str | None, attempt: int, timeout_minutes: int, retries_left: int
+) -> int:
+    run = SiteBuildRun(result="running", trigger=trigger, triggered_by=triggered_by, attempt=attempt, started_at=utc_now())
     session.add(run)
     await session.commit()
     await session.refresh(run)
-    task = asyncio.create_task(_watch(run.id))
+    task = asyncio.create_task(_watch(run.id, timeout_minutes=timeout_minutes, retries_left=retries_left))
     _watchers.add(task)
     task.add_done_callback(_watchers.discard)
+    return run.id
 
 
 async def _fetch_status(settings: Settings) -> SiteBuildStatus | None:
@@ -188,10 +247,10 @@ async def _fetch_status(settings: Settings) -> SiteBuildStatus | None:
         return None
 
 
-async def _watch(run_id: int) -> None:
+async def _watch(run_id: int, *, timeout_minutes: int, retries_left: int) -> None:
     settings = load_settings()
     sessionmaker = get_sessionmaker(settings)
-    deadline = utc_now() + timedelta(minutes=_WATCH_TIMEOUT_MINUTES)
+    deadline = utc_now() + timedelta(minutes=timeout_minutes)
     data: SiteBuildStatus | None = None
     while utc_now() < deadline:
         await asyncio.sleep(_WATCH_INTERVAL_SECONDS)
@@ -201,19 +260,41 @@ async def _watch(run_id: int) -> None:
     else:
         data = None
 
+    finished = utc_now()
+    result = "failed" if data is None else (data.last_result or "failed")
+    error = "构建超时或构建器不可达" if data is None else data.last_error
+
     async with sessionmaker() as session:
         run = await session.get(SiteBuildRun, run_id)
         if run is None:
             return
-        run.finished_at = utc_now()
-        run.duration_ms = int((run.finished_at - run.started_at).total_seconds() * 1000)
-        if data is None:
-            run.result = "failed"
-            run.error = "构建超时或构建器不可达"
-        else:
-            run.result = data.last_result or "failed"
-            run.error = data.last_error
+        run.finished_at = finished
+        run.duration_ms = int((finished - run.started_at).total_seconds() * 1000)
+        run.result = result
+        run.error = error
+        attempt = run.attempt
+        trigger = run.trigger
         await session.commit()
+
+    if result == "failed" and retries_left > 0:
+        # 退避后自动重试，重试记录为新的一行（attempt 递增）。
+        backoff = min(_MAX_RETRY_BACKOFF_SECONDS, 15.0 * (2 ** (retries_left - 1)))
+        await asyncio.sleep(backoff)
+        try:
+            if not await _trigger_builder(settings):
+                return
+        except Exception:  # noqa: BLE001
+            logger.warning("site builder: retry trigger failed")
+            return
+        async with sessionmaker() as session:
+            await _start_run(
+                session,
+                trigger=trigger,
+                triggered_by=None,
+                attempt=attempt + 1,
+                timeout_minutes=timeout_minutes,
+                retries_left=retries_left - 1,
+            )
 
 
 async def _reconcile_interrupted(sessionmaker: async_sessionmaker[AsyncSession]) -> None:
@@ -234,18 +315,45 @@ async def _reconcile_interrupted(sessionmaker: async_sessionmaker[AsyncSession])
 # ---- scheduler -----------------------------------------------------------
 
 
-async def _trigger_scheduled(sessionmaker: async_sessionmaker[AsyncSession], settings: Settings) -> None:
-    try:
-        async with httpx.AsyncClient(timeout=_TIMEOUT) as client:
-            res = await client.post(_url(settings, "/rebuild"), headers=_headers(settings))
-            if res.status_code == 409:
+def _parse_hhmm(value: str) -> time:
+    hours, minutes = value.split(":")
+    return time(int(hours), int(minutes))
+
+
+def _in_window(now: datetime, row: SiteBuilderSettingsRow) -> bool:
+    local = now.astimezone(ZoneInfo(row.timezone))
+    if row.schedule_days and local.weekday() not in set(row.schedule_days):
+        return False
+    return _parse_hhmm(row.schedule_start) <= local.time() <= _parse_hhmm(row.schedule_end)
+
+
+async def _trigger_scheduled(
+    sessionmaker: async_sessionmaker[AsyncSession],
+    settings: Settings,
+    *,
+    skip_unchanged: bool,
+    timeout_minutes: int,
+    max_retries: int,
+) -> None:
+    if skip_unchanged:
+        async with sessionmaker() as session:
+            if not await _has_content_changed(session):
+                now = utc_now()
+                session.add(SiteBuildRun(result="skipped", trigger="scheduled", attempt=1, started_at=now, finished_at=now))
+                await session.commit()
+                logger.info("site scheduler: content unchanged, build skipped")
                 return
-            res.raise_for_status()
+    try:
+        if not await _trigger_builder(settings):
+            logger.warning("site scheduler: builder rejected rebuild")
+            return
     except Exception:  # noqa: BLE001
         logger.warning("site scheduler: builder unreachable, skipping this run")
         return
     async with sessionmaker() as session:
-        await _start_run(session, trigger="scheduled", triggered_by=None)
+        await _start_run(
+            session, trigger="scheduled", triggered_by=None, attempt=1, timeout_minutes=timeout_minutes, retries_left=max_retries
+        )
 
 
 async def _step(sessionmaker: async_sessionmaker[AsyncSession], settings: Settings) -> None:
@@ -254,6 +362,10 @@ async def _step(sessionmaker: async_sessionmaker[AsyncSession], settings: Settin
         last = (await session.execute(select(func.max(SiteBuildRun.started_at)))).scalar_one_or_none()
         enabled = row.schedule_enabled
         interval = row.interval_minutes
+        skip_unchanged = row.skip_unchanged
+        timeout_minutes = row.build_timeout_minutes
+        max_retries = row.max_retries
+        in_window = _in_window(utc_now(), row)
 
     if not enabled:
         _state["next_scheduled_at"] = None
@@ -265,7 +377,10 @@ async def _step(sessionmaker: async_sessionmaker[AsyncSession], settings: Settin
     _state["next_scheduled_at"] = next_at
     delay = (next_at - utc_now()).total_seconds()
     if delay <= 0:
-        await _trigger_scheduled(sessionmaker, settings)
+        if in_window:
+            await _trigger_scheduled(
+                sessionmaker, settings, skip_unchanged=skip_unchanged, timeout_minutes=timeout_minutes, max_retries=max_retries
+            )
         return
     # 上限 30s：设置变更即使漏掉唤醒事件也能及时重算。
     try:

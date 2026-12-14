@@ -3033,7 +3033,8 @@ components:
 
     SiteBuilderSettings:
       type: object
-      required: [schedule_enabled, interval_minutes]
+      required:
+        [schedule_enabled, interval_minutes, skip_unchanged, max_retries, build_timeout_minutes, schedule_days, schedule_start, schedule_end, timezone]
       properties:
         schedule_enabled:
           type: boolean
@@ -3042,6 +3043,37 @@ components:
           type: integer
           minimum: 1
           maximum: 1440
+        skip_unchanged:
+          type: boolean
+          description: 内容自上次成功构建后没有变化时跳过本次构建
+        max_retries:
+          type: integer
+          minimum: 0
+          maximum: 5
+          description: 构建失败后的自动重试次数
+        build_timeout_minutes:
+          type: integer
+          minimum: 1
+          maximum: 60
+          description: 单次构建的等待超时（超时按失败处理）
+        schedule_days:
+          type: array
+          items:
+            type: integer
+            minimum: 0
+            maximum: 6
+          description: 允许构建的星期（0=周一 … 6=周日）；空数组表示每天
+        schedule_start:
+          type: string
+          pattern: '^([01]\d|2[0-3]):[0-5]\d$'
+          description: 每日允许构建的起始时间（HH:MM）
+        schedule_end:
+          type: string
+          pattern: '^([01]\d|2[0-3]):[0-5]\d$'
+          description: 每日允许构建的结束时间（HH:MM），需晚于起始时间
+        timezone:
+          type: string
+          description: 星期与时段所用的 IANA 时区，如 Asia/Shanghai
         next_scheduled_at:
           type: [string, 'null']
           format: date-time
@@ -3051,7 +3083,8 @@ components:
 
     SiteBuilderSettingsInput:
       type: object
-      required: [schedule_enabled, interval_minutes]
+      required:
+        [schedule_enabled, interval_minutes, skip_unchanged, max_retries, build_timeout_minutes, schedule_days, schedule_start, schedule_end, timezone]
       properties:
         schedule_enabled:
           type: boolean
@@ -3059,10 +3092,34 @@ components:
           type: integer
           minimum: 1
           maximum: 1440
+        skip_unchanged:
+          type: boolean
+        max_retries:
+          type: integer
+          minimum: 0
+          maximum: 5
+        build_timeout_minutes:
+          type: integer
+          minimum: 1
+          maximum: 60
+        schedule_days:
+          type: array
+          items:
+            type: integer
+            minimum: 0
+            maximum: 6
+        schedule_start:
+          type: string
+          pattern: '^([01]\d|2[0-3]):[0-5]\d$'
+        schedule_end:
+          type: string
+          pattern: '^([01]\d|2[0-3]):[0-5]\d$'
+        timezone:
+          type: string
 
     SiteBuildRun:
       type: object
-      required: [id, started_at, result, trigger]
+      required: [id, started_at, result, trigger, attempt]
       properties:
         id:
           type: integer
@@ -3074,10 +3131,14 @@ components:
           format: date-time
         result:
           type: string
-          enum: [running, success, failed]
+          enum: [running, success, failed, skipped]
         trigger:
           type: string
           enum: [scheduled, manual]
+        attempt:
+          type: integer
+          minimum: 1
+          description: 第几次尝试（失败自动重试时递增）
         duration_ms:
           type: [integer, 'null']
         error:
