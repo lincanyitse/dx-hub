@@ -94,6 +94,7 @@ LOG_ACTIONS = (
     "post.update",
     "post.delete",
     "post.publish",
+    "post.import",
     "category.create",
     "category.update",
     "category.delete",

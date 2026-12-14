@@ -25,6 +25,8 @@ import type {
   PermissionCode,
   PostCreate,
   PostDetail,
+  PostImportRequest,
+  PostImportResult,
   PostList,
   PostUpdate,
   ResumeCreate,
@@ -109,6 +111,7 @@ export interface AdminClient {
   listPosts(query?: PostListQuery): Promise<PostList>
   getPost(id: number): Promise<PostDetail>
   createPost(body: PostCreate): Promise<PostDetail>
+  importPosts(body: PostImportRequest): Promise<PostImportResult>
   updatePost(id: number, body: PostUpdate): Promise<PostDetail>
   deletePost(id: number): Promise<void>
 

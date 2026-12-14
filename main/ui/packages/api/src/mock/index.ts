@@ -1,5 +1,6 @@
 import { ApiError, type AdminClient, type ClientOptions, type InquiryListQuery, type LogListQuery, type PostListQuery, type SiteBuildListQuery, type UserListQuery, type WorkListQuery } from '../client'
 import type {
+  Category,
   CurrentUser,
   DictItemInput,
   DictTypeInput,
@@ -405,6 +406,65 @@ export function createMockClient(options: ClientOptions): AdminClient {
       log('post.create', 'post', String(post.id), `新建文章《${post.title}》`)
       persist(store)
       return delay(clone(post))
+    },
+
+    async importPosts(body) {
+      requirePerm('post:write')
+      if (body.status === 'published' && !can('post:publish')) {
+        throw new ApiError(403, '缺少权限：post:publish')
+      }
+      if (!body.items.length) throw new ApiError(422, '请求校验失败', [{ loc: ['body', 'items'], msg: '至少选择一个文件', type: 'value_error' }])
+      const category =
+        staticData.categories().find((c) => c.slug === body.category_slug) ??
+        ({ id: 0, slug: body.category_slug ?? 'novel', name: body.category_name ?? '小说', sort_order: 0 } satisfies Category)
+      let created = 0
+      let updated = 0
+      const imported: PostDetail[] = []
+      body.items.forEach((item, index) => {
+        const chapter = /第\s*(\d+)\s*章/.exec(item.filename)
+        const slug = chapter ? `c${Number(chapter[1]).toString().padStart(2, '0')}` : `chapter-${index + 1}`
+        const heading = /^#\s+(.+)$/m.exec(item.body_md)
+        const title = heading ? heading[1] : item.filename.replace(/\.md$/, '')
+        const interval = body.interval_minutes ?? 1440
+        const publishedAt = new Date(new Date(body.schedule_start).getTime() + index * interval * 60_000).toISOString()
+        const existing = store.posts.find((p) => p.slug === slug)
+        const ts = now()
+        if (existing) {
+          existing.title = title
+          existing.body_md = item.body_md
+          existing.category = category ?? null
+          if (body.reschedule) {
+            existing.status = body.status ?? 'published'
+            existing.published_at = publishedAt
+          }
+          existing.updated_at = ts
+          updated += 1
+          imported.push(existing)
+        } else {
+          const post: PostDetail = {
+            id: store.nextPostId++,
+            slug,
+            title,
+            status: body.status ?? 'published',
+            category: category ?? null,
+            tags: [],
+            published_at: publishedAt,
+            reading_minutes: Math.max(1, Math.round(item.body_md.length / 400)),
+            created_at: ts,
+            updated_at: ts,
+            body_md: item.body_md,
+            cover_url: null,
+            seo_title: null,
+            seo_description: null,
+          }
+          store.posts.push(post)
+          created += 1
+          imported.push(post)
+        }
+      })
+      log('post.import', 'post', '', `批量导入 ${body.items.length} 章（新建 ${created}、更新 ${updated}）`)
+      persist(store)
+      return delay({ created, updated, items: imported.map((p) => clone(p)) })
     },
 
     async updatePost(id, body: PostUpdate) {

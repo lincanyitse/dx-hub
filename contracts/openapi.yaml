@@ -296,6 +296,36 @@ paths:
         '422':
           $ref: '#/components/responses/ValidationError'
 
+  /api/admin/posts/import:
+    post:
+      tags: [Posts]
+      operationId: adminImportPosts
+      x-required-permissions: [post:write]
+      x-conditional-permissions:
+        - when: "body.status == 'published'"
+          permissions: [post:publish]
+      summary: 批量导入 Markdown 文章（小说章节）
+      description: 按文件名/正文解析章节号，用「起始时间 + 间隔」排期；同 slug 重导时更新内容。
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PostImportRequest'
+      responses:
+        '200':
+          description: 导入结果
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PostImportResult'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+
   /api/admin/posts/{id}:
     parameters:
       - $ref: '#/components/parameters/IdPath'
@@ -2315,6 +2345,60 @@ components:
         - $ref: '#/components/schemas/PostInput'
       required: [title, slug]
 
+    PostImportItem:
+      type: object
+      required: [filename, body_md]
+      properties:
+        path:
+          type: [string, 'null']
+          description: 相对路径（含卷目录）；用于解析卷号
+        filename:
+          type: string
+        body_md:
+          type: string
+
+    PostImportRequest:
+      type: object
+      required: [items, schedule_start]
+      properties:
+        items:
+          type: array
+          minItems: 1
+          items:
+            $ref: '#/components/schemas/PostImportItem'
+        category_name:
+          type: string
+          default: 小说
+        category_slug:
+          $ref: '#/components/schemas/Slug'
+        schedule_start:
+          type: string
+          format: date-time
+          description: 首章发布时间，后续章节按间隔顺延
+        interval_minutes:
+          type: integer
+          minimum: 0
+          maximum: 525600
+          description: 章节之间的间隔（分钟）；0 表示同一时间发布
+        status:
+          $ref: '#/components/schemas/ContentStatus'
+        reschedule:
+          type: boolean
+          description: 重导时是否重置已有章节的发布时间
+
+    PostImportResult:
+      type: object
+      required: [created, updated, items]
+      properties:
+        created:
+          type: integer
+        updated:
+          type: integer
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/PostSummary'
+
     PostUpdate:
       $ref: '#/components/schemas/PostInput'
 
@@ -2692,6 +2776,7 @@ components:
         - post.update
         - post.delete
         - post.publish
+        - post.import
         - category.create
         - category.update
         - category.delete

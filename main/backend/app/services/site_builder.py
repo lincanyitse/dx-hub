@@ -18,6 +18,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.core.config import Settings
 from app.core.config import get_settings as load_settings
+from app.db.base import TimestampMixin
 from app.db.models import AdminUser, Category, DictItem, DictType, Media, Post, Resume, SiteBuildRun, Tag, Work
 from app.db.models import SiteBuilderSettings as SiteBuilderSettingsRow
 from app.db.session import get_engine, get_sessionmaker
@@ -171,7 +172,8 @@ async def update_settings(session: AsyncSession, settings: Settings, body: SiteB
 # ---- content fingerprint -------------------------------------------------
 
 # 影响公开站产物的表；任一行的 updated_at/created_at 都比上次成功构建更晚即视为有变化。
-_FINGERPRINT_MODELS: tuple[type, ...] = (Work, Post, Resume, Category, Tag, DictType, DictItem, Media, AdminUser)
+_FINGERPRINT_TIMESTAMPED: tuple[type[TimestampMixin], ...] = (Work, Post, Resume, DictType, DictItem, AdminUser)
+_FINGERPRINT_CREATED_ONLY: tuple[type[Category] | type[Tag] | type[Media], ...] = (Category, Tag, Media)
 
 
 async def _last_success_at(session: AsyncSession) -> datetime | None:
@@ -183,14 +185,32 @@ async def _has_content_changed(session: AsyncSession) -> bool:
     last = await _last_success_at(session)
     if last is None:
         return True
-    for model in _FINGERPRINT_MODELS:
-        columns = [model.created_at]
-        if hasattr(model, "updated_at"):
-            columns.append(model.updated_at)
-        newest = (await session.execute(select(func.max(func.greatest(*columns))))).scalar_one_or_none()
+    for model in _FINGERPRINT_TIMESTAMPED:
+        newest = (await session.execute(select(func.max(func.greatest(model.created_at, model.updated_at))))).scalar_one_or_none()
+        if newest is not None and newest > last:
+            return True
+    for created_model in _FINGERPRINT_CREATED_ONLY:
+        newest = (await session.execute(select(func.max(created_model.created_at)))).scalar_one_or_none()
         if newest is not None and newest > last:
             return True
     return False
+
+
+async def _next_publication(session: AsyncSession) -> tuple[datetime | None, datetime | None]:
+    """已发布文章里「到点但还没被某次成功构建包含」的最早时间。
+
+    返回 (overdue, next_at)：overdue 非空表示有文章到点却未发布，需要强制重建。
+    以"上次成功构建开始时间"为界：构建开始后才到点的文章才需要新的构建。
+    """
+    last = (await session.execute(select(func.max(SiteBuildRun.started_at)).where(SiteBuildRun.result == "success"))).scalar_one_or_none()
+    now = utc_now()
+    statement = select(func.min(Post.published_at)).where(Post.status == "published", Post.published_at.is_not(None))
+    if last is not None:
+        statement = statement.where(Post.published_at > last)
+    next_at = (await session.execute(statement)).scalar_one_or_none()
+    if next_at is None:
+        return None, None
+    return (next_at if next_at <= now else None), next_at
 
 
 # ---- history -------------------------------------------------------------
@@ -360,6 +380,10 @@ async def _step(sessionmaker: async_sessionmaker[AsyncSession], settings: Settin
     async with sessionmaker() as session:
         row = await _ensure_settings_row(session, settings)
         last = (await session.execute(select(func.max(SiteBuildRun.started_at)))).scalar_one_or_none()
+        overdue, next_pub = await _next_publication(session)
+        has_running = (
+            await session.execute(select(func.count()).select_from(SiteBuildRun).where(SiteBuildRun.result == "running"))
+        ).scalar_one() > 0
         enabled = row.schedule_enabled
         interval = row.interval_minutes
         skip_unchanged = row.skip_unchanged
@@ -367,17 +391,34 @@ async def _step(sessionmaker: async_sessionmaker[AsyncSession], settings: Settin
         max_retries = row.max_retries
         in_window = _in_window(utc_now(), row)
 
-    if not enabled:
-        _state["next_scheduled_at"] = None
-        await _wake.wait()
+    now = utc_now()
+
+    # 章节到点解锁不受定时开关/时段限制，也不因「无变化」被跳过。
+    if overdue is not None:
+        if has_running:
+            # 已有构建在跑，等它结束后再判断。
+            await asyncio.sleep(5.0)
+        else:
+            await _trigger_scheduled(sessionmaker, settings, skip_unchanged=False, timeout_minutes=timeout_minutes, max_retries=max_retries)
+        return
+
+    wait_until: datetime | None = None
+    if enabled:
+        wait_until = (last or now) + timedelta(minutes=interval)
+    if next_pub is not None and next_pub > now:
+        wait_until = min(wait_until, next_pub) if wait_until else next_pub
+    _state["next_scheduled_at"] = wait_until
+
+    if wait_until is None:
+        # 没有排程也要定期重算：新导入的定时章节不会唤醒调度器。
+        with contextlib.suppress(TimeoutError):
+            await asyncio.wait_for(_wake.wait(), timeout=30.0)
         _wake.clear()
         return
 
-    next_at = (last or utc_now()) + timedelta(minutes=interval)
-    _state["next_scheduled_at"] = next_at
-    delay = (next_at - utc_now()).total_seconds()
+    delay = (wait_until - now).total_seconds()
     if delay <= 0:
-        if in_window:
+        if enabled and in_window:
             await _trigger_scheduled(
                 sessionmaker, settings, skip_unchanged=skip_unchanged, timeout_minutes=timeout_minutes, max_retries=max_retries
             )

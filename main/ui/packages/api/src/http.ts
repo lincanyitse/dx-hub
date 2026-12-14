@@ -21,6 +21,7 @@ import type {
   OperationLogList,
   Permission,
   PostDetail,
+  PostImportResult,
   PostList,
   ResumeDetail,
   ResumeSummary,
@@ -103,6 +104,7 @@ export function createHttpClient(options: ClientOptions): AdminClient {
       }),
     getPost: (id) => request<PostDetail>(`/api/admin/posts/${id}`),
     createPost: (body) => request<PostDetail>('/api/admin/posts', { method: 'POST', body }),
+    importPosts: (body) => request<PostImportResult>('/api/admin/posts/import', { method: 'POST', body }),
     updatePost: (id, body) => request<PostDetail>(`/api/admin/posts/${id}`, { method: 'PATCH', body }),
     deletePost: (id) => request<void>(`/api/admin/posts/${id}`, { method: 'DELETE' }),
 

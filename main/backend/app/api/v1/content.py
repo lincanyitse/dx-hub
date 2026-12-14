@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import re
+from datetime import timedelta
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Query, Request, Response
@@ -20,6 +22,9 @@ from app.schemas.content import (
     CategoryInput,
     PostCreate,
     PostDetail,
+    PostImportItem,
+    PostImportRequest,
+    PostImportResult,
     PostList,
     PostUpdate,
     TagInput,
@@ -399,7 +404,7 @@ def _apply_post(body: PostUpdate, post: Post) -> None:
             post.published_at = utc_now()
 
 
-def _require_publish_permission(user: AdminUser, body: PostUpdate | PostCreate) -> None:
+def _require_publish_permission(user: AdminUser, body: PostUpdate | PostCreate | PostImportRequest) -> None:
     if body.status == "published" and not has_permission(set(effective_permissions(user.roles)), "post:publish"):
         raise AppError(403, "缺少权限：post:publish")
 
@@ -410,6 +415,99 @@ def _validate_published(post: Post) -> None:
             raise AppError(422, "发布文章前必须选择分类")
         if post.published_at is None:
             raise AppError(422, "发布文章前必须设置发布时间")
+
+
+# ---- 批量导入（小说章节） --------------------------------------------------
+
+_CHAPTER_RE = re.compile(r"第\s*(\d+)\s*章")
+_VOLUME_RE = re.compile(r"卷\s*([一二三四五六七八九十]+)")
+_HEADING_RE = re.compile(r"^#\s+(.+?)\s*$", re.MULTILINE)
+_CN_DIGITS = {"一": 1, "二": 2, "三": 3, "四": 4, "五": 5, "六": 6, "七": 7, "八": 8, "九": 9}
+
+
+def _cn_number(text: str) -> int:
+    """支持 一…九十九（章节卷号够用）。"""
+    if not text:
+        return 0
+    if text == "十":
+        return 10
+    if "十" in text:
+        tens, _, ones = text.partition("十")
+        return (_CN_DIGITS.get(tens, 1) if tens else 1) * 10 + (_CN_DIGITS.get(ones, 0) if ones else 0)
+    return _CN_DIGITS.get(text, 0)
+
+
+def _chapter_meta(item: PostImportItem, index: int) -> tuple[str, str]:
+    """从路径/文件名解析卷号与章号，返回 (slug, 标题)。"""
+    source = item.path or item.filename
+    volume = _VOLUME_RE.search(source)
+    chapter = _CHAPTER_RE.search(item.filename) or _CHAPTER_RE.search(item.body_md[:200])
+    if chapter:
+        prefix = f"v{_cn_number(volume.group(1))}-" if volume else ""
+        slug = f"{prefix}c{int(chapter.group(1)):02d}"
+    else:
+        slug = f"chapter-{index + 1:03d}"
+    heading = _HEADING_RE.search(item.body_md)
+    title = heading.group(1) if heading else item.filename.rsplit(".", 1)[0].replace("_", " ")
+    return slug, title[:200]
+
+
+async def _category_for_import(session: AsyncSession, slug: str, name: str) -> CategoryModel:
+    category = (await session.execute(select(CategoryModel).where(CategoryModel.slug == slug))).scalar_one_or_none()
+    if category is not None:
+        return category
+    same_name = (await session.execute(select(CategoryModel).where(CategoryModel.name == name))).scalar_one_or_none()
+    if same_name is not None:
+        raise AppError(422, f"分类名称「{name}」已被 slug「{same_name.slug}」占用")
+    category = CategoryModel(slug=slug, name=name)
+    session.add(category)
+    await session.flush()
+    return category
+
+
+@router.post("/posts/import", operation_id="adminImportPosts", response_model=PostImportResult)
+async def import_posts(
+    body: PostImportRequest,
+    request: Request,
+    session: Session,
+    user: AdminUser = Depends(require("post:write")),
+) -> PostImportResult:
+    _require_publish_permission(user, body)
+    category = await _category_for_import(session, body.category_slug, body.category_name)
+    created = 0
+    updated = 0
+    imported: list[Post] = []
+    seen: set[str] = set()
+    for index, item in enumerate(body.items):
+        slug, title = _chapter_meta(item, index)
+        if slug in seen:
+            raise AppError(422, f"导入内容含重复章节：{slug}")
+        seen.add(slug)
+        scheduled_at = body.schedule_start + timedelta(minutes=body.interval_minutes * index)
+        post = (await session.execute(select(Post).where(Post.slug == slug))).scalar_one_or_none()
+        if post is None:
+            post = Post(
+                slug=slug, title=title, category_id=category.id, status=body.status, published_at=scheduled_at, body_md=item.body_md
+            )
+            session.add(post)
+            created += 1
+        else:
+            post.title = title
+            post.body_md = item.body_md
+            post.category_id = category.id
+            if body.reschedule:
+                post.status = body.status
+                post.published_at = scheduled_at
+            updated += 1
+        post.reading_minutes = estimate_reading_minutes(post.body_md)
+        imported.append(post)
+    await session.flush()
+    summary = f"批量导入 {len(body.items)} 章（新建 {created}、更新 {updated}）"
+    await logs.record(session, user=user, user_email=user.email, action="post.import", summary=summary, request=request)
+    await session.commit()
+    for post in imported:
+        await session.refresh(post)
+    return PostImportResult(created=created, updated=updated, items=[post_summary(p) for p in imported])
 
 
 @router.get("/posts", operation_id="adminListPosts", response_model=PostList)

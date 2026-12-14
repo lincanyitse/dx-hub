@@ -169,6 +169,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/posts/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 批量导入 Markdown 文章（小说章节）
+         * @description 按文件名/正文解析章节号，用「起始时间 + 间隔」排期；同 slug 重导时更新内容。
+         */
+        post: operations["adminImportPosts"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/posts/{id}": {
         parameters: {
             query?: never;
@@ -1137,6 +1157,33 @@ export interface components {
             tag_ids?: number[];
         };
         PostCreate: WithRequired<components["schemas"]["PostInput"], "title" | "slug">;
+        PostImportItem: {
+            /** @description 相对路径（含卷目录）；用于解析卷号 */
+            path?: string | null;
+            filename: string;
+            body_md: string;
+        };
+        PostImportRequest: {
+            items: components["schemas"]["PostImportItem"][];
+            /** @default 小说 */
+            category_name: string;
+            category_slug?: components["schemas"]["Slug"];
+            /**
+             * Format: date-time
+             * @description 首章发布时间，后续章节按间隔顺延
+             */
+            schedule_start: string;
+            /** @description 章节之间的间隔（分钟）；0 表示同一时间发布 */
+            interval_minutes?: number;
+            status?: components["schemas"]["ContentStatus"];
+            /** @description 重导时是否重置已有章节的发布时间 */
+            reschedule?: boolean;
+        };
+        PostImportResult: {
+            created: number;
+            updated: number;
+            items: components["schemas"]["PostSummary"][];
+        };
         PostUpdate: components["schemas"]["PostInput"];
         PostList: components["schemas"]["PageMeta"] & {
             items: components["schemas"]["PostSummary"][];
@@ -1279,7 +1326,7 @@ export interface components {
         /** @enum {string} */
         PermissionCode: "dashboard:read" | "work:read" | "work:write" | "post:read" | "post:write" | "post:publish" | "taxonomy:read" | "taxonomy:write" | "resume:read" | "resume:write" | "inquiry:read" | "inquiry:update" | "user:read" | "user:manage" | "role:read" | "role:manage" | "menu:read" | "menu:manage" | "dict:read" | "dict:manage" | "log:read" | "site:read" | "site:rebuild" | "media:write";
         /** @enum {string} */
-        LogAction: "auth.login" | "auth.init" | "work.create" | "work.update" | "work.delete" | "post.create" | "post.update" | "post.delete" | "post.publish" | "category.create" | "category.update" | "category.delete" | "tag.create" | "tag.update" | "tag.delete" | "resume.create" | "resume.update" | "resume.delete" | "resume.set_default" | "inquiry.update_status" | "inquiry.add_note" | "user.create" | "user.update" | "user.reset_password" | "user.change_status" | "role.create" | "role.update" | "role.delete" | "role.set_permissions" | "menu.create" | "menu.update" | "menu.delete" | "dict_type.create" | "dict_type.update" | "dict_type.delete" | "dict_item.create" | "dict_item.update" | "dict_item.delete" | "media.create" | "media.delete" | "site.rebuild" | "site.update_settings";
+        LogAction: "auth.login" | "auth.init" | "work.create" | "work.update" | "work.delete" | "post.create" | "post.update" | "post.delete" | "post.publish" | "post.import" | "category.create" | "category.update" | "category.delete" | "tag.create" | "tag.update" | "tag.delete" | "resume.create" | "resume.update" | "resume.delete" | "resume.set_default" | "inquiry.update_status" | "inquiry.add_note" | "user.create" | "user.update" | "user.reset_password" | "user.change_status" | "role.create" | "role.update" | "role.delete" | "role.set_permissions" | "menu.create" | "menu.update" | "menu.delete" | "dict_type.create" | "dict_type.update" | "dict_type.delete" | "dict_item.create" | "dict_item.update" | "dict_item.delete" | "media.create" | "media.delete" | "site.rebuild" | "site.update_settings";
         RoleRef: {
             id: number;
             code: string;
@@ -1977,6 +2024,33 @@ export interface operations {
                 };
             };
             401: components["responses"]["Unauthorized"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    adminImportPosts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PostImportRequest"];
+            };
+        };
+        responses: {
+            /** @description 导入结果 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PostImportResult"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
             422: components["responses"]["ValidationError"];
         };
     };

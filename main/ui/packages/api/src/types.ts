@@ -82,6 +82,8 @@ export type OperationLog = S['OperationLog']
 export type OperationLogList = S['OperationLogList']
 export type LogAction = S['LogAction']
 export type EntityStatus = S['EntityStatus']
+export type PostImportRequest = S['PostImportRequest']
+export type PostImportResult = S['PostImportResult']
 
 export type LoginRequest = S['LoginRequest']
 export type LoginResponse = S['LoginResponse']

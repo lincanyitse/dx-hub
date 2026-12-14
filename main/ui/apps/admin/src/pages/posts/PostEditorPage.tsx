@@ -211,8 +211,9 @@ export function PostEditorPage() {
                 {fieldErrors.slug ? <span className="hint field-error">{fieldErrors.slug}</span> : <span className="hint">公开地址：/blog/{form.slug || '…'}</span>}
               </div>
               <div className="field">
-                <label htmlFor="published">发布时间</label>
+                <label htmlFor="published">定时解锁（到点后公开可见）</label>
                 <input id="published" onChange={(e) => set('published_at', e.target.value)} type="datetime-local" value={form.published_at} />
+                <span className="hint">留空则发布时立即公开；未来时间在到点前仅后台可见。</span>
               </div>
             </div>
             <div className="field">

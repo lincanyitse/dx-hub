@@ -142,6 +142,28 @@ class PostCreate(PostInput):
     slug: str = Field(min_length=2, max_length=80, pattern=SLUG_PATTERN)
 
 
+class PostImportItem(BaseModel):
+    path: str | None = None
+    filename: str = Field(min_length=1)
+    body_md: str
+
+
+class PostImportRequest(BaseModel):
+    items: list[PostImportItem] = Field(min_length=1)
+    category_name: str = Field(default="小说", min_length=1, max_length=50)
+    category_slug: str = Field(default="novel", min_length=2, max_length=80, pattern=SLUG_PATTERN)
+    schedule_start: datetime
+    interval_minutes: int = Field(default=1440, ge=0, le=525600)
+    status: ContentStatus = ContentStatus.published
+    reschedule: bool = False
+
+
+class PostImportResult(BaseModel):
+    created: int
+    updated: int
+    items: list[PostSummary]
+
+
 class PostUpdate(PostInput):
     pass
 

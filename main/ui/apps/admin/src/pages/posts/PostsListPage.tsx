@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 
 import type { PostListQuery } from '@dx-hub/api'
@@ -7,10 +8,12 @@ import { useAuth } from '@/auth/useAuth'
 import { ContentPill, Pagination } from '@/components/table'
 import { fmtDateTime } from '@/lib/format'
 import { useAsync } from '@/lib/useAsync'
+import { PostImportDialog } from './PostImportDialog'
 
 export function PostsListPage() {
   const { client } = useAuth()
   const [params, setParams] = useSearchParams()
+  const [importing, setImporting] = useState(false)
 
   const query: PostListQuery = {
     page: Number(params.get('page') ?? '1'),
@@ -19,7 +22,7 @@ export function PostsListPage() {
     q: params.get('q') ?? undefined,
   }
 
-  const { data, error, loading } = useAsync(() => (client ? client.listPosts(query) : Promise.reject(new Error('未就绪'))), [client, query.page, query.status, query.q])
+  const { data, error, loading, reload } = useAsync(() => (client ? client.listPosts(query) : Promise.reject(new Error('未就绪'))), [client, query.page, query.status, query.q])
 
   const update = (patch: Record<string, string>) => {
     const next = new URLSearchParams(params)
@@ -40,6 +43,9 @@ export function PostsListPage() {
         </div>
         <div className="page-actions">
           <Can code="post:write">
+            <button className="btn" onClick={() => setImporting(true)} type="button">
+              批量导入
+            </button>
             <Link className="btn btn--primary" to="/posts/new">
               + 新建文章
             </Link>
@@ -97,6 +103,8 @@ export function PostsListPage() {
 
         {data ? <Pagination data={data} onPage={(p) => update({ page: String(p) })} /> : null}
       </section>
+
+      {importing ? <PostImportDialog onClose={() => setImporting(false)} onImported={reload} /> : null}
     </>
   )
 }
