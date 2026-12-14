@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { useSearchParams } from 'react-router'
 
 import type { SiteBuildRun, SiteBuilderSettingsInput, SiteBuildStatus } from '@dx-hub/api'
@@ -14,16 +14,12 @@ const RESULT_LABEL = { running: '构建中', success: '成功', failed: '失败'
 const RESULT_CLASS = { running: '', success: 'pill--published', failed: 'pill--closed' } as const
 const TRIGGER_LABEL = { scheduled: '定时', manual: '手动' } as const
 
-function statusSummary(status: SiteBuildStatus): string {
-  if (!status.enabled) return '未配置构建器，请在部署中启用 builder 服务。'
-  if (status.building) return '公开站正在重建…'
-  if (!status.last_built_at) return '尚未构建。'
-  const result = status.last_result ? RESULT_LABEL[status.last_result] : null
-  return `上次构建：${fmtDateTime(status.last_built_at)}${result ? `（${result}）` : ''}`
-}
-
 function RunPill({ run }: { run: SiteBuildRun }) {
   return <span className={'pill ' + RESULT_CLASS[run.result]}>{RESULT_LABEL[run.result]}</span>
+}
+
+function Duration({ ms }: { ms: number | null | undefined }) {
+  return <>{ms == null ? '—' : `${(ms / 1000).toFixed(1)} 秒`}</>
 }
 
 export function SitePage() {
@@ -39,7 +35,19 @@ export function SitePage() {
   const settings = useAsync(() => (client ? client.siteSettings() : Promise.resolve(null)), [client])
   const runs = useAsync(() => (client ? client.siteBuilds({ page, size: 20 }) : Promise.resolve(null)), [client, page])
 
+  // 构建中轮询状态与历史，完成后自动停止。
+  useEffect(() => {
+    if (!status.data?.building) return
+    const timer = setInterval(() => {
+      status.reload()
+      runs.reload()
+    }, 3000)
+    return () => clearInterval(timer)
+  }, [status.data?.building, status.reload, runs.reload])
+
   const form = draft ?? settings.data
+  const latest = runs.data?.items[0]
+  const st = status.data
 
   async function rebuild() {
     if (!client) return
@@ -81,8 +89,8 @@ export function SitePage() {
         </div>
         <div className="page-actions">
           <Can code="site:rebuild">
-            <button className="btn btn--primary" disabled={!status.data?.enabled || status.data?.building || busy} onClick={() => void rebuild()} type="button">
-              {status.data?.building ? '构建中…' : '重建公开站'}
+            <button className="btn btn--primary" disabled={!st?.enabled || st?.building || busy} onClick={() => void rebuild()} type="button">
+              {st?.building ? '构建中…' : '重建公开站'}
             </button>
           </Can>
         </div>
@@ -90,72 +98,108 @@ export function SitePage() {
 
       {actionError ? <div className="login-error">{actionError}</div> : null}
 
-      <div className="form-grid">
-        <section className="card">
-          <div className="card__head">
-            <h2>构建状态</h2>
+      <div className="kpis">
+        <div className="kpi">
+          <div className="kpi__label">最近构建</div>
+          {status.loading || !st ? (
+            <div className="kpi__value">—</div>
+          ) : !st.enabled ? (
+            <div className="kpi__value" style={{ fontSize: 16 }}>
+              未配置构建器
+            </div>
+          ) : st.building ? (
+            <div className="kpi__value" style={{ fontSize: 16 }}>
+              正在构建…
+            </div>
+          ) : (
+            <>
+              <div className="kpi__value" style={{ fontSize: 16 }}>
+                {fmtDateTime(st.last_built_at)}
+              </div>
+              {st.last_result ? (
+                <div className="kpi__delta" style={st.last_result === 'failed' ? { color: 'var(--danger)' } : undefined}>
+                  {RESULT_LABEL[st.last_result]}
+                </div>
+              ) : null}
+            </>
+          )}
+        </div>
+        <div className="kpi">
+          <div className="kpi__label">上次耗时</div>
+          <div className="kpi__value">
+            <Duration ms={latest?.duration_ms} />
           </div>
+          {latest ? <div className="kpi__delta">{TRIGGER_LABEL[latest.trigger]}触发</div> : null}
+        </div>
+        <div className="kpi">
+          <div className="kpi__label">下次定时构建</div>
+          <div className="kpi__value" style={{ fontSize: 16 }}>
+            {st?.enabled && st.next_scheduled_at ? fmtDateTime(st.next_scheduled_at) : '—'}
+          </div>
+          {settings.data ? <div className="kpi__delta">{settings.data.schedule_enabled ? `每 ${settings.data.interval_minutes} 分钟` : '定时已关闭'}</div> : null}
+        </div>
+        <div className="kpi">
+          <div className="kpi__label">构建历史</div>
+          <div className="kpi__value">{runs.data ? runs.data.total : '—'}</div>
+          <div className="kpi__delta" style={{ color: 'var(--text-secondary)' }}>
+            最近记录
+          </div>
+        </div>
+      </div>
+
+      <section className="card">
+        <div className="card__head">
+          <h2>定时构建</h2>
+          <Can code="site:rebuild">
+            <button className="btn btn--sm" disabled={busy || !draft} form="site-settings" type="submit">
+              保存设置
+            </button>
+          </Can>
+        </div>
+        <form id="site-settings" onSubmit={(e) => void save(e)}>
           <div className="card__body">
-            {status.loading ? <p className="muted">加载中…</p> : null}
-            {status.data ? (
-              <>
-                <p style={{ margin: 0 }}>{statusSummary(status.data)}</p>
-                {status.data.next_scheduled_at && status.data.enabled ? (
-                  <p className="muted" style={{ margin: '6px 0 0', fontSize: 13 }}>
-                    下次定时构建：{fmtDateTime(status.data.next_scheduled_at)}
-                  </p>
-                ) : null}
-                {status.data.last_error ? <p className="hint field-error">{status.data.last_error}</p> : null}
-              </>
+            {settings.loading ? <p className="muted">加载中…</p> : null}
+            {settings.error ? <p className="hint field-error">{settings.error}</p> : null}
+            {form ? (
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 24, alignItems: 'flex-start' }}>
+                <label className="perm-item" style={{ alignItems: 'center', minHeight: 36 }} htmlFor="schedule-enabled">
+                  <input
+                    checked={form.schedule_enabled}
+                    disabled={busy}
+                    id="schedule-enabled"
+                    onChange={(e) => setDraft({ ...form, schedule_enabled: e.target.checked })}
+                    type="checkbox"
+                  />
+                  <span>
+                    启用定时重建
+                    <span className="hint" style={{ display: 'block' }}>
+                      {form.schedule_enabled ? '已启用' : '已关闭'}
+                    </span>
+                  </span>
+                </label>
+                <div className="field" style={{ margin: 0, width: 180 }}>
+                  <label htmlFor="interval-minutes">间隔（分钟）</label>
+                  <input
+                    disabled={busy || !form.schedule_enabled}
+                    id="interval-minutes"
+                    max={1440}
+                    min={1}
+                    onChange={(e) => setDraft({ ...form, interval_minutes: Number(e.target.value) })}
+                    type="number"
+                    value={form.interval_minutes}
+                  />
+                  <span className="hint">1–1440 分钟；保存后立即生效。</span>
+                </div>
+              </div>
+            ) : null}
+            {saved ? (
+              <p className="muted" style={{ margin: '12px 0 0', fontSize: 13 }}>
+                已保存
+              </p>
             ) : null}
           </div>
-        </section>
-
-        <section className="card">
-          <div className="card__head">
-            <h2>定时构建</h2>
-          </div>
-          <form onSubmit={(e) => void save(e)}>
-            <div className="card__body">
-              {settings.loading ? <p className="muted">加载中…</p> : null}
-              {form ? (
-                <>
-                  <label className="field" style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                    <input
-                      checked={form.schedule_enabled}
-                      disabled={busy}
-                      onChange={(e) => setDraft({ ...form, schedule_enabled: e.target.checked })}
-                      type="checkbox"
-                    />
-                    <span>启用定时重建</span>
-                  </label>
-                  <label className="field">
-                    <span>间隔（分钟）</span>
-                    <input
-                      disabled={busy || !form.schedule_enabled}
-                      max={1440}
-                      min={1}
-                      onChange={(e) => setDraft({ ...form, interval_minutes: Number(e.target.value) })}
-                      type="number"
-                      value={form.interval_minutes}
-                    />
-                    <span className="hint">1–1440 分钟；保存后立即生效。</span>
-                  </label>
-                  {saved ? <p className="muted" style={{ margin: '8px 0 0', fontSize: 13 }}>已保存</p> : null}
-                </>
-              ) : null}
-              {settings.error ? <p className="hint field-error">{settings.error}</p> : null}
-            </div>
-            <div className="card__foot" style={{ display: 'flex', justifyContent: 'flex-end', padding: '0 20px 20px' }}>
-              <Can code="site:rebuild">
-                <button className="btn" disabled={busy || !draft} type="submit">
-                  保存设置
-                </button>
-              </Can>
-            </div>
-          </form>
-        </section>
-      </div>
+        </form>
+      </section>
 
       <section className="card" style={{ marginTop: 24 }}>
         <div className="card__head">
@@ -181,7 +225,9 @@ export function SitePage() {
                   <td>
                     <RunPill run={run} />
                   </td>
-                  <td className="num">{run.duration_ms == null ? '—' : `${(run.duration_ms / 1000).toFixed(1)} 秒`}</td>
+                  <td className="num">
+                    <Duration ms={run.duration_ms} />
+                  </td>
                   <td>{run.triggered_by ?? '—'}</td>
                   <td className="cell-title" title={run.error ?? undefined}>
                     {run.error ? run.error.split('\n')[0] : '—'}
