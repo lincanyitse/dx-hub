@@ -1,28 +1,39 @@
 import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 
-import type { PostListQuery } from '@dx-hub/api'
+import type { PostListQuery, PostSummary } from '@dx-hub/api'
 
 import { Can } from '@/auth/guards'
+import { can } from '@/auth/permissions'
 import { useAuth } from '@/auth/useAuth'
 import { ContentPill, Pagination } from '@/components/table'
+import { formatApiError } from '@/lib/errors'
 import { fmtDateTime } from '@/lib/format'
 import { useAsync } from '@/lib/useAsync'
 import { PostImportDialog } from './PostImportDialog'
 
+const PAGE_SIZES = [10, 20, 50]
+
+function parseSize(raw: string | null): number {
+  const n = Number(raw)
+  return PAGE_SIZES.includes(n) ? n : 20
+}
+
 export function PostsListPage() {
-  const { client } = useAuth()
+  const { client, user } = useAuth()
   const [params, setParams] = useSearchParams()
   const [importing, setImporting] = useState(false)
+  const [busyId, setBusyId] = useState<number | null>(null)
+  const [actionError, setActionError] = useState<string | null>(null)
 
   const query: PostListQuery = {
     page: Number(params.get('page') ?? '1'),
-    size: 20,
+    size: parseSize(params.get('size')),
     status: (params.get('status') as PostListQuery['status']) ?? undefined,
     q: params.get('q') ?? undefined,
   }
 
-  const { data, error, loading, reload } = useAsync(() => (client ? client.listPosts(query) : Promise.reject(new Error('未就绪'))), [client, query.page, query.status, query.q])
+  const { data, error, loading, reload } = useAsync(() => (client ? client.listPosts(query) : Promise.reject(new Error('未就绪'))), [client, query.page, query.size, query.status, query.q])
 
   const update = (patch: Record<string, string>) => {
     const next = new URLSearchParams(params)
@@ -32,6 +43,25 @@ export function PostsListPage() {
     }
     if (!('page' in patch)) next.delete('page')
     setParams(next, { replace: true })
+  }
+
+  const canPublish = can(user, 'post:publish')
+  const now = Date.now()
+  const isScheduled = (p: PostSummary) => p.status === 'published' && !!p.published_at && new Date(p.published_at).getTime() > now
+  const isPublic = (p: PostSummary) => p.status === 'published' && !isScheduled(p)
+
+  async function act(p: PostSummary, body: { status?: 'draft' | 'published'; published_at?: string }) {
+    if (!client) return
+    setBusyId(p.id)
+    setActionError(null)
+    try {
+      await client.updatePost(p.id, body)
+      reload()
+    } catch (err) {
+      setActionError(formatApiError(err, '操作失败'))
+    } finally {
+      setBusyId(null)
+    }
   }
 
   return (
@@ -53,6 +83,8 @@ export function PostsListPage() {
         </div>
       </div>
 
+      {actionError ? <div className="login-error">{actionError}</div> : null}
+
       <section className="card">
         <div className="filter-bar">
           <input aria-label="搜索标题" defaultValue={query.q} onChange={(e) => update({ q: e.target.value })} placeholder="搜索标题" type="search" />
@@ -73,6 +105,7 @@ export function PostsListPage() {
                 <th>状态</th>
                 <th>阅读时长</th>
                 <th>发布时间</th>
+                <th>操作</th>
               </tr>
             </thead>
             <tbody>
@@ -87,6 +120,27 @@ export function PostsListPage() {
                   </td>
                   <td className="num">{p.reading_minutes == null ? '—' : `${p.reading_minutes} 分钟`}</td>
                   <td className="num">{fmtDateTime(p.published_at)}</td>
+                  <td>
+                    <div className="row-actions">
+                      <Can code="post:write">
+                        {p.status === 'draft' && canPublish ? (
+                          <button disabled={busyId === p.id} onClick={() => void act(p, { status: 'published', published_at: new Date().toISOString() })} type="button">
+                            发布
+                          </button>
+                        ) : null}
+                        {isScheduled(p) && canPublish ? (
+                          <button disabled={busyId === p.id} onClick={() => void act(p, { status: 'published', published_at: new Date().toISOString() })} type="button">
+                            立即解锁
+                          </button>
+                        ) : null}
+                        {isPublic(p) ? (
+                          <button disabled={busyId === p.id} onClick={() => void act(p, { status: 'draft' })} type="button">
+                            撤回
+                          </button>
+                        ) : null}
+                      </Can>
+                    </div>
+                  </td>
                 </tr>
               ))}
             </tbody>
@@ -101,7 +155,14 @@ export function PostsListPage() {
           {error ? <div className="empty-row">{error}</div> : null}
         </div>
 
-        {data ? <Pagination data={data} onPage={(p) => update({ page: String(p) })} /> : null}
+        {data ? (
+          <Pagination
+            data={data}
+            onPage={(p) => update({ page: String(p) })}
+            onSize={(size) => update({ size: String(size) })}
+            sizeOptions={PAGE_SIZES}
+          />
+        ) : null}
       </section>
 
       {importing ? <PostImportDialog onClose={() => setImporting(false)} onImported={reload} /> : null}

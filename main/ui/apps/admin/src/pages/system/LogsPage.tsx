@@ -49,12 +49,12 @@ export function LogsPage() {
 
   const query: LogListQuery = {
     page: Number(params.get('page') ?? '1'),
-    size: 20,
+    size: Number(params.get('size') ?? '20'),
     q: params.get('q') ?? undefined,
     action: params.get('action') ?? undefined,
   }
 
-  const { data, error, loading } = useAsync(() => (client ? client.listLogs(query) : Promise.reject(new Error('未就绪'))), [client, query.page, query.q, query.action])
+  const { data, error, loading } = useAsync(() => (client ? client.listLogs(query) : Promise.reject(new Error('未就绪'))), [client, query.page, query.size, query.q, query.action])
 
   const update = (patch: Record<string, string>) => {
     const next = new URLSearchParams(params)
@@ -133,7 +133,7 @@ export function LogsPage() {
           {error ? <div className="empty-row">{error}</div> : null}
         </div>
 
-        {data ? <Pagination data={data} onPage={(p) => update({ page: String(p) })} /> : null}
+        {data ? <Pagination data={data} onPage={(p) => update({ page: String(p) })} onSize={(size) => update({ size: String(size) })} /> : null}
       </section>
 
       {detail ? (

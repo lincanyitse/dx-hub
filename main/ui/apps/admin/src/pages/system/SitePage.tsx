@@ -48,6 +48,7 @@ export function SitePage() {
   const { client } = useAuth()
   const [params, setParams] = useSearchParams()
   const page = Number(params.get('page') ?? '1')
+  const size = Number(params.get('size') ?? '20')
   const [busy, setBusy] = useState(false)
   const [actionError, setActionError] = useState<string | null>(null)
   const [draft, setDraft] = useState<SiteBuilderSettingsInput | null>(null)
@@ -55,7 +56,7 @@ export function SitePage() {
 
   const status = useAsync<SiteBuildStatus | null>(() => (client ? client.siteBuildStatus() : Promise.resolve(null)), [client])
   const settings = useAsync(() => (client ? client.siteSettings() : Promise.resolve(null)), [client])
-  const runs = useAsync(() => (client ? client.siteBuilds({ page, size: 20 }) : Promise.resolve(null)), [client, page])
+  const runs = useAsync(() => (client ? client.siteBuilds({ page, size }) : Promise.resolve(null)), [client, page, size])
 
   // 构建中轮询状态与历史，完成后自动停止。
   useEffect(() => {
@@ -392,6 +393,12 @@ export function SitePage() {
             onPage={(p) => {
               const next = new URLSearchParams(params)
               next.set('page', String(p))
+              setParams(next, { replace: true })
+            }}
+            onSize={(n) => {
+              const next = new URLSearchParams(params)
+              next.set('size', String(n))
+              next.delete('page')
               setParams(next, { replace: true })
             }}
           />

@@ -13,7 +13,7 @@ export function UsersListPage() {
 
   const query: UserListQuery = {
     page: Number(params.get('page') ?? '1'),
-    size: 20,
+    size: Number(params.get('size') ?? '20'),
     q: params.get('q') ?? undefined,
     status: (params.get('status') as UserListQuery['status']) ?? undefined,
     role_id: params.get('role_id') ? Number(params.get('role_id')) : undefined,
@@ -21,7 +21,7 @@ export function UsersListPage() {
 
   const { data, error, loading } = useAsync(
     () => (client ? client.listUsers(query) : Promise.reject(new Error('未就绪'))),
-    [client, query.page, query.q, query.status, query.role_id],
+    [client, query.page, query.size, query.q, query.status, query.role_id],
   )
 
   const roles = useAsync<RoleSummary[]>(() => (client ? client.listRoles() : Promise.reject(new Error('未就绪'))), [client])
@@ -115,7 +115,7 @@ export function UsersListPage() {
           {error ? <div className="empty-row">{error}</div> : null}
         </div>
 
-        {data ? <Pagination data={data} onPage={(p) => update({ page: String(p) })} /> : null}
+        {data ? <Pagination data={data} onPage={(p) => update({ page: String(p) })} onSize={(size) => update({ size: String(size) })} /> : null}
       </section>
     </>
   )

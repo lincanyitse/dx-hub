@@ -1,23 +1,50 @@
 import type { InquiryStatus, Paginated, Tag } from '@dx-hub/api'
 
-export function Pagination({ data, onPage }: { data: Paginated<unknown>; onPage: (page: number) => void }) {
+const DEFAULT_SIZE_OPTIONS = [10, 20, 50]
+
+export function Pagination({
+  data,
+  onPage,
+  onSize,
+  sizeOptions = DEFAULT_SIZE_OPTIONS,
+}: {
+  data: Paginated<unknown>
+  onPage: (page: number) => void
+  onSize?: (size: number) => void
+  sizeOptions?: number[]
+}) {
   const pages = Math.max(1, Math.ceil(data.total / Math.max(1, data.size)))
-  if (pages <= 1)
-    return (
-      <div className="pager">
-        <span>共 {data.total} 条</span>
-      </div>
-    )
   return (
     <div className="pager">
-      <span>共 {data.total} 条</span>
-      <div className="pager__pages">
-        {Array.from({ length: pages }, (_, i) => i + 1).map((p) => (
-          <button className={p === data.page ? 'is-on' : ''} key={p} onClick={() => onPage(p)} type="button">
-            {p}
-          </button>
-        ))}
+      <div className="pager__meta">
+        <span>共 {data.total} 条</span>
+        {onSize ? (
+          <label className="pager__size">
+            每页
+            <select aria-label="每页条数" onChange={(e) => onSize(Number(e.target.value))} value={data.size}>
+              {sizeOptions.map((n) => (
+                <option key={n} value={n}>
+                  {n}
+                </option>
+              ))}
+            </select>
+            条
+          </label>
+        ) : null}
       </div>
+      {pages > 1 ? (
+        <div className="pager__pages">
+          <button disabled={data.page <= 1} onClick={() => onPage(data.page - 1)} type="button">
+            上一页
+          </button>
+          <span className="pager__position">
+            第 {data.page} / {pages} 页
+          </span>
+          <button disabled={data.page >= pages} onClick={() => onPage(data.page + 1)} type="button">
+            下一页
+          </button>
+        </div>
+      ) : null}
     </div>
   )
 }

@@ -749,6 +749,7 @@ table.data td.num {
 .pager__pages {
   display: flex;
   gap: 4px;
+  align-items: center;
 }
 
 .pager__pages button {
@@ -757,14 +758,47 @@ table.data td.num {
   border-radius: 4px;
   min-width: 28px;
   height: 28px;
+  padding: 0 8px;
   font-size: 12px;
   color: var(--text-secondary);
+}
+
+.pager__pages button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
 }
 
 .pager__pages button.is-on {
   border-color: var(--accent);
   color: var(--accent);
   font-weight: 600;
+}
+
+.pager__meta {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.pager__size {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.pager__size select {
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 12px;
+  padding: 2px 4px;
+}
+
+.pager__position {
+  padding: 0 4px;
+  font-size: 12px;
+  color: var(--text-secondary);
 }
 
 /* Forms */
