@@ -99,7 +99,12 @@ export function PostImportDialog({ onClose, onImported }: Props) {
       style={{ position: 'fixed', inset: 0, display: 'grid', placeItems: 'center', background: 'rgb(16 24 40 / 0.45)', zIndex: 900 }}
       onClick={onClose}
     >
-      <form className="card" onClick={(e) => e.stopPropagation()} onSubmit={(e) => void submit(e)} style={{ padding: 24, maxWidth: 640, width: 'calc(100% - 32px)', maxHeight: '90vh', overflow: 'auto' }}>
+      <form
+        className="card"
+        onClick={(e) => e.stopPropagation()}
+        onSubmit={(e) => void submit(e)}
+        style={{ padding: 24, maxWidth: 640, width: 'calc(100% - 32px)', maxHeight: '90vh', overflow: 'auto' }}
+      >
         <h2 style={{ fontSize: 16, marginTop: 0 }}>批量导入章节</h2>
         <p className="hint" style={{ marginTop: -4 }}>
           选择章节目录或多份 Markdown；按文件名里的「第NN章」排序排期，重导同一批会按 slug 更新内容。
@@ -110,7 +115,11 @@ export function PostImportDialog({ onClose, onImported }: Props) {
           <input id="import-files" multiple onChange={(e) => void pick(e)} type="file" accept=".md,text/markdown" {...({ webkitdirectory: '' } as Record<string, string>)} />
           {sorted.length ? (
             <span className="hint">
-              已选择 {sorted.length} 个文件：{sorted.slice(0, 3).map((f) => f.filename).join('、')}
+              已选择 {sorted.length} 个文件：
+              {sorted
+                .slice(0, 3)
+                .map((f) => f.filename)
+                .join('、')}
               {sorted.length > 3 ? ' …' : ''}
             </span>
           ) : (

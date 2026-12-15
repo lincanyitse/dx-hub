@@ -1,0 +1,13 @@
+.venv
+.bootstrap
+.uv-cache
+__pycache__
+**/__pycache__
+*.py[cod]
+.pytest_cache
+.mypy_cache
+.ruff_cache
+tests
+pytest-of-*
+tmppowiiptt
+var

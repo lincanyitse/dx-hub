@@ -1,4 +1,4 @@
-import { createPublicClient, ApiError, type PublicClient, type PublicResume } from '@dx-hub/api/public'
+import { ApiError, createPublicClient, type PublicClient, type PublicResume } from '@dx-hub/api/public'
 
 import { API_BASE_URL, API_MODE, RESUME_SLUGS, SITE_URL } from './env'
 

@@ -252,12 +252,7 @@ export function MenusPage() {
               <div className="field">
                 <label htmlFor="m-hidden">隐藏</label>
                 <label className="perm-item" htmlFor="m-hidden" style={{ marginTop: 6 }}>
-                  <input
-                    checked={draft.hidden}
-                    id="m-hidden"
-                    onChange={(e) => setDraft({ ...draft, hidden: e.target.checked })}
-                    type="checkbox"
-                  />
+                  <input checked={draft.hidden} id="m-hidden" onChange={(e) => setDraft({ ...draft, hidden: e.target.checked })} type="checkbox" />
                   <span>{draft.hidden ? '隐藏（不显示）' : '显示'}</span>
                 </label>
               </div>

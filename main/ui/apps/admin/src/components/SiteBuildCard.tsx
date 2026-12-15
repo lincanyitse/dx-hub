@@ -72,7 +72,7 @@ export function SiteBuildCard() {
               下次定时构建：{fmtDateTime(status.next_scheduled_at)}
             </p>
           ) : null}
-          {problem ?? status.last_error ? (
+          {(problem ?? status.last_error) ? (
             <p className="hint field-error" style={{ margin: '8px 0 0' }}>
               {problem ?? status.last_error}
             </p>

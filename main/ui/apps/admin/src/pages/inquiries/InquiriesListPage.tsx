@@ -18,7 +18,10 @@ export function InquiriesListPage() {
     q: params.get('q') ?? undefined,
   }
 
-  const { data, error, loading } = useAsync(() => (client ? client.listInquiries(query) : Promise.reject(new Error('未就绪'))), [client, query.page, query.size, query.status, query.q])
+  const { data, error, loading } = useAsync(
+    () => (client ? client.listInquiries(query) : Promise.reject(new Error('未就绪'))),
+    [client, query.page, query.size, query.status, query.q],
+  )
 
   const update = (patch: Record<string, string>) => {
     const next = new URLSearchParams(params)

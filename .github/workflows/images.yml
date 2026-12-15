@@ -1,0 +1,87 @@
+name: images
+
+on:
+  push:
+    branches: [main, prod]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: images-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build-push:
+    name: ${{ matrix.service }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - service: api
+            context: main/backend
+            dockerfile: main/backend/Dockerfile
+            build-contexts: contracts=./contracts
+            build-args: ''
+          - service: web
+            context: main/ui
+            dockerfile: main/ui/apps/public/Dockerfile
+            build-contexts: ''
+            build-args: |
+              PUBLIC_API_MODE=mock
+              PUBLIC_API_BASE_URL=http://localhost:8080
+              PUBLIC_SITE_URL=http://localhost:8080
+              PUBLIC_RESUME_SLUGS=english
+          - service: admin
+            context: main/ui
+            dockerfile: main/ui/apps/admin/Dockerfile
+            build-contexts: ''
+            build-args: |
+              VITE_API_MODE=http
+              VITE_BASE=/admin/
+          - service: builder
+            context: main/ui
+            dockerfile: main/ui/Dockerfile.builder
+            build-contexts: ''
+            build-args: ''
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Compute image tags
+        id: tags
+        run: |
+          registry="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/dx-hub"
+          echo "image=${registry}-${{ matrix.service }}" >> "$GITHUB_OUTPUT"
+          # 短 sha 固定可追溯；prod 分支额外打 latest 供部署端拉取。
+          tags="${registry}-${{ matrix.service }}:${GITHUB_SHA::7}"
+          if [ "$GITHUB_REF" = "refs/heads/prod" ]; then
+            tags="${tags},${registry}-${{ matrix.service }}:latest"
+          fi
+          echo "tags=${tags}" >> "$GITHUB_OUTPUT"
+
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Log in to GHCR
+        if: github.event_name != 'pull_request'
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - uses: docker/build-push-action@v6
+        with:
+          context: ${{ matrix.context }}
+          file: ${{ matrix.dockerfile }}
+          build-contexts: ${{ matrix.build-contexts }}
+          build-args: ${{ matrix.build-args }}
+          push: ${{ github.event_name != 'pull_request' }}
+          tags: ${{ steps.tags.outputs.tags }}
+          cache-from: type=gha,scope=${{ matrix.service }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.service }}

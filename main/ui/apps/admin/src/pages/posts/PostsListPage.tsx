@@ -3,13 +3,13 @@ import { Link, useSearchParams } from 'react-router'
 
 import type { PostListQuery, PostSummary } from '@dx-hub/api'
 
+import { PostImportDialog } from './PostImportDialog'
 import { MenuAction } from '@/auth/guards'
 import { useAuth } from '@/auth/useAuth'
 import { ContentPill, Pagination } from '@/components/table'
 import { formatApiError } from '@/lib/errors'
 import { fmtDateTime } from '@/lib/format'
 import { useAsync } from '@/lib/useAsync'
-import { PostImportDialog } from './PostImportDialog'
 
 const PAGE_SIZES = [10, 20, 50]
 
@@ -32,7 +32,10 @@ export function PostsListPage() {
     q: params.get('q') ?? undefined,
   }
 
-  const { data, error, loading, reload } = useAsync(() => (client ? client.listPosts(query) : Promise.reject(new Error('未就绪'))), [client, query.page, query.size, query.status, query.q])
+  const { data, error, loading, reload } = useAsync(
+    () => (client ? client.listPosts(query) : Promise.reject(new Error('未就绪'))),
+    [client, query.page, query.size, query.status, query.q],
+  )
 
   const update = (patch: Record<string, string>) => {
     const next = new URLSearchParams(params)
@@ -159,14 +162,7 @@ export function PostsListPage() {
           {error ? <div className="empty-row">{error}</div> : null}
         </div>
 
-        {data ? (
-          <Pagination
-            data={data}
-            onPage={(p) => update({ page: String(p) })}
-            onSize={(size) => update({ size: String(size) })}
-            sizeOptions={PAGE_SIZES}
-          />
-        ) : null}
+        {data ? <Pagination data={data} onPage={(p) => update({ page: String(p) })} onSize={(size) => update({ size: String(size) })} sizeOptions={PAGE_SIZES} /> : null}
       </section>
 
       {importing ? <PostImportDialog onClose={() => setImporting(false)} onImported={reload} /> : null}

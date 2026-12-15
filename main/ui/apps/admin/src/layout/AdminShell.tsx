@@ -3,12 +3,12 @@ import { Outlet, useLocation } from 'react-router'
 
 import { useLayout } from './LayoutProvider'
 import { findGroup, toNav, type NavItem } from './nav'
+import { useNavigation } from './NavigationProvider'
 import { ShellHeader } from './ShellHeader'
 import { ShellSidebar } from './ShellSidebar'
 import { ShellSubnav } from './ShellSubnav'
 import { ShellTopnav } from './ShellTopnav'
 import { ThemeToggle } from './ThemeToggle'
-import { useNavigation } from './NavigationProvider'
 import { useAuth } from '@/auth/useAuth'
 
 /** Route → nav code, so the shell can highlight the current module. */

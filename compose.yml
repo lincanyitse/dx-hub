@@ -16,6 +16,7 @@ services:
       retries: 20
 
   api:
+    image: ${DXHUB_IMAGE_PREFIX:-dx-hub}-api:${DXHUB_TAG:-latest}
     build:
       context: main/backend
       additional_contexts:
@@ -55,6 +56,7 @@ services:
   # 因此这里默认用 mock 数据构建（可直接跑通），真实内容请用
   # `./scripts/build-site.sh` 在 api 运行后构建并替换 dist。
   web:
+    image: ${DXHUB_IMAGE_PREFIX:-dx-hub}-web:${DXHUB_TAG:-latest}
     build:
       context: main/ui
       dockerfile: apps/public/Dockerfile
@@ -78,6 +80,7 @@ services:
 
   # 公开站构建器：定时（默认 10 分钟）与手动触发重建，写入 dxhub-site 卷。
   builder:
+    image: ${DXHUB_IMAGE_PREFIX:-dx-hub}-builder:${DXHUB_TAG:-latest}
     build:
       context: main/ui
       dockerfile: Dockerfile.builder
@@ -98,6 +101,7 @@ services:
     restart: unless-stopped
 
   admin:
+    image: ${DXHUB_IMAGE_PREFIX:-dx-hub}-admin:${DXHUB_TAG:-latest}
     build:
       context: main/ui
       dockerfile: apps/admin/Dockerfile

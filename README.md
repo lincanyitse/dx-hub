@@ -292,6 +292,21 @@ docker compose up --build
 - 管理后台：<http://localhost:8081>；全新数据库首次打开会进入「创建管理员」页，创建后初始化入口永久关闭
 - API 健康检查：`/api/health`；迁移在容器启动时执行
 
+### 使用 GitHub Actions 构建的镜像
+
+push 到 `main` / `prod` 时 `.github/workflows/images.yml` 会把 `api`、`web`、`admin`、`builder` 四个镜像构建并推送到 GitHub Container Registry（`ghcr.io/<owner>/dx-hub-<service>`），`prod` 分支额外打 `latest`，每个提交都有短 sha 标签（如 `:a1b2c3d`）便于回滚。部署端不需要克隆源码和本地构建：
+
+```bash
+# .env
+DXHUB_IMAGE_PREFIX=ghcr.io/<owner>/dx-hub
+DXHUB_TAG=latest        # 或某个短 sha
+
+docker compose pull
+docker compose up -d
+```
+
+需要 `docker compose` 所在的机器能访问 ghcr.io；私有仓库镜像还需 `docker login ghcr.io`。留在默认 `DXHUB_IMAGE_PREFIX` 时行为与之前一致，走本地 `docker compose build`。CI 构建的 `web` 镜像同样内置 mock 产物，真实内容仍由 `builder` 服务在启动后重建。
+
 公开站是 SSG，页面在构建时取数，而 `docker compose build` 阶段 API 还没启动。因此：
 
 ```bash
