@@ -25,8 +25,14 @@ from tools.devdb import start_embedded  # noqa: E402
 
 @pytest.fixture(scope="session", autouse=True)
 def embedded_database() -> Iterator[str]:
-    server, url = start_embedded()
-    os.environ["DATABASE_URL"] = url
+    # CI 提供外部 PostgreSQL 时直接使用，本地开发才启动嵌入式实例。
+    external = os.environ.get("DATABASE_URL")
+    server = None
+    if external:
+        url = external
+    else:
+        server, url = start_embedded()
+        os.environ["DATABASE_URL"] = url
     os.environ["APP_ENV"] = "test"
     os.environ["JWT_SECRET"] = "test-secret-key-must-be-32b-long"
     os.environ["RATE_LIMIT_PER_MINUTE"] = "0"
@@ -35,7 +41,8 @@ def embedded_database() -> Iterator[str]:
     command.upgrade(Config("alembic.ini"), "head")
     yield url
     reset_engine()
-    server.cleanup()
+    if server is not None:
+        server.cleanup()
 
 
 @pytest.fixture
