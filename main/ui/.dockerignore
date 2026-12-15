@@ -16,3 +16,4 @@ turbo
 **/.env.*
 !.env.example
 **/.env.example
+*.log

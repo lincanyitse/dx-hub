@@ -91,7 +91,7 @@
 | 接口契约 | OpenAPI，唯一契约文件为 `contracts/openapi.yaml`，`packages/api` 承载生成的客户端与类型 |
 | 后端 | FastAPI（Python，`main/backend`），依赖用 uv 管理，数据库迁移用 Alembic，PostgreSQL 16 |
 | 后端演进 | 业务定型后视情况迁移到 Go（预留，不主动实现）。Java 仅为备选，同样不主动实现 |
-| 部署 | Docker、Docker Compose、Nginx |
+| 部署 | Docker、Docker Compose、GitHub Actions |
 
 密钥与环境相关配置走环境变量，仓库只提交示例文件。
 
@@ -160,11 +160,7 @@ dx-hub/
 │   ├── adr/
 │   └── api/
 │
-├── infra/
-│   └── nginx/
-│       ├── public.conf
-│       └── admin.conf
-├── compose.yml                    # db + api + public + admin
+├── compose.yml                    # db + api + frontend
 ├── .env.example                   # 部署变量模板
 │
 ├── scripts/
@@ -204,7 +200,7 @@ dx-hub/
 
 - `contracts/openapi.yaml` 是前后端唯一契约，先改契约，再改实现。
 - `main/ui` 是前端 workspace 根，`main/backend` 是后端实现根。
-- 每个应用的 `Dockerfile` 与它同目录（构建上下文限制），Nginx 配置在 `infra/nginx/`，编排用根目录 `compose.yml`。
+- 两个镜像：`main/backend/Dockerfile`（后端）与 `main/ui/Dockerfile`（前端：公开站 + 管理后台 + 站点构建器，Node 直接提供静态文件与 `/api` 代理）；编排用根目录 `compose.yml`。
 
 ## 快速开始
 
@@ -294,7 +290,7 @@ docker compose up --build
 
 ### 使用 GitHub Actions 构建的镜像
 
-push 到 `main` / `prod` 时 `.github/workflows/images.yml` 会把 `api`、`web`、`admin`、`builder` 四个镜像构建并推送到 GitHub Container Registry（`ghcr.io/<owner>/dx-hub-<service>`），`prod` 分支额外打 `latest`，每个提交都有短 sha 标签（如 `:a1b2c3d`）便于回滚。部署端不需要克隆源码和本地构建：
+push 到 `main` / `prod` 时 `.github/workflows/images.yml` 会构建并推送 `api` 与 `frontend` 两个镜像到 GitHub Container Registry（`ghcr.io/<owner>/dx-hub-<service>`），`prod` 分支额外打 `latest`，每个提交都有短 sha 标签（如 `:a1b2c3d`）便于回滚。部署端不需要克隆源码和本地构建：
 
 ```bash
 # .env
@@ -305,19 +301,19 @@ docker compose pull
 docker compose up -d
 ```
 
-需要 `docker compose` 所在的机器能访问 ghcr.io；私有仓库镜像还需 `docker login ghcr.io`。留在默认 `DXHUB_IMAGE_PREFIX` 时行为与之前一致，走本地 `docker compose build`。CI 构建的 `web` 镜像同样内置 mock 产物，真实内容仍由 `builder` 服务在启动后重建。
+需要 `docker compose` 所在的机器能访问 ghcr.io；私有仓库镜像还需 `docker login ghcr.io`。留在默认 `DXHUB_IMAGE_PREFIX` 时行为与之前一致，走本地 `docker compose build`。`frontend` 镜像内置 mock 构建产物，真实内容由容器内的构建器在启动后写入 `dxhub-site` 卷。
 
 公开站是 SSG，页面在构建时取数，而 `docker compose build` 阶段 API 还没启动。因此：
 
 ```bash
 docker compose up -d --build          # 先跑起来（公开站是 mock 数据）
 bash scripts/build-site.sh            # API 就绪后按真实内容重建
-docker compose cp var/site/. web:/usr/share/nginx/html/
+docker compose cp var/site/. frontend:/srv/site/
 ```
 
 若公开站连的是外部 API，直接设 `PUBLIC_API_MODE=http PUBLIC_API_BASE_URL=https://...` 后重建镜像即可。
 
-部署后由 `builder` 服务自动重建：容器启动时先构建一次，之后可在后台「系统 → 公开站」手动重建，或启用定时重建（间隔可改、立即生效）。构建历史也在该页面查看。已有部署升级后需执行一次 `docker compose exec api python -m app.cli seed` 以安装新增的菜单与权限（幂等）。
+部署后由 `frontend` 容器内的构建器自动重建：容器启动时先构建一次并写入 `dxhub-site` 卷，之后可在后台「系统 → 公开站」手动重建，或启用定时重建（间隔可改、立即生效）。构建历史也在该页面查看。已有部署升级后需执行一次 `docker compose exec api python -m app.cli seed` 以安装新增的菜单与权限（幂等）。
 
 ## 文档
 

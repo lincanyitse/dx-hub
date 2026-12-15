@@ -28,28 +28,10 @@ jobs:
             context: main/backend
             dockerfile: main/backend/Dockerfile
             build-contexts: contracts=./contracts
-            build-args: ''
-          - service: web
+          - service: frontend
             context: main/ui
-            dockerfile: main/ui/apps/public/Dockerfile
+            dockerfile: main/ui/Dockerfile
             build-contexts: ''
-            build-args: |
-              PUBLIC_API_MODE=mock
-              PUBLIC_API_BASE_URL=http://localhost:8080
-              PUBLIC_SITE_URL=http://localhost:8080
-              PUBLIC_RESUME_SLUGS=english
-          - service: admin
-            context: main/ui
-            dockerfile: main/ui/apps/admin/Dockerfile
-            build-contexts: ''
-            build-args: |
-              VITE_API_MODE=http
-              VITE_BASE=/admin/
-          - service: builder
-            context: main/ui
-            dockerfile: main/ui/Dockerfile.builder
-            build-contexts: ''
-            build-args: ''
     steps:
       - uses: actions/checkout@v4
 
@@ -80,7 +62,6 @@ jobs:
           context: ${{ matrix.context }}
           file: ${{ matrix.dockerfile }}
           build-contexts: ${{ matrix.build-contexts }}
-          build-args: ${{ matrix.build-args }}
           push: ${{ github.event_name != 'pull_request' }}
           tags: ${{ steps.tags.outputs.tags }}
           cache-from: type=gha,scope=${{ matrix.service }}

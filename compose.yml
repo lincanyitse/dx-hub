@@ -30,7 +30,7 @@ services:
       APP_ENV: ${APP_ENV:-production}
       CORS_ORIGINS: ${CORS_ORIGINS:-}
       SITE_URL: ${SITE_URL:-http://localhost:8080}
-      SITE_BUILDER_URL: http://builder:8790
+      SITE_BUILDER_URL: http://frontend:8790
       SITE_BUILDER_TOKEN: ${BUILDER_TOKEN:-}
       OWNER_EMAIL: ${OWNER_EMAIL:-hi@example.com}
       SMTP_HOST: ${SMTP_HOST:-}
@@ -52,73 +52,43 @@ services:
       retries: 5
       start_period: 20s
 
-  # 公开站是 SSG：内容在镜像构建时抓取。compose 的构建阶段早于服务启动，
-  # 因此这里默认用 mock 数据构建（可直接跑通），真实内容请用
-  # `./scripts/build-site.sh` 在 api 运行后构建并替换 dist。
-  web:
-    image: ${DXHUB_IMAGE_PREFIX:-dx-hub}-web:${DXHUB_TAG:-latest}
+  # 前端：同一容器提供公开站（WEB_PORT）、管理后台（ADMIN_PORT，/admin/）与公开站构建器（8790）。
+  # 公开站是 SSG：镜像内置 mock 初始产物，容器启动后由构建器对接真实 API 重建进 dxhub-site 卷。
+  frontend:
+    image: ${DXHUB_IMAGE_PREFIX:-dx-hub}-frontend:${DXHUB_TAG:-latest}
     build:
       context: main/ui
-      dockerfile: apps/public/Dockerfile
+      dockerfile: Dockerfile
       args:
         NODE_IMAGE: ${NODE_IMAGE:-node:22-alpine}
-        NGINX_IMAGE: ${NGINX_IMAGE:-nginx:1.27-alpine}
-        PUBLIC_API_MODE: ${PUBLIC_API_MODE:-mock}
-        PUBLIC_API_BASE_URL: ${SITE_URL:-http://localhost:8080}
         PUBLIC_SITE_URL: ${SITE_URL:-http://localhost:8080}
         PUBLIC_RESUME_SLUGS: ${PUBLIC_RESUME_SLUGS:-english}
-    ports:
-      - "${WEB_PORT:-8080}:80"
-    volumes:
-      - ./infra/nginx/public.conf:/etc/nginx/conf.d/default.conf:ro
-      # 首次启动用镜像内的 mock 构建产物；真实内容用 scripts/build-site.sh
-      # 重新构建后覆盖该卷（见 README「部署」）。
-      - dxhub-site:/usr/share/nginx/html
-    depends_on:
-      api:
-        condition: service_started
-
-  # 公开站构建器：定时（默认 10 分钟）与手动触发重建，写入 dxhub-site 卷。
-  builder:
-    image: ${DXHUB_IMAGE_PREFIX:-dx-hub}-builder:${DXHUB_TAG:-latest}
-    build:
-      context: main/ui
-      dockerfile: Dockerfile.builder
-      args:
-        NODE_IMAGE: ${NODE_IMAGE:-node:22-alpine}
     environment:
       SITE_OUT_DIR: /srv/site
+      ADMIN_DIR: /srv/admin
       API_BASE_URL: http://api:8000
       SITE_URL: ${SITE_URL:-http://localhost:8080}
-      # 定时由 API 调度（后台可配置），builder 自身不排程，只保留启动构建。
+      PUBLIC_PORT: "8080"
+      ADMIN_PORT: "8081"
+      BUILDER_PORT: "8790"
+      # 定时由 API 调度（后台可配置），构建器自身不排程，只保留启动构建。
       BUILDER_INTERVAL_MINUTES: "0"
       BUILDER_TOKEN: ${BUILDER_TOKEN:-}
+    ports:
+      - "${WEB_PORT:-8080}:8080"
+      - "${ADMIN_PORT:-8081}:8081"
     volumes:
       - dxhub-site:/srv/site
     depends_on:
       api:
         condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 20s
     restart: unless-stopped
-
-  admin:
-    image: ${DXHUB_IMAGE_PREFIX:-dx-hub}-admin:${DXHUB_TAG:-latest}
-    build:
-      context: main/ui
-      dockerfile: apps/admin/Dockerfile
-      args:
-        NODE_IMAGE: ${NODE_IMAGE:-node:22-alpine}
-        NGINX_IMAGE: ${NGINX_IMAGE:-nginx:1.27-alpine}
-        VITE_API_MODE: http
-        # 同源部署：后台与 API 都由本 Nginx 提供，/api 走代理即可
-        VITE_API_BASE_URL: ${ADMIN_API_BASE_URL:-}
-        VITE_BASE: ${ADMIN_BASE:-/admin/}
-    ports:
-      - "${ADMIN_PORT:-8081}:80"
-    volumes:
-      - ./infra/nginx/admin.conf:/etc/nginx/conf.d/default.conf:ro
-    depends_on:
-      api:
-        condition: service_healthy
 
 volumes:
   dxhub-pg:
