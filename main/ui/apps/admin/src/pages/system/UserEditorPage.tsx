@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router'
 
 import { ApiError, type RoleSummary, type UserCreate, type UserUpdate } from '@dx-hub/api'
 
-import { Can } from '@/auth/guards'
+import { MenuAction } from '@/auth/guards'
 import { useAuth } from '@/auth/useAuth'
 import { EnabledPill } from '@/components/table'
 
@@ -135,11 +135,11 @@ export function UserEditorPage() {
           <Link className="btn" to="/system/users">
             取消
           </Link>
-          <Can code="user:manage">
+          <MenuAction code="users-update">
             <button className="btn btn--primary" disabled={busy} type="submit">
               保存
             </button>
-          </Can>
+          </MenuAction>
         </div>
       </div>
 
@@ -205,7 +205,7 @@ export function UserEditorPage() {
           </section>
 
           {isNew ? null : (
-            <Can code="user:manage">
+            <MenuAction code="users-reset">
               <section className="card">
                 <div className="card__head">
                   <span>重置密码</span>
@@ -220,7 +220,7 @@ export function UserEditorPage() {
                   </button>
                 </div>
               </section>
-            </Can>
+            </MenuAction>
           )}
         </aside>
       </div>

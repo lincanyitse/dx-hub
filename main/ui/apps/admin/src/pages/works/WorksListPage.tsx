@@ -3,7 +3,7 @@ import { Link, useSearchParams } from 'react-router'
 
 import type { WorkList } from '@dx-hub/api'
 
-import { Can } from '@/auth/guards'
+import { MenuAction } from '@/auth/guards'
 import { useAuth } from '@/auth/useAuth'
 import { ContentPill, Pagination, TagNames } from '@/components/table'
 import { fmtDateTime } from '@/lib/format'
@@ -61,11 +61,11 @@ export function WorksListPage() {
           <p className="page-sub">公开站只展示已发布的作品。</p>
         </div>
         <div className="page-actions">
-          <Can code="work:write">
+          <MenuAction code="works-create">
             <Link className="btn btn--primary" to="/works/new">
               + 新建作品
             </Link>
-          </Can>
+          </MenuAction>
         </div>
       </div>
 

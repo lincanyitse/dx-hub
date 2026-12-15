@@ -4,7 +4,7 @@ import { useSearchParams } from 'react-router'
 import type { SiteBuildRun, SiteBuilderSettingsInput, SiteBuildStatus } from '@dx-hub/api'
 
 import { useAuth } from '@/auth/useAuth'
-import { Can } from '@/auth/guards'
+import { MenuAction } from '@/auth/guards'
 import { Pagination } from '@/components/table'
 import { formatApiError } from '@/lib/errors'
 import { fmtDateTime } from '@/lib/format'
@@ -111,11 +111,11 @@ export function SitePage() {
           <p className="page-sub">修改内容后，公开站需要重建才会更新；也可启用定时重建。</p>
         </div>
         <div className="page-actions">
-          <Can code="site:rebuild">
+          <MenuAction code="site-rebuild">
             <button className="btn btn--primary" disabled={!st?.enabled || st?.building || busy} onClick={() => void rebuild()} type="button">
               {st?.building ? '构建中…' : '重建公开站'}
             </button>
-          </Can>
+          </MenuAction>
         </div>
       </div>
 
@@ -173,11 +173,11 @@ export function SitePage() {
       <section className="card">
         <div className="card__head">
           <h2>定时构建</h2>
-          <Can code="site:rebuild">
+          <MenuAction code="site-settings">
             <button className="btn btn--sm" disabled={busy || !draft} form="site-settings" type="submit">
               保存设置
             </button>
-          </Can>
+          </MenuAction>
         </div>
         <form id="site-settings" onSubmit={(e) => void save(e)}>
           <div className="card__body">

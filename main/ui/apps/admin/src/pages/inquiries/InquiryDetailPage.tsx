@@ -3,7 +3,7 @@ import { Link, useParams } from 'react-router'
 
 import { ApiError, type InquiryStatus } from '@dx-hub/api'
 
-import { Can } from '@/auth/guards'
+import { MenuAction } from '@/auth/guards'
 import { useAuth } from '@/auth/useAuth'
 import { InquiryPill } from '@/components/table'
 import { fmtDateTime } from '@/lib/format'
@@ -68,7 +68,7 @@ export function InquiryDetailPage() {
         </div>
         <div className="page-actions">
           <InquiryPill status={data.status} />
-          <Can code="inquiry:update">
+          <MenuAction code="inquiry-update">
             <select
               aria-label="询盘状态"
               disabled={busy}
@@ -82,7 +82,7 @@ export function InquiryDetailPage() {
                 </option>
               ))}
             </select>
-          </Can>
+          </MenuAction>
         </div>
       </div>
 
@@ -127,7 +127,7 @@ export function InquiryDetailPage() {
                 </li>
               ))}
             </ul>
-            <Can code="inquiry:update">
+            <MenuAction code="inquiry-update">
               <div className="field" style={{ marginTop: 8 }}>
                 <label htmlFor="note">添加备注</label>
                 <textarea id="note" onChange={(e) => setNote(e.target.value)} placeholder="记录沟通结果……" value={note} />
@@ -135,7 +135,7 @@ export function InquiryDetailPage() {
               <button className="btn btn--primary" disabled={busy || !note.trim()} onClick={() => void addNote()} type="button">
                 保存备注
               </button>
-            </Can>
+            </MenuAction>
           </div>
         </section>
       </div>

@@ -3,7 +3,7 @@ import { Link } from 'react-router'
 
 import type { SiteBuildStatus } from '@dx-hub/api'
 
-import { Can } from '@/auth/guards'
+import { Can, MenuAction } from '@/auth/guards'
 import { useAuth } from '@/auth/useAuth'
 import { formatApiError } from '@/lib/errors'
 import { fmtDateTime } from '@/lib/format'
@@ -56,11 +56,11 @@ export function SiteBuildCard() {
           <h2>公开站</h2>
           <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
             <Link to="/system/site">管理 →</Link>
-            <Can code="site:rebuild">
+            <MenuAction code="site-rebuild">
               <button className="btn" disabled={!status.enabled || status.building || busy} onClick={() => void rebuild()} type="button">
                 {status.building ? '构建中…' : '重建公开站'}
               </button>
-            </Can>
+            </MenuAction>
           </div>
         </div>
         <div className="card__body">

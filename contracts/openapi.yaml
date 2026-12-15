@@ -852,7 +852,9 @@ paths:
       summary: 当前用户可见菜单树
       description: |
         仅需登录。后端按当前用户的权限码过滤，**不返回 hidden 菜单**，
-        且不返回用户无权限的分组与子项。
+        且不返回用户无权限的分组与子项。菜单节点的 `children` 中会包含
+        `menu_type=button` 的按钮节点（同样按 hidden 与权限码过滤），
+        前端据此决定页面内操作按钮的显示。
       x-required-permissions: []
       responses:
         '200':
@@ -3008,7 +3010,8 @@ components:
       enum: [directory, menu, button]
       description: |
         目录：仅分组，无路径；菜单：可跳转页面；按钮：页面内操作，
-        只贡献权限码，不出现在导航中。
+        以 permission_code 控制对应按钮是否显示（不出现在侧栏导航中，
+        但会出现在导航树与菜单管理树的子节点里）。
 
     MenuNode:
       type: object

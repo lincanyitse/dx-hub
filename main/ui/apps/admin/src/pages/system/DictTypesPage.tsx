@@ -3,7 +3,7 @@ import { Link } from 'react-router'
 
 import type { DictTypeInput } from '@dx-hub/api'
 
-import { Can } from '@/auth/guards'
+import { MenuAction } from '@/auth/guards'
 import { useAuth } from '@/auth/useAuth'
 import { ConfirmDialog } from '@/components/ConfirmDialog'
 import { EnabledPill } from '@/components/table'
@@ -75,11 +75,11 @@ export function DictTypesPage() {
           <p className="page-sub">受控选项集合。系统字典不可删除。</p>
         </div>
         <div className="page-actions">
-          <Can code="dict:manage">
+          <MenuAction code="dicts-manage">
             <button className="btn btn--primary" onClick={() => setDraft({ ...EMPTY })} type="button">
               + 新建字典类型
             </button>
-          </Can>
+          </MenuAction>
         </div>
       </div>
 
@@ -115,7 +115,7 @@ export function DictTypesPage() {
                   <td>
                     <div className="row-actions">
                       <Link to={`/system/dicts/${t.id}`}>条目</Link>
-                      <Can code="dict:manage">
+                      <MenuAction code="dicts-manage">
                         <button onClick={() => setDraft({ id: t.id, code: t.code, name: t.name, description: t.description ?? '', status: t.status })} type="button">
                           编辑
                         </button>
@@ -124,7 +124,7 @@ export function DictTypesPage() {
                             删除
                           </button>
                         )}
-                      </Can>
+                      </MenuAction>
                     </div>
                   </td>
                 </tr>

@@ -5,6 +5,7 @@ import type { PermissionCode } from '@dx-hub/api'
 
 import { can } from './permissions'
 import { useAuth } from './useAuth'
+import { useNavigation } from '@/layout/NavigationProvider'
 import { ForbiddenPage } from '@/pages/ForbiddenPage'
 
 export function RequireAuth() {
@@ -32,4 +33,10 @@ export function RequirePermission({ codes, children }: { codes: PermissionCode[]
 export function Can({ code, children, fallback = null }: { code: PermissionCode; children: ReactNode; fallback?: ReactNode }) {
   const { user } = useAuth()
   return <>{can(user, code) ? children : fallback}</>
+}
+
+/** 按导航树里的按钮菜单节点（menu_type=button 的 code）决定操作按钮是否显示。 */
+export function MenuAction({ code, children, fallback = null }: { code: string; children: ReactNode; fallback?: ReactNode }) {
+  const { hasAction } = useNavigation()
+  return <>{hasAction(code) ? children : fallback}</>
 }

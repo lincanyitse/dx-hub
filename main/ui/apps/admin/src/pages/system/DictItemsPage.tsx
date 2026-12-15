@@ -3,7 +3,7 @@ import { Link, useParams } from 'react-router'
 
 import type { DictItemInput } from '@dx-hub/api'
 
-import { Can } from '@/auth/guards'
+import { MenuAction } from '@/auth/guards'
 import { useAuth } from '@/auth/useAuth'
 import { ConfirmDialog } from '@/components/ConfirmDialog'
 import { EnabledPill } from '@/components/table'
@@ -84,11 +84,11 @@ export function DictItemsPage() {
           </p>
         </div>
         <div className="page-actions">
-          <Can code="dict:manage">
+          <MenuAction code="dicts-manage">
             <button className="btn btn--primary" onClick={() => setDraft({ ...EMPTY })} type="button">
               + 新建条目
             </button>
-          </Can>
+          </MenuAction>
         </div>
       </div>
 
@@ -121,7 +121,7 @@ export function DictItemsPage() {
                   </td>
                   <td>
                     <div className="row-actions">
-                      <Can code="dict:manage">
+                      <MenuAction code="dicts-manage">
                         <button
                           onClick={() =>
                             setDraft({
@@ -140,7 +140,7 @@ export function DictItemsPage() {
                         <button className="danger" onClick={() => setConfirm({ id: i.id, label: i.label })} type="button">
                           删除
                         </button>
-                      </Can>
+                      </MenuAction>
                     </div>
                   </td>
                 </tr>

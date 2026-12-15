@@ -187,6 +187,68 @@ async def test_navigation_filters_and_menu_crud(client: AsyncClient) -> None:
     assert (await client.delete(f"/api/admin/menus/{menu_id}", headers=auth(admin))).status_code == 204
 
 
+def _find_node(nodes: list[dict], code: str) -> dict | None:
+    for node in nodes:
+        if node["code"] == code:
+            return node
+        hit = _find_node(node.get("children") or [], code)
+        if hit is not None:
+            return hit
+    return None
+
+
+async def test_navigation_includes_filtered_button_nodes(client: AsyncClient) -> None:
+    admin = await login(client)
+    admin_nav = (await client.get("/api/admin/navigation", headers=auth(admin))).json()["items"]
+    blog = _find_node(admin_nav, "blog")
+    assert blog is not None
+    button_codes = [c["code"] for c in blog["children"] if c["menu_type"] == "button"]
+    assert {"blog-create", "blog-publish", "blog-import", "blog-save", "blog-retract"} <= set(button_codes)
+    assert _find_node(admin_nav, "site-rebuild") is not None
+
+    editor = await login(client, "editor@example.com")
+    editor_nav = (await client.get("/api/admin/navigation", headers=auth(editor))).json()["items"]
+    editor_blog = _find_node(editor_nav, "blog")
+    # editor 有 post:write 与 post:publish，博客按钮都可见。
+    assert {"blog-create", "blog-publish"} <= {c["code"] for c in editor_blog["children"]}
+    # editor 没有 system 目录，因此没有 site-rebuild / users-create。
+    assert _find_node(editor_nav, "site-rebuild") is None
+    assert _find_node(editor_nav, "users-create") is None
+
+    menus = (await client.get("/api/admin/menus", headers=auth(admin))).json()["items"]
+    assert _find_node(menus, "blog-create") is not None
+    assert _find_node(menus, "site-settings") is not None
+
+
+async def test_navigation_hides_hidden_or_repurposed_button(client: AsyncClient) -> None:
+    admin = await login(client)
+    menus = (await client.get("/api/admin/menus", headers=auth(admin))).json()["items"]
+    blog_create = _find_node(menus, "blog-create")
+    assert blog_create is not None
+
+    patched = await client.patch(f"/api/admin/menus/{blog_create['id']}", headers=auth(admin), json={"hidden": True})
+    assert patched.status_code == 200, patched.text
+    try:
+        nav = (await client.get("/api/admin/navigation", headers=auth(admin))).json()["items"]
+        assert _find_node(nav, "blog-create") is None
+        # 菜单树仍返回隐藏按钮，供管理页编辑。
+        admin_menus = (await client.get("/api/admin/menus", headers=auth(admin))).json()["items"]
+        assert _find_node(admin_menus, "blog-create") is not None
+    finally:
+        await client.patch(f"/api/admin/menus/{blog_create['id']}", headers=auth(admin), json={"hidden": False})
+
+    # 把按钮权限改成 editor 没有的 user:manage，editor 的导航里就看不到它。
+    await client.patch(f"/api/admin/menus/{blog_create['id']}", headers=auth(admin), json={"permission_code": "user:manage"})
+    try:
+        editor = await login(client, "editor@example.com")
+        editor_nav = (await client.get("/api/admin/navigation", headers=auth(editor))).json()["items"]
+        assert _find_node(editor_nav, "blog-create") is None
+        admin_nav = (await client.get("/api/admin/navigation", headers=auth(admin))).json()["items"]
+        assert _find_node(admin_nav, "blog-create") is not None
+    finally:
+        await client.patch(f"/api/admin/menus/{blog_create['id']}", headers=auth(admin), json={"permission_code": "post:write"})
+
+
 async def test_dict_default_uniqueness(client: AsyncClient) -> None:
     admin = await login(client)
     types = (await client.get("/api/admin/dict-types", headers=auth(admin))).json()["items"]

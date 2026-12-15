@@ -3,8 +3,7 @@ import { Link, useSearchParams } from 'react-router'
 
 import type { PostListQuery, PostSummary } from '@dx-hub/api'
 
-import { Can } from '@/auth/guards'
-import { can } from '@/auth/permissions'
+import { MenuAction } from '@/auth/guards'
 import { useAuth } from '@/auth/useAuth'
 import { ContentPill, Pagination } from '@/components/table'
 import { formatApiError } from '@/lib/errors'
@@ -20,7 +19,7 @@ function parseSize(raw: string | null): number {
 }
 
 export function PostsListPage() {
-  const { client, user } = useAuth()
+  const { client } = useAuth()
   const [params, setParams] = useSearchParams()
   const [importing, setImporting] = useState(false)
   const [busyId, setBusyId] = useState<number | null>(null)
@@ -45,7 +44,6 @@ export function PostsListPage() {
     setParams(next, { replace: true })
   }
 
-  const canPublish = can(user, 'post:publish')
   const now = Date.now()
   const isScheduled = (p: PostSummary) => p.status === 'published' && !!p.published_at && new Date(p.published_at).getTime() > now
   const isPublic = (p: PostSummary) => p.status === 'published' && !isScheduled(p)
@@ -72,14 +70,16 @@ export function PostsListPage() {
           <p className="page-sub">草稿与已发布文章。公开站只展示已发布内容。</p>
         </div>
         <div className="page-actions">
-          <Can code="post:write">
+          <MenuAction code="blog-import">
             <button className="btn" onClick={() => setImporting(true)} type="button">
               批量导入
             </button>
+          </MenuAction>
+          <MenuAction code="blog-create">
             <Link className="btn btn--primary" to="/posts/new">
               + 新建文章
             </Link>
-          </Can>
+          </MenuAction>
         </div>
       </div>
 
@@ -122,23 +122,27 @@ export function PostsListPage() {
                   <td className="num">{fmtDateTime(p.published_at)}</td>
                   <td>
                     <div className="row-actions">
-                      <Can code="post:write">
-                        {p.status === 'draft' && canPublish ? (
+                      {p.status === 'draft' ? (
+                        <MenuAction code="blog-publish">
                           <button disabled={busyId === p.id} onClick={() => void act(p, { status: 'published', published_at: new Date().toISOString() })} type="button">
                             发布
                           </button>
-                        ) : null}
-                        {isScheduled(p) && canPublish ? (
+                        </MenuAction>
+                      ) : null}
+                      {isScheduled(p) ? (
+                        <MenuAction code="blog-publish">
                           <button disabled={busyId === p.id} onClick={() => void act(p, { status: 'published', published_at: new Date().toISOString() })} type="button">
                             立即解锁
                           </button>
-                        ) : null}
-                        {isPublic(p) ? (
+                        </MenuAction>
+                      ) : null}
+                      {isPublic(p) ? (
+                        <MenuAction code="blog-retract">
                           <button disabled={busyId === p.id} onClick={() => void act(p, { status: 'draft' })} type="button">
                             撤回
                           </button>
-                        ) : null}
-                      </Can>
+                        </MenuAction>
+                      ) : null}
                     </div>
                   </td>
                 </tr>

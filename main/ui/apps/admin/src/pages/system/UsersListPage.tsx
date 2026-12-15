@@ -2,13 +2,14 @@ import { Link, useSearchParams } from 'react-router'
 
 import type { RoleSummary, UserListQuery } from '@dx-hub/api'
 
+import { MenuAction } from '@/auth/guards'
 import { useAuth } from '@/auth/useAuth'
 import { EnabledPill, Pagination } from '@/components/table'
 import { fmtDateTime } from '@/lib/format'
 import { useAsync } from '@/lib/useAsync'
 
 export function UsersListPage() {
-  const { client, user } = useAuth()
+  const { client } = useAuth()
   const [params, setParams] = useSearchParams()
 
   const query: UserListQuery = {
@@ -36,8 +37,6 @@ export function UsersListPage() {
     setParams(next, { replace: true })
   }
 
-  const canManage = user?.permissions.includes('user:manage') ?? false
-
   return (
     <>
       <div className="page-head">
@@ -46,11 +45,11 @@ export function UsersListPage() {
           <p className="page-sub">后台账号与角色分配。停用请修改状态，不提供删除。</p>
         </div>
         <div className="page-actions">
-          {canManage ? (
+          <MenuAction code="users-create">
             <Link className="btn btn--primary" to="/system/users/new">
               + 新建用户
             </Link>
-          ) : null}
+          </MenuAction>
         </div>
       </div>
 

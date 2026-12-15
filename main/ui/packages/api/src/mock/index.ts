@@ -57,7 +57,39 @@ const MOCK_SITE_SETTINGS = {
   updated_at: null,
 }
 
+const MENU_KEY = 'dxh.mock.menus'
+
+function loadMenuTree(): NavigationTree['items'] {
+  try {
+    const raw = sessionStorage.getItem(MENU_KEY)
+    if (raw) return JSON.parse(raw) as NavigationTree['items']
+  } catch {
+    /* storage unavailable */
+  }
+  return staticData.menus()
+}
+
+function persistMenuTree(): void {
+  try {
+    sessionStorage.setItem(MENU_KEY, JSON.stringify(menuTree))
+  } catch {
+    /* storage unavailable */
+  }
+}
+
+let menuTree: NavigationTree['items'] = []
+
+function findMenu(nodes: NavigationTree['items'], id: number): NavigationTree['items'][number] | null {
+  for (const node of nodes) {
+    if (node.id === id) return node
+    const hit = findMenu(node.children ?? [], id)
+    if (hit) return hit
+  }
+  return null
+}
+
 export function createMockClient(options: ClientOptions): AdminClient {
+  menuTree = loadMenuTree()
   const restored = options.getToken()
   let currentUser: CurrentUser | null = restored ? clone(restored.includes('editor') ? authMeEditor : authMe) : null
 
@@ -135,7 +167,7 @@ export function createMockClient(options: ClientOptions): AdminClient {
 
   function visibleMenus(nodes: NavigationTree['items']): NavigationTree['items'] {
     return nodes
-      .filter((n) => n.menu_type !== 'button' && !n.hidden && (!n.permission_code || can(n.permission_code)))
+      .filter((n) => !n.hidden && (!n.permission_code || can(n.permission_code)))
       .map((n) => ({ ...n, children: visibleMenus(n.children ?? []) }))
       .filter((n) => n.menu_type !== 'directory' || n.children.length > 0)
   }
@@ -185,7 +217,7 @@ export function createMockClient(options: ClientOptions): AdminClient {
 
     async navigation() {
       requireAuth()
-      return delay({ items: visibleMenus(staticData.menus()) })
+      return delay({ items: visibleMenus(menuTree) })
     },
 
     async listPermissions() {
@@ -805,7 +837,7 @@ export function createMockClient(options: ClientOptions): AdminClient {
     // ---- menus ----
     async listMenus() {
       requirePerm('menu:read')
-      return delay({ items: staticData.menus() })
+      return delay({ items: clone(menuTree) })
     },
 
     async createMenu(body: MenuInput) {
@@ -816,8 +848,16 @@ export function createMockClient(options: ClientOptions): AdminClient {
 
     async updateMenu(id, body: MenuInput) {
       requirePerm('menu:manage')
-      log('menu.update', 'menu', String(id), `更新菜单《${body.label ?? ''}》`)
-      throw new ApiError(501, '菜单编辑在契约中已定义，视觉稿阶段的 mock 不落库')
+      const node = findMenu(menuTree, id)
+      if (!node) throw new ApiError(404, '菜单不存在')
+      if (body.label !== undefined) node.label = body.label
+      if (body.path !== undefined) node.path = body.path
+      if (body.sort_order !== undefined) node.sort_order = body.sort_order
+      if (body.permission_code !== undefined) node.permission_code = body.permission_code
+      if (body.hidden !== undefined) node.hidden = body.hidden
+      persistMenuTree()
+      log('menu.update', 'menu', String(id), `更新菜单《${node.label}》`)
+      return delay(clone(node))
     },
 
     async deleteMenu(id) {

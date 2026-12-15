@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router'
 
 import { ApiError, type ResumeCreate, type ResumeExperience, type ResumeLanguage } from '@dx-hub/api'
 
-import { Can } from '@/auth/guards'
+import { MenuAction } from '@/auth/guards'
 import { useAuth } from '@/auth/useAuth'
 
 interface FormState {
@@ -194,14 +194,14 @@ export function ResumeEditorPage() {
           </p>
         </div>
         <div className="page-actions">
-          <Can code="resume:write">
+          <MenuAction code={isNew ? 'resumes-create' : 'resumes-update'}>
             <Link className="btn" to="/resumes">
               取消
             </Link>
             <button className="btn btn--primary" disabled={busy} type="submit">
               保存
             </button>
-          </Can>
+          </MenuAction>
         </div>
       </div>
 
@@ -330,11 +330,11 @@ export function ResumeEditorPage() {
         <Link className="btn" to="/resumes">
           取消
         </Link>
-        <Can code="resume:write">
+        <MenuAction code={isNew ? 'resumes-create' : 'resumes-update'}>
           <button className="btn btn--primary" disabled={busy} type="submit">
             保存
           </button>
-        </Can>
+        </MenuAction>
       </div>
     </form>
   )

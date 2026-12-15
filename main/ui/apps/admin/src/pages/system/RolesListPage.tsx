@@ -3,7 +3,7 @@ import { Link } from 'react-router'
 
 import type { RoleSummary } from '@dx-hub/api'
 
-import { Can } from '@/auth/guards'
+import { MenuAction } from '@/auth/guards'
 import { useAuth } from '@/auth/useAuth'
 import { ConfirmDialog } from '@/components/ConfirmDialog'
 import { EnabledPill } from '@/components/table'
@@ -41,11 +41,11 @@ export function RolesListPage() {
           <p className="page-sub">系统角色拥有全部权限，不可修改权限或删除。</p>
         </div>
         <div className="page-actions">
-          <Can code="role:manage">
+          <MenuAction code="roles-create">
             <Link className="btn btn--primary" to="/system/roles/new">
               + 新建角色
             </Link>
-          </Can>
+          </MenuAction>
         </div>
       </div>
 
@@ -83,13 +83,13 @@ export function RolesListPage() {
                   <td>
                     <div className="row-actions">
                       <Link to={`/system/roles/${r.id}`}>编辑权限</Link>
-                      <Can code="role:manage">
+                      <MenuAction code="roles-delete">
                         {r.is_system ? null : (
                           <button className="danger" disabled={busy} onClick={() => setConfirm(r)} type="button">
                             删除
                           </button>
                         )}
-                      </Can>
+                      </MenuAction>
                     </div>
                   </td>
                 </tr>

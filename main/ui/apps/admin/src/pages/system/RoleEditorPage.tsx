@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router'
 
 import type { Permission, PermissionCode } from '@dx-hub/api'
 
-import { Can } from '@/auth/guards'
+import { MenuAction } from '@/auth/guards'
 import { useAuth } from '@/auth/useAuth'
 
 export function RoleEditorPage() {
@@ -127,11 +127,11 @@ export function RoleEditorPage() {
           <Link className="btn" to="/system/roles">
             取消
           </Link>
-          <Can code="role:manage">
+          <MenuAction code={isNew ? 'roles-create' : 'roles-update'}>
             <button className="btn btn--primary" disabled={busy} type="submit">
               保存
             </button>
-          </Can>
+          </MenuAction>
         </div>
       </div>
 

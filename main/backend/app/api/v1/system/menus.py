@@ -42,8 +42,6 @@ def _node(menu: Menu, children: list[MenuNode]) -> MenuNode:
 def _tree(menus: list[Menu], visible_only: bool = False, permissions: set[str] | None = None) -> list[MenuNode]:
     allowed: list[Menu] = []
     for menu in menus:
-        if menu.menu_type == "button":
-            continue
         if visible_only:
             if menu.hidden:
                 continue

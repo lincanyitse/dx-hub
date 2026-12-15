@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
 
-import { Can } from '@/auth/guards'
+import { MenuAction } from '@/auth/guards'
 import { useAuth } from '@/auth/useAuth'
 import { EnabledPill } from '@/components/table'
 import { fmtDateTime } from '@/lib/format'
@@ -50,11 +50,11 @@ export function ResumesListPage() {
           <p className="page-sub">公开站展示默认简历；非默认版本仅可通过独立链接访问。</p>
         </div>
         <div className="page-actions">
-          <Can code="resume:write">
+          <MenuAction code="resumes-create">
             <Link className="btn btn--primary" to="/resumes/new">
               + 新建简历
             </Link>
-          </Can>
+          </MenuAction>
         </div>
       </div>
 
@@ -90,18 +90,20 @@ export function ResumesListPage() {
                   <td>
                     <div className="row-actions">
                       <Link to={`/resumes/${r.id}`}>编辑</Link>
-                      <Can code="resume:write">
-                        {r.is_default ? null : (
+                      {r.is_default ? null : (
+                        <MenuAction code="resumes-set-default">
                           <button disabled={busy} onClick={() => void makeDefault(r.id)} type="button">
                             设为默认
                           </button>
-                        )}
-                        {r.is_default ? null : (
+                        </MenuAction>
+                      )}
+                      {r.is_default ? null : (
+                        <MenuAction code="resumes-delete">
                           <button className="danger" disabled={busy} onClick={() => void remove(r.id)} type="button">
                             删除
                           </button>
-                        )}
-                      </Can>
+                        </MenuAction>
+                      )}
                     </div>
                   </td>
                 </tr>

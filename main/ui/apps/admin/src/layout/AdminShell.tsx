@@ -1,7 +1,5 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo } from 'react'
 import { Outlet, useLocation } from 'react-router'
-
-import type { MenuNode } from '@dx-hub/api'
 
 import { useLayout } from './LayoutProvider'
 import { findGroup, toNav, type NavItem } from './nav'
@@ -10,6 +8,7 @@ import { ShellSidebar } from './ShellSidebar'
 import { ShellSubnav } from './ShellSubnav'
 import { ShellTopnav } from './ShellTopnav'
 import { ThemeToggle } from './ThemeToggle'
+import { useNavigation } from './NavigationProvider'
 import { useAuth } from '@/auth/useAuth'
 
 /** Route → nav code, so the shell can highlight the current module. */
@@ -36,25 +35,8 @@ const CRUMB: Record<string, string> = {
 }
 
 function useNavItems(): NavItem[] {
-  const { client, user, status } = useAuth()
-  const [tree, setTree] = useState<MenuNode[] | null>(null)
-
-  useEffect(() => {
-    if (status !== 'authenticated' || !client) return
-    let cancelled = false
-    client
-      .navigation()
-      .then((res) => {
-        if (!cancelled) setTree(res.items)
-      })
-      .catch(() => {
-        if (!cancelled) setTree([])
-      })
-    return () => {
-      cancelled = true
-    }
-  }, [client, status])
-
+  const { user } = useAuth()
+  const { tree } = useNavigation()
   return useMemo(() => (tree ? toNav(tree, user) : []), [tree, user])
 }
 

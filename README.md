@@ -269,6 +269,8 @@ UV_CACHE_DIR=.uv-cache .bootstrap/Scripts/uv run python -m app.run --port 8000
 
 `seed` 只写入权限、角色、菜单、字典与演示内容，**不创建管理员**：打开后台会进入「创建管理员」初始化页。需要演示账号时加 `--with-demo-users`（`admin@example.com` / `editor@example.com` / `assistant@example.com`，密码取 `SEED_PASSWORD`，默认 `dxhub-dev-2026`）。无浏览器场景可用 `python -m app.cli create-admin --email ... --password ...`。
 
+后台页面内的操作按钮（新建、发布、撤回、删除、保存等）由菜单树里的按钮节点驱动：导航接口返回当前用户可见的 `menu_type=button` 节点，前端按按钮节点的存在与否决定按钮显示。在「系统 → 菜单」里可以查看和修改每个按钮的权限码、隐藏与排序，无需改代码。
+
 Windows 下必须用 `python -m app.run` 启动（Selector 事件循环），直接 `uvicorn` 会因 psycopg 异步驱动与 ProactorEventLoop 不兼容而连不上数据库。
 
 `apps/public` 和 `apps/admin` 的 `package.json` 中 `name` 分别为 `@dx-hub/public`、`@dx-hub/admin`。两个应用都配置了 `@/*` 指向各自 `src/` 的路径别名。

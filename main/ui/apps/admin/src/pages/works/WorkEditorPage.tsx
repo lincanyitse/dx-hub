@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router'
 
 import { ApiError, type Tag, type WorkCreate, type WorkDetail, type WorkUpdate } from '@dx-hub/api'
 
-import { Can } from '@/auth/guards'
+import { MenuAction } from '@/auth/guards'
 import { useAuth } from '@/auth/useAuth'
 import { CoverUpload } from '@/components/CoverUpload'
 import { isoToLocalInput, localInputToIso } from '@/lib/format'
@@ -214,14 +214,14 @@ export function WorkEditorPage() {
           </p>
         </div>
         <div className="page-actions">
-          <Can code="work:write">
+          <MenuAction code={isNew ? 'works-create' : 'works-update'}>
             <button className="btn" disabled={busy} onClick={(e) => void submit(e, 'draft')} type="button">
               存草稿
             </button>
             <button className="btn btn--primary" disabled={busy} onClick={(e) => void submit(e, 'published')} type="button">
               发布
             </button>
-          </Can>
+          </MenuAction>
         </div>
       </div>
 
@@ -326,7 +326,7 @@ export function WorkEditorPage() {
             </div>
           </section>
 
-          <Can code="work:write">
+          <MenuAction code="works-delete">
             {isNew ? null : (
               <section className="card">
                 <div className="card__body">
@@ -336,7 +336,7 @@ export function WorkEditorPage() {
                 </div>
               </section>
             )}
-          </Can>
+          </MenuAction>
         </aside>
       </div>
 

@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router'
 
 import { ApiError, type Category, type PostCreate, type PostDetail, type PostUpdate, type Tag } from '@dx-hub/api'
 
-import { Can } from '@/auth/guards'
+import { MenuAction } from '@/auth/guards'
 import { useAuth } from '@/auth/useAuth'
 import { ConfirmDialog } from '@/components/ConfirmDialog'
 import { isoToLocalInput, localInputToIso } from '@/lib/format'
@@ -183,14 +183,16 @@ export function PostEditorPage() {
           </p>
         </div>
         <div className="page-actions">
-          <Can code="post:write">
+          <MenuAction code="blog-save">
             <button className="btn" disabled={busy} onClick={(e) => void submit(e, 'draft')} type="button">
               存草稿
             </button>
+          </MenuAction>
+          <MenuAction code="blog-publish">
             <button className="btn btn--primary" disabled={busy} onClick={(e) => void submit(e, 'published')} type="button">
               发布
             </button>
-          </Can>
+          </MenuAction>
         </div>
       </div>
 
@@ -277,7 +279,7 @@ export function PostEditorPage() {
             </div>
           </section>
 
-          <Can code="post:write">
+          <MenuAction code="blog-retract">
             {isNew ? null : (
               <section className="card">
                 <div className="card__body">
@@ -287,7 +289,7 @@ export function PostEditorPage() {
                 </div>
               </section>
             )}
-          </Can>
+          </MenuAction>
         </aside>
       </div>
 

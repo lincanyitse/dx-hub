@@ -2,6 +2,7 @@ import { useMemo, useState, type ChangeEvent, type FormEvent } from 'react'
 
 import type { PostImportRequest, PostImportResult } from '@dx-hub/api'
 
+import { MenuAction } from '@/auth/guards'
 import { useAuth } from '@/auth/useAuth'
 import { formatApiError } from '@/lib/errors'
 import { localInputToIso } from '@/lib/format'
@@ -203,9 +204,11 @@ export function PostImportDialog({ onClose, onImported }: Props) {
           <button className="btn" onClick={onClose} type="button">
             关闭
           </button>
-          <button className="btn btn--primary" disabled={busy || !sorted.length} type="submit">
-            {busy ? '导入中…' : `导入 ${sorted.length || ''} 章`}
-          </button>
+          <MenuAction code="blog-import">
+            <button className="btn btn--primary" disabled={busy || !sorted.length} type="submit">
+              {busy ? '导入中…' : `导入 ${sorted.length || ''} 章`}
+            </button>
+          </MenuAction>
         </div>
       </form>
     </div>
