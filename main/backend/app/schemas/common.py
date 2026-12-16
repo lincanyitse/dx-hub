@@ -128,6 +128,7 @@ LOG_ACTIONS = (
     "media.delete",
     "site.rebuild",
     "site.update_settings",
+    "backup.restore",
 )
 
 PermissionCode = Literal[ALL_PERMISSION_CODES]  # type: ignore[valid-type]

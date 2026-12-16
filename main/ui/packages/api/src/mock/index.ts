@@ -296,6 +296,36 @@ export function createMockClient(options: ClientOptions): AdminClient {
       return delay({ ...body, next_scheduled_at: null, updated_at: now() })
     },
 
+    async exportBackup() {
+      requirePerm('backup:read')
+      return delay({
+        format: 'dxhub-backup',
+        version: 1,
+        exported_at: now(),
+        app_version: 'mock',
+        data: { works: [], posts: [], resumes: [], categories: [], tags: [], inquiries: [], roles: [], menus: [], dict_types: [], media: [] },
+      })
+    },
+
+    async restoreBackup(_body) {
+      requirePerm('backup:restore')
+      const zero = {
+        categories: 0,
+        tags: 0,
+        works: 0,
+        posts: 0,
+        resumes: 0,
+        inquiries: 0,
+        roles: 0,
+        menus: 0,
+        dict_types: 0,
+        dict_items: 0,
+        site_settings: 0,
+        media: 0,
+      }
+      return delay({ created: zero, updated: { ...zero } })
+    },
+
     async siteBuilds(query: SiteBuildListQuery = {}) {
       requireAuth()
       const page = query.page ?? 1

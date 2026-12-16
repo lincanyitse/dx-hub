@@ -302,6 +302,31 @@ MENUS: list[dict] = [
         "sort_order": 2,
         "permission_code": "site:rebuild",
     },
+    {
+        "code": "backup",
+        "menu_type": "menu",
+        "label": "备份",
+        "path": "backup.html",
+        "parent": "system",
+        "sort_order": 7,
+        "permission_code": "backup:read",
+    },
+    {
+        "code": "backup-export",
+        "menu_type": "button",
+        "label": "导出备份",
+        "parent": "backup",
+        "sort_order": 1,
+        "permission_code": "backup:read",
+    },
+    {
+        "code": "backup-restore",
+        "menu_type": "button",
+        "label": "导入备份",
+        "parent": "backup",
+        "sort_order": 2,
+        "permission_code": "backup:restore",
+    },
 ]
 
 DICT_TYPES = [

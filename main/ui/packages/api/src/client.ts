@@ -1,4 +1,6 @@
 import type {
+  BackupFile,
+  BackupRestoreResult,
   Category,
   CurrentUser,
   DashboardSummary,
@@ -90,6 +92,8 @@ export interface AdminClient {
   siteSettings(): Promise<SiteBuilderSettings>
   updateSiteSettings(body: SiteBuilderSettingsInput): Promise<SiteBuilderSettings>
   siteBuilds(query?: SiteBuildListQuery): Promise<SiteBuildRunList>
+  exportBackup(): Promise<BackupFile>
+  restoreBackup(body: BackupFile): Promise<BackupRestoreResult>
   navigation(): Promise<NavigationTree>
   listPermissions(): Promise<Permission[]>
 

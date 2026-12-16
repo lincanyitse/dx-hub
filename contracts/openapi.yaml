@@ -1810,6 +1810,54 @@ paths:
         '422':
           $ref: '#/components/responses/ValidationError'
 
+  /api/admin/backup:
+    get:
+      tags: [System]
+      operationId: adminExportBackup
+      summary: 导出备份（内容与配置）
+      description: 导出作品、文章、简历、分类标签、询盘、字典、菜单角色权限、公开站设置与媒体，不含管理员账号与操作日志。
+      x-required-permissions: [backup:read]
+      responses:
+        '200':
+          description: 备份 JSON
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BackupFile'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /api/admin/backup/restore:
+    post:
+      tags: [System]
+      operationId: adminRestoreBackup
+      summary: 导入备份（按 slug/code 合并）
+      description: 已存在的记录更新，不存在的创建；备份里没有的现有数据保留；原始发布时间与创建时间按备份恢复。
+      x-required-permissions: [backup:restore]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BackupFile'
+      responses:
+        '200':
+          description: 导入结果
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BackupRestoreResult'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+
 components:
   securitySchemes:
     bearerAuth:
@@ -2764,6 +2812,8 @@ components:
         - log:read
         - site:read
         - site:rebuild
+        - backup:read
+        - backup:restore
         - media:write
 
     LogAction:
@@ -2812,6 +2862,7 @@ components:
         - media.delete
         - site.rebuild
         - site.update_settings
+        - backup.restore
 
     RoleRef:
       type: object
@@ -3245,6 +3296,64 @@ components:
               type: array
               items:
                 $ref: '#/components/schemas/SiteBuildRun'
+
+    BackupFile:
+      type: object
+      required: [format, version, exported_at, data]
+      properties:
+        format:
+          type: string
+          description: 固定为 dxhub-backup
+        version:
+          type: integer
+          minimum: 1
+        exported_at:
+          type: string
+          format: date-time
+        app_version:
+          type: [string, 'null']
+        data:
+          type: object
+          additionalProperties: true
+          description: 内容与配置数据；详细结构由后端校验。
+
+    BackupCounts:
+      type: object
+      required: [categories, tags, works, posts, resumes, inquiries, roles, menus, dict_types, dict_items, site_settings, media]
+      properties:
+        categories:
+          type: integer
+        tags:
+          type: integer
+        works:
+          type: integer
+        posts:
+          type: integer
+        resumes:
+          type: integer
+        inquiries:
+          type: integer
+        roles:
+          type: integer
+        menus:
+          type: integer
+        dict_types:
+          type: integer
+        dict_items:
+          type: integer
+        site_settings:
+          type: integer
+        media:
+          type: integer
+
+    BackupRestoreResult:
+      type: object
+      required: [created, updated]
+      properties:
+        created:
+          $ref: '#/components/schemas/BackupCounts'
+        updated:
+          $ref: '#/components/schemas/BackupCounts'
 
     DashboardSummary:
       type: object

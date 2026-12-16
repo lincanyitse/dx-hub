@@ -41,6 +41,8 @@ export const authLogin = {
       'media:write',
       'site:read',
       'site:rebuild',
+      'backup:read',
+      'backup:restore',
     ],
   },
 } satisfies LoginResponse

@@ -11,6 +11,8 @@ import {
 } from './client'
 import { createRequester } from './http-core'
 import type {
+  BackupFile,
+  BackupRestoreResult,
   Category,
   CurrentUser,
   DashboardSummary,
@@ -61,6 +63,8 @@ export function createHttpClient(options: ClientOptions): AdminClient {
     siteSettings: () => request<SiteBuilderSettings>('/api/admin/site/settings'),
     updateSiteSettings: (body) => request<SiteBuilderSettings>('/api/admin/site/settings', { method: 'PUT', body }),
     siteBuilds: (query: SiteBuildListQuery = {}) => request<SiteBuildRunList>('/api/admin/site/builds', { query: { page: query.page, size: query.size } }),
+    exportBackup: () => request<BackupFile>('/api/admin/backup'),
+    restoreBackup: (body) => request<BackupRestoreResult>('/api/admin/backup/restore', { method: 'POST', body }),
     navigation: () => request<NavigationTree>('/api/admin/navigation'),
     listPermissions: () => items<Permission>('/api/admin/permissions'),
 

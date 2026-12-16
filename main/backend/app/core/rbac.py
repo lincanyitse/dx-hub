@@ -27,6 +27,8 @@ PERMISSION_CODES: dict[str, tuple[str, str, str, int]] = {
     "log:read": ("查看操作日志", "system", "系统", 48),
     "site:read": ("查看公开站状态", "system", "系统", 50),
     "site:rebuild": ("重建公开站", "system", "系统", 51),
+    "backup:read": ("导出备份", "system", "系统", 52),
+    "backup:restore": ("导入备份", "system", "系统", 53),
     "media:write": ("上传媒体", "system", "系统", 49),
 }
 

@@ -451,7 +451,9 @@ export interface paths {
         /**
          * 当前用户可见菜单树
          * @description 仅需登录。后端按当前用户的权限码过滤，**不返回 hidden 菜单**，
-         *     且不返回用户无权限的分组与子项。
+         *     且不返回用户无权限的分组与子项。菜单节点的 `children` 中会包含
+         *     `menu_type=button` 的按钮节点（同样按 hidden 与权限码过滤），
+         *     前端据此决定页面内操作按钮的显示。
          */
         get: operations["adminNavigation"];
         put?: never;
@@ -994,6 +996,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/backup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * 导出备份（内容与配置）
+         * @description 导出作品、文章、简历、分类标签、询盘、字典、菜单角色权限、公开站设置与媒体，不含管理员账号与操作日志。
+         */
+        get: operations["adminExportBackup"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/backup/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 导入备份（按 slug/code 合并）
+         * @description 已存在的记录更新，不存在的创建；备份里没有的现有数据保留；原始发布时间与创建时间按备份恢复。
+         */
+        post: operations["adminRestoreBackup"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1324,9 +1366,9 @@ export interface components {
         /** @enum {string} */
         EntityStatus: "enabled" | "disabled";
         /** @enum {string} */
-        PermissionCode: "dashboard:read" | "work:read" | "work:write" | "post:read" | "post:write" | "post:publish" | "taxonomy:read" | "taxonomy:write" | "resume:read" | "resume:write" | "inquiry:read" | "inquiry:update" | "user:read" | "user:manage" | "role:read" | "role:manage" | "menu:read" | "menu:manage" | "dict:read" | "dict:manage" | "log:read" | "site:read" | "site:rebuild" | "media:write";
+        PermissionCode: "dashboard:read" | "work:read" | "work:write" | "post:read" | "post:write" | "post:publish" | "taxonomy:read" | "taxonomy:write" | "resume:read" | "resume:write" | "inquiry:read" | "inquiry:update" | "user:read" | "user:manage" | "role:read" | "role:manage" | "menu:read" | "menu:manage" | "dict:read" | "dict:manage" | "log:read" | "site:read" | "site:rebuild" | "backup:read" | "backup:restore" | "media:write";
         /** @enum {string} */
-        LogAction: "auth.login" | "auth.init" | "work.create" | "work.update" | "work.delete" | "post.create" | "post.update" | "post.delete" | "post.publish" | "post.import" | "category.create" | "category.update" | "category.delete" | "tag.create" | "tag.update" | "tag.delete" | "resume.create" | "resume.update" | "resume.delete" | "resume.set_default" | "inquiry.update_status" | "inquiry.add_note" | "user.create" | "user.update" | "user.reset_password" | "user.change_status" | "role.create" | "role.update" | "role.delete" | "role.set_permissions" | "menu.create" | "menu.update" | "menu.delete" | "dict_type.create" | "dict_type.update" | "dict_type.delete" | "dict_item.create" | "dict_item.update" | "dict_item.delete" | "media.create" | "media.delete" | "site.rebuild" | "site.update_settings";
+        LogAction: "auth.login" | "auth.init" | "work.create" | "work.update" | "work.delete" | "post.create" | "post.update" | "post.delete" | "post.publish" | "post.import" | "category.create" | "category.update" | "category.delete" | "tag.create" | "tag.update" | "tag.delete" | "resume.create" | "resume.update" | "resume.delete" | "resume.set_default" | "inquiry.update_status" | "inquiry.add_note" | "user.create" | "user.update" | "user.reset_password" | "user.change_status" | "role.create" | "role.update" | "role.delete" | "role.set_permissions" | "menu.create" | "menu.update" | "menu.delete" | "dict_type.create" | "dict_type.update" | "dict_type.delete" | "dict_item.create" | "dict_item.update" | "dict_item.delete" | "media.create" | "media.delete" | "site.rebuild" | "site.update_settings" | "backup.restore";
         RoleRef: {
             id: number;
             code: string;
@@ -1407,7 +1449,8 @@ export interface components {
         };
         /**
          * @description 目录：仅分组，无路径；菜单：可跳转页面；按钮：页面内操作，
-         *     只贡献权限码，不出现在导航中。
+         *     以 permission_code 控制对应按钮是否显示（不出现在侧栏导航中，
+         *     但会出现在导航树与菜单管理树的子节点里）。
          * @enum {string}
          */
         MenuType: "directory" | "menu" | "button";
@@ -1512,6 +1555,36 @@ export interface components {
         };
         SiteBuildRunList: components["schemas"]["PageMeta"] & {
             items: components["schemas"]["SiteBuildRun"][];
+        };
+        BackupFile: {
+            /** @description 固定为 dxhub-backup */
+            format: string;
+            version: number;
+            /** Format: date-time */
+            exported_at: string;
+            app_version?: string | null;
+            /** @description 内容与配置数据；详细结构由后端校验。 */
+            data: {
+                [key: string]: unknown;
+            };
+        };
+        BackupCounts: {
+            categories: number;
+            tags: number;
+            works: number;
+            posts: number;
+            resumes: number;
+            inquiries: number;
+            roles: number;
+            menus: number;
+            dict_types: number;
+            dict_items: number;
+            site_settings: number;
+            media: number;
+        };
+        BackupRestoreResult: {
+            created: components["schemas"]["BackupCounts"];
+            updated: components["schemas"]["BackupCounts"];
         };
         DashboardSummary: {
             counts: components["schemas"]["DashboardCounts"];
@@ -3782,6 +3855,56 @@ export interface operations {
             };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    adminExportBackup: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 备份 JSON */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BackupFile"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    adminRestoreBackup: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BackupFile"];
+            };
+        };
+        responses: {
+            /** @description 导入结果 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BackupRestoreResult"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationError"];
         };
     };

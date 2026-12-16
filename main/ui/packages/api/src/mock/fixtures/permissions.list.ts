@@ -171,5 +171,19 @@ export const permissionsList = {
       group_name: '系统',
       sort_order: 12,
     },
+    {
+      code: 'backup:read',
+      name: '导出备份',
+      group_code: 'system',
+      group_name: '系统',
+      sort_order: 13,
+    },
+    {
+      code: 'backup:restore',
+      name: '导入备份',
+      group_code: 'system',
+      group_name: '系统',
+      sort_order: 14,
+    },
   ],
 } satisfies PermissionList

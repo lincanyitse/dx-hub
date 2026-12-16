@@ -151,6 +151,11 @@ async def get_settings(session: AsyncSession, settings: Settings) -> SiteBuilder
     return _settings_out(await _ensure_settings_row(session, settings))
 
 
+def wake_scheduler() -> None:
+    """唤醒本进程的调度循环，让新设置立即生效。"""
+    _wake.set()
+
+
 async def update_settings(session: AsyncSession, settings: Settings, body: SiteBuilderSettingsInput) -> SiteBuilderSettings:
     row = await _ensure_settings_row(session, settings)
     row.schedule_enabled = body.schedule_enabled
@@ -164,8 +169,7 @@ async def update_settings(session: AsyncSession, settings: Settings, body: SiteB
     row.timezone = body.timezone
     await session.commit()
     await session.refresh(row)
-    # 唤醒本进程的调度循环，让新设置立即生效。
-    _wake.set()
+    wake_scheduler()
     return _settings_out(row)
 
 

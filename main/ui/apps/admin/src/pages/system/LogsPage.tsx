@@ -40,6 +40,7 @@ const ACTIONS: LogAction[] = [
   'dict_item.create',
   'dict_item.update',
   'dict_item.delete',
+  'backup.restore',
 ]
 
 export function LogsPage() {

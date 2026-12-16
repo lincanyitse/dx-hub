@@ -39,5 +39,7 @@ export const authMe = {
     'media:write',
     'site:read',
     'site:rebuild',
+    'backup:read',
+    'backup:restore',
   ],
 } satisfies CurrentUser

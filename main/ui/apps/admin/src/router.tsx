@@ -13,6 +13,7 @@ import { PostEditorPage } from '@/pages/posts/PostEditorPage'
 import { PostsListPage } from '@/pages/posts/PostsListPage'
 import { ResumeEditorPage } from '@/pages/resumes/ResumeEditorPage'
 import { ResumesListPage } from '@/pages/resumes/ResumesListPage'
+import { BackupPage } from '@/pages/system/BackupPage'
 import { DictItemsPage } from '@/pages/system/DictItemsPage'
 import { DictTypesPage } from '@/pages/system/DictTypesPage'
 import { LogsPage } from '@/pages/system/LogsPage'
@@ -238,6 +239,14 @@ export const router = createBrowserRouter(
               element: (
                 <RequirePermission codes={['site:read']}>
                   <SitePage />
+                </RequirePermission>
+              ),
+            },
+            {
+              path: '/system/backup',
+              element: (
+                <RequirePermission codes={['backup:read']}>
+                  <BackupPage />
                 </RequirePermission>
               ),
             },

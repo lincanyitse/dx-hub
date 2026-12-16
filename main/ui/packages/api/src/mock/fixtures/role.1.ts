@@ -36,5 +36,7 @@ export const role1 = {
     'media:write',
     'site:read',
     'site:rebuild',
+    'backup:read',
+    'backup:restore',
   ],
 } satisfies RoleDetail
