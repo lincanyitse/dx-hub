@@ -200,7 +200,7 @@ dx-hub/
 
 - `contracts/openapi.yaml` 是前后端唯一契约，先改契约，再改实现。
 - `main/ui` 是前端 workspace 根，`main/backend` 是后端实现根。
-- 两个镜像：`main/backend/Dockerfile`（后端）与 `main/ui/Dockerfile`（前端：公开站 + 管理后台 + 站点构建器，Node 直接提供静态文件与 `/api` 代理）；编排用根目录 `compose.yml`。
+- 两个镜像：`main/backend/Dockerfile`（后端）与 `main/ui/Dockerfile`（前端：公开站 + 管理后台 + 站点构建器，Node 监听 80 端口直接提供静态文件并转发 `/api` 到 `API_UPSTREAM`）；编排用根目录 `compose.yml`。
 
 ## 快速开始
 
@@ -284,8 +284,9 @@ cp .env.example .env   # 至少填 JWT_SECRET
 docker compose up --build
 ```
 
-- 公开站：<http://localhost:8080>（首次启动用镜像内 mock 构建产物）
-- 管理后台：<http://localhost:8081>；全新数据库首次打开会进入「创建管理员」页，创建后初始化入口永久关闭
+- 公开站：<http://localhost:8080>（前端容器 80 端口；首次启动用镜像内 mock 构建产物）
+- 管理后台：<http://localhost:8080/admin/>；全新数据库首次打开会进入「创建管理员」页，创建后初始化入口永久关闭
+- 前端容器通过 `API_UPSTREAM`（默认 `http://api:8000`）转发 `/api` 与 `/uploads`，接外部 API 时改该环境变量即可
 - API 健康检查：`/api/health`；迁移在容器启动时执行
 
 ### 使用 GitHub Actions 构建的镜像
@@ -311,7 +312,7 @@ bash scripts/build-site.sh            # API 就绪后按真实内容重建
 docker compose cp var/site/. frontend:/srv/site/
 ```
 
-若公开站连的是外部 API，直接设 `PUBLIC_API_MODE=http PUBLIC_API_BASE_URL=https://...` 后重建镜像即可。
+若公开站连的是外部 API，设置 `API_UPSTREAM=https://...` 后重启前端容器即可（公开站构建与 `/api` 转发都走这个地址）。
 
 部署后由 `frontend` 容器内的构建器自动重建：容器启动时先构建一次并写入 `dxhub-site` 卷，之后可在后台「系统 → 公开站」手动重建，或启用定时重建（间隔可改、立即生效）。构建历史也在该页面查看。已有部署升级后需执行一次 `docker compose exec api python -m app.cli seed` 以安装新增的菜单与权限（幂等）。
 

@@ -32,5 +32,5 @@ RUN mkdir -p /srv/site /srv/admin \
     && cp -r /repo/apps/public/dist/. /srv/site/ \
     && cp -r /repo/apps/admin/dist/. /srv/admin/
 
-EXPOSE 8080 8081 8790
+EXPOSE 80 8790
 CMD ["node", "scripts/frontend-server.mjs"]

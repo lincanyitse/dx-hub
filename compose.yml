@@ -52,7 +52,8 @@ services:
       retries: 5
       start_period: 20s
 
-  # 前端：同一容器提供公开站（WEB_PORT）、管理后台（ADMIN_PORT，/admin/）与公开站构建器（8790）。
+  # 前端：默认监听容器内 80 端口，同源提供公开站（/）、管理后台（/admin/）与构建器（8790）。
+  # /api 与 /uploads 转发到 API_UPSTREAM（环境变量可改，默认 http://api:8000）。
   # 公开站是 SSG：镜像内置 mock 初始产物，容器启动后由构建器对接真实 API 重建进 dxhub-site 卷。
   frontend:
     image: ${DXHUB_IMAGE_PREFIX:-dx-hub}-frontend:${DXHUB_TAG:-latest}
@@ -64,26 +65,24 @@ services:
         PUBLIC_SITE_URL: ${SITE_URL:-http://localhost:8080}
         PUBLIC_RESUME_SLUGS: ${PUBLIC_RESUME_SLUGS:-english}
     environment:
+      PORT: "80"
       SITE_OUT_DIR: /srv/site
       ADMIN_DIR: /srv/admin
-      API_BASE_URL: http://api:8000
+      API_UPSTREAM: ${API_UPSTREAM:-http://api:8000}
       SITE_URL: ${SITE_URL:-http://localhost:8080}
-      PUBLIC_PORT: "8080"
-      ADMIN_PORT: "8081"
       BUILDER_PORT: "8790"
       # 定时由 API 调度（后台可配置），构建器自身不排程，只保留启动构建。
       BUILDER_INTERVAL_MINUTES: "0"
       BUILDER_TOKEN: ${BUILDER_TOKEN:-}
     ports:
-      - "${WEB_PORT:-8080}:8080"
-      - "${ADMIN_PORT:-8081}:8081"
+      - "${WEB_PORT:-8080}:80"
     volumes:
       - dxhub-site:/srv/site
     depends_on:
       api:
         condition: service_healthy
     healthcheck:
-      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/"]
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:80/"]
       interval: 10s
       timeout: 3s
       retries: 5

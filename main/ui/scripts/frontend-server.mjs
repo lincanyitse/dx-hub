@@ -1,7 +1,7 @@
-// 前端容器入口：公开站静态文件 + 管理后台静态文件 + /api 代理 + 站点构建器。
-// 环境变量：SITE_OUT_DIR（公开站产物目录，默认 /srv/site）、ADMIN_DIR（后台产物目录，默认 /srv/admin）、
-// API_BASE_URL（默认 http://api:8000）、SITE_URL、PUBLIC_PORT（默认 8080）、ADMIN_PORT（默认 8081）、
-// BUILDER_PORT（默认 8790）、BUILDER_INTERVAL_MINUTES（默认 0 关闭，定时由 API 调度）、BUILDER_TOKEN。
+// 前端容器入口：公开站静态文件（/）+ 管理后台（/admin/）+ /api、/uploads 转发 + 站点构建器。
+// 环境变量：PORT（监听端口，默认 80）、SITE_OUT_DIR（公开站产物目录，默认 /srv/site）、
+// ADMIN_DIR（后台产物目录，默认 /srv/admin）、API_UPSTREAM（转发上游，默认 http://api:8000）、
+// SITE_URL、BUILDER_PORT（默认 8790）、BUILDER_INTERVAL_MINUTES（默认 0 关闭，定时由 API 调度）、BUILDER_TOKEN。
 import { execFile } from 'node:child_process'
 import { createReadStream, statSync } from 'node:fs'
 import { createServer, request as httpRequest } from 'node:http'
@@ -12,10 +12,9 @@ const run = promisify(execFile)
 
 const SITE_DIR = resolve(process.env.SITE_OUT_DIR ?? '/srv/site')
 const ADMIN_DIR = resolve(process.env.ADMIN_DIR ?? '/srv/admin')
-const API_BASE_URL = process.env.API_BASE_URL ?? 'http://api:8000'
+const API_UPSTREAM = process.env.API_UPSTREAM ?? process.env.API_BASE_URL ?? 'http://api:8000'
 const SITE_URL = process.env.SITE_URL ?? 'http://localhost:8080'
-const PUBLIC_PORT = Number(process.env.PUBLIC_PORT ?? '8080')
-const ADMIN_PORT = Number(process.env.ADMIN_PORT ?? '8081')
+const PORT = Number(process.env.PORT ?? '80')
 const BUILDER_PORT = Number(process.env.BUILDER_PORT ?? '8790')
 const INTERVAL_MS = Number(process.env.BUILDER_INTERVAL_MINUTES ?? '0') * 60_000
 const TOKEN = process.env.BUILDER_TOKEN ?? ''
@@ -149,7 +148,7 @@ function serveAdmin(urlPath, res) {
 }
 
 function proxyApi(req, res) {
-  const target = new URL(API_BASE_URL)
+  const target = new URL(API_UPSTREAM)
   const upstream = httpRequest(
     {
       hostname: target.hostname,
@@ -170,27 +169,15 @@ function proxyApi(req, res) {
   req.pipe(upstream)
 }
 
-function makeHandler({ adminEntry }) {
-  return (req, res) => {
-    const { pathname } = new URL(req.url ?? '/', 'http://localhost')
-    if (pathname === '/api' || pathname.startsWith('/api/') || pathname === '/uploads' || pathname.startsWith('/uploads/')) {
-      return proxyApi(req, res)
-    }
-    if (pathname === '/' && adminEntry) {
-      res.writeHead(302, { Location: '/admin/' })
-      res.end()
-      return
-    }
-    if (pathname === '/admin' || pathname.startsWith('/admin/')) return serveAdmin(pathname, res)
-    servePublic(pathname, res)
+createServer((req, res) => {
+  const { pathname } = new URL(req.url ?? '/', 'http://localhost')
+  if (pathname === '/api' || pathname.startsWith('/api/') || pathname === '/uploads' || pathname.startsWith('/uploads/')) {
+    return proxyApi(req, res)
   }
-}
-
-createServer(makeHandler({ adminEntry: false })).listen(PUBLIC_PORT, () => {
-  console.log(`[frontend] public listening on ${PUBLIC_PORT} (site=${SITE_DIR})`)
-})
-createServer(makeHandler({ adminEntry: true })).listen(ADMIN_PORT, () => {
-  console.log(`[frontend] admin listening on ${ADMIN_PORT} (admin=${ADMIN_DIR})`)
+  if (pathname === '/admin' || pathname.startsWith('/admin/')) return serveAdmin(pathname, res)
+  servePublic(pathname, res)
+}).listen(PORT, () => {
+  console.log(`[frontend] listening on ${PORT} (site=${SITE_DIR}, admin=${ADMIN_DIR}, upstream=${API_UPSTREAM})`)
 })
 
 // ---- 站点构建器 ---------------------------------------------------------
@@ -213,7 +200,9 @@ async function build() {
       env: {
         ...process.env,
         PUBLIC_API_MODE: 'http',
-        PUBLIC_API_BASE_URL: API_BASE_URL,
+        // 浏览器端同源请求 /api（由本容器转发）；SSG 构建期直连内部上游。
+        PUBLIC_API_BASE_URL: '',
+        PUBLIC_API_SSR_BASE_URL: API_UPSTREAM,
         PUBLIC_SITE_URL: SITE_URL,
       },
       timeout: 5 * 60 * 1000,
