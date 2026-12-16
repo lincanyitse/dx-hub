@@ -17,7 +17,8 @@ ARG PUBLIC_SITE_URL=http://localhost:8080
 ARG PUBLIC_RESUME_SLUGS=english
 RUN PUBLIC_API_MODE=mock PUBLIC_SITE_URL=${PUBLIC_SITE_URL} PUBLIC_RESUME_SLUGS=${PUBLIC_RESUME_SLUGS} \
     pnpm --filter @dx-hub/public build
-RUN VITE_API_MODE=http VITE_BASE=/admin/ pnpm --filter @dx-hub/admin build
+# 后台构建使用相对资源路径；入口路径由运行时 ADMIN_PATH 改写 <base href>。
+RUN VITE_API_MODE=http pnpm --filter @dx-hub/admin build
 
 FROM ${NODE_IMAGE}
 RUN corepack enable

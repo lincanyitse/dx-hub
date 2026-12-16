@@ -5,8 +5,9 @@ import UnoCSS from 'unocss/vite'
 import { defineConfig } from 'vite'
 
 // https://vite.dev/config/
-export default defineConfig({
-  base: process.env.VITE_BASE ?? '/admin/',
+export default defineConfig(({ command }) => ({
+  // 开发态固定 /admin/；构建默认相对路径，运行时的入口路径由前端容器改写 <base href> 决定。
+  base: process.env.VITE_BASE ?? (command === 'serve' ? '/admin/' : './'),
   plugins: [react(), UnoCSS()],
   resolve: {
     alias: {
@@ -21,4 +22,4 @@ export default defineConfig({
       },
     },
   },
-})
+}))

@@ -25,7 +25,18 @@ import { UsersListPage } from '@/pages/system/UsersListPage'
 import { WorkEditorPage } from '@/pages/works/WorkEditorPage'
 import { WorksListPage } from '@/pages/works/WorksListPage'
 
-const basename = import.meta.env.BASE_URL.replace(/\/$/, '') || '/'
+// 入口路径可在部署时通过 ADMIN_PATH 配置：服务端会改写 <base href>，这里运行时读取。
+const basename = (() => {
+  const href = document.querySelector('base')?.getAttribute('href')
+  if (href) {
+    try {
+      return new URL(href, window.location.origin).pathname.replace(/\/$/, '') || '/'
+    } catch {
+      /* fall through */
+    }
+  }
+  return import.meta.env.BASE_URL.replace(/\/$/, '') || '/'
+})()
 
 export const router = createBrowserRouter(
   [

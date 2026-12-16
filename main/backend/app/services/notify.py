@@ -34,7 +34,7 @@ def _owner_message(settings: Settings, inquiry: Inquiry) -> EmailMessage:
             "",
             inquiry.message,
             "",
-            f"后台处理：{settings.site_url.rstrip('/')}/admin/inquiries",
+            f"后台处理：{settings.site_url.rstrip('/')}/{settings.admin_path.strip('/')}/inquiries",
         ]
     )
     message = EmailMessage()

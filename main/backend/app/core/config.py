@@ -46,6 +46,8 @@ class Settings(BaseSettings):
     smtp_use_tls: bool = True
     owner_email: str = "hi@example.com"
     site_url: str = "http://localhost:4321"
+    # 管理后台入口路径（与前端容器 ADMIN_PATH 一致），用于邮件里的后台链接。
+    admin_path: str = "/admin/"
     upload_dir: str = ""
     max_upload_mb: int = 10
     # 公开站构建器；留空表示未配置，手动重建返回 enabled=false。

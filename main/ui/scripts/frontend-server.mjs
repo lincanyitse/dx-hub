@@ -1,11 +1,12 @@
-// 前端容器入口：公开站静态文件（/）+ 管理后台（/admin/）+ /api、/uploads 转发 + 站点构建器。
-// 环境变量：PORT（监听端口，默认 80）、SITE_OUT_DIR（公开站产物目录，默认 /srv/site）、
-// ADMIN_DIR（后台产物目录，默认 /srv/admin）、API_UPSTREAM（转发上游，默认 http://api:8000）、
-// SITE_URL、BUILDER_PORT（默认 8790）、BUILDER_INTERVAL_MINUTES（默认 0 关闭，定时由 API 调度）、BUILDER_TOKEN。
+// 前端容器入口：公开站静态文件（/）+ 管理后台（ADMIN_PATH，默认 /admin/）+ /api、/uploads 转发 + 站点构建器。
+// 环境变量：PORT（监听端口，默认 80）、ADMIN_PATH（管理后台入口路径，默认 /admin/）、
+// SITE_OUT_DIR（公开站产物目录，默认 /srv/site）、ADMIN_DIR（后台产物目录，默认 /srv/admin）、
+// API_UPSTREAM（转发上游，默认 http://api:8000）、SITE_URL、BUILDER_PORT（默认 8790）、
+// BUILDER_INTERVAL_MINUTES（默认 0 关闭，定时由 API 调度）、BUILDER_TOKEN。
 import { execFile } from 'node:child_process'
-import { createReadStream, statSync } from 'node:fs'
+import { createReadStream, readFileSync, statSync } from 'node:fs'
 import { createServer, request as httpRequest } from 'node:http'
-import { extname, resolve, sep } from 'node:path'
+import { extname, join, resolve, sep } from 'node:path'
 import { promisify } from 'node:util'
 
 const run = promisify(execFile)
@@ -15,6 +16,14 @@ const ADMIN_DIR = resolve(process.env.ADMIN_DIR ?? '/srv/admin')
 const API_UPSTREAM = process.env.API_UPSTREAM ?? process.env.API_BASE_URL ?? 'http://api:8000'
 const SITE_URL = process.env.SITE_URL ?? 'http://localhost:8080'
 const PORT = Number(process.env.PORT ?? '80')
+
+/** 管理后台入口路径：规范成以 / 开头和结尾的形式（如 /admin/、/console/）。 */
+function normalizeAdminPath(raw) {
+  const trimmed = (raw ?? '/admin/').trim()
+  const withLead = trimmed.startsWith('/') ? trimmed : '/' + trimmed
+  return withLead.endsWith('/') ? withLead : withLead + '/'
+}
+const ADMIN_PATH = normalizeAdminPath(process.env.ADMIN_PATH)
 const BUILDER_PORT = Number(process.env.BUILDER_PORT ?? '8790')
 const INTERVAL_MS = Number(process.env.BUILDER_INTERVAL_MINUTES ?? '0') * 60_000
 const TOKEN = process.env.BUILDER_TOKEN ?? ''
@@ -127,24 +136,35 @@ function servePublic(urlPath, res) {
   sendText(res, 404, 'not found')
 }
 
+// 入口 index.html 按运行时的 ADMIN_PATH 改写 <base href>，使后台可挂载在任意路径。
+const adminIndexTemplate = readFileSync(join(ADMIN_DIR, 'index.html'), 'utf8')
+const adminIndex = adminIndexTemplate.replace(/<base\s+href="[^"]*"\s*\/?>/i, `<base href="${ADMIN_PATH}" />`)
+const ADMIN_INDEX_HEADERS = { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache' }
+
+function sendAdminIndex(res) {
+  res.writeHead(200, ADMIN_INDEX_HEADERS)
+  res.end(adminIndex)
+}
+
 function serveAdmin(urlPath, res) {
   const decoded = decodePath(urlPath, res)
   if (decoded === null) return
-  if (decoded === '/admin') {
-    res.writeHead(302, { Location: '/admin/' })
+  const prefix = ADMIN_PATH.slice(0, -1) // 如 /admin
+  if (decoded === prefix) {
+    res.writeHead(302, { Location: ADMIN_PATH })
     res.end()
     return
   }
-  const rel = decoded.slice('/admin/'.length)
+  const rel = decoded.slice(ADMIN_PATH.length)
   if (rel === '' || rel.endsWith('/')) {
+    if (rel === '' || rel === 'index.html') return sendAdminIndex(res)
     if (trySend(res, ADMIN_DIR, rel + 'index.html')) return
     return sendText(res, 404, 'not found')
   }
   if (trySend(res, ADMIN_DIR, rel, { immutable: rel.startsWith('assets/') })) return
   // 带扩展名的资源缺失就是 404；其余路径回退 SPA 入口。
   if (rel.includes('.')) return sendText(res, 404, 'not found')
-  if (trySend(res, ADMIN_DIR, 'index.html')) return
-  sendText(res, 404, 'not found')
+  sendAdminIndex(res)
 }
 
 function proxyApi(req, res) {
@@ -174,10 +194,12 @@ createServer((req, res) => {
   if (pathname === '/api' || pathname.startsWith('/api/') || pathname === '/uploads' || pathname.startsWith('/uploads/')) {
     return proxyApi(req, res)
   }
-  if (pathname === '/admin' || pathname.startsWith('/admin/')) return serveAdmin(pathname, res)
+  if (pathname === ADMIN_PATH || pathname === ADMIN_PATH.slice(0, -1) || pathname.startsWith(ADMIN_PATH)) {
+    return serveAdmin(pathname, res)
+  }
   servePublic(pathname, res)
 }).listen(PORT, () => {
-  console.log(`[frontend] listening on ${PORT} (site=${SITE_DIR}, admin=${ADMIN_DIR}, upstream=${API_UPSTREAM})`)
+  console.log(`[frontend] listening on ${PORT} (site=${SITE_DIR}, admin=${ADMIN_PATH} -> ${ADMIN_DIR}, upstream=${API_UPSTREAM})`)
 })
 
 // ---- 站点构建器 ---------------------------------------------------------

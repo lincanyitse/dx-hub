@@ -30,6 +30,7 @@ services:
       APP_ENV: ${APP_ENV:-production}
       CORS_ORIGINS: ${CORS_ORIGINS:-}
       SITE_URL: ${SITE_URL:-http://localhost:8080}
+      ADMIN_PATH: ${ADMIN_PATH:-/admin/}
       SITE_BUILDER_URL: http://frontend:8790
       SITE_BUILDER_TOKEN: ${BUILDER_TOKEN:-}
       OWNER_EMAIL: ${OWNER_EMAIL:-hi@example.com}
@@ -66,6 +67,7 @@ services:
         PUBLIC_RESUME_SLUGS: ${PUBLIC_RESUME_SLUGS:-english}
     environment:
       PORT: "80"
+      ADMIN_PATH: ${ADMIN_PATH:-/admin/}
       SITE_OUT_DIR: /srv/site
       ADMIN_DIR: /srv/admin
       API_UPSTREAM: ${API_UPSTREAM:-http://api:8000}

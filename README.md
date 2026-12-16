@@ -287,6 +287,7 @@ docker compose up --build
 - 公开站：<http://localhost:8080>（前端容器 80 端口；首次启动用镜像内 mock 构建产物）
 - 管理后台：<http://localhost:8080/admin/>；全新数据库首次打开会进入「创建管理员」页，创建后初始化入口永久关闭
 - 前端容器通过 `API_UPSTREAM`（默认 `http://api:8000`）转发 `/api` 与 `/uploads`，接外部 API 时改该环境变量即可
+- 管理后台入口路径由 `ADMIN_PATH` 配置（默认 `/admin/`，可改为如 `/console/`），改后重启 frontend（以及 api，用于邮件里的后台链接）容器即可
 - API 健康检查：`/api/health`；迁移在容器启动时执行
 
 ### 使用 GitHub Actions 构建的镜像
