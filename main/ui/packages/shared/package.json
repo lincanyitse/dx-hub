@@ -11,5 +11,8 @@
   },
   "devDependencies": {
     "typescript": "~7.0.2"
+  },
+  "dependencies": {
+    "marked": "^18.4.1"
   }
 }

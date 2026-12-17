@@ -255,9 +255,6 @@ importers:
       astro:
         specifier: ^7.4.14
         version: 7.4.14(@types/node@26.6.11)(jiti@2.7.0)(yaml@2.9.1)
-      marked:
-        specifier: ^18.4.1
-        version: 18.4.1
     devDependencies:
       '@astrojs/check':
         specifier: ^0.9.12
@@ -285,6 +282,10 @@ importers:
         version: 5.9.3
 
   packages/shared:
+    dependencies:
+      marked:
+        specifier: ^18.4.1
+        version: 18.4.1
     devDependencies:
       typescript:
         specifier: ~7.0.2

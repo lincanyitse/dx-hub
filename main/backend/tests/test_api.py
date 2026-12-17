@@ -203,7 +203,7 @@ async def test_navigation_includes_filtered_button_nodes(client: AsyncClient) ->
     blog = _find_node(admin_nav, "blog")
     assert blog is not None
     button_codes = [c["code"] for c in blog["children"] if c["menu_type"] == "button"]
-    assert {"blog-create", "blog-publish", "blog-import", "blog-save", "blog-retract"} <= set(button_codes)
+    assert {"blog-create", "blog-publish", "blog-import", "blog-save", "blog-retract", "blog-preview"} <= set(button_codes)
     assert _find_node(admin_nav, "site-rebuild") is not None
 
     editor = await login(client, "editor@example.com")

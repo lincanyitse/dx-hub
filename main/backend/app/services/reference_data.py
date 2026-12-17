@@ -91,6 +91,14 @@ MENUS: list[dict] = [
         "sort_order": 5,
         "permission_code": "post:write",
     },
+    {
+        "code": "blog-preview",
+        "menu_type": "button",
+        "label": "预览文章",
+        "parent": "blog",
+        "sort_order": 6,
+        "permission_code": "post:write",
+    },
     {"code": "inquiries", "menu_type": "directory", "label": "询盘", "sort_order": 3},
     {
         "code": "inquiry-list",

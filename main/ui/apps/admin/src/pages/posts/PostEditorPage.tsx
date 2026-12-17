@@ -6,6 +6,7 @@ import { ApiError, type Category, type PostCreate, type PostDetail, type PostUpd
 import { MenuAction } from '@/auth/guards'
 import { useAuth } from '@/auth/useAuth'
 import { ConfirmDialog } from '@/components/ConfirmDialog'
+import { PostPreview } from '@/components/PostPreview'
 import { isoToLocalInput, localInputToIso } from '@/lib/format'
 
 interface FormState {
@@ -63,6 +64,7 @@ export function PostEditorPage() {
   const [error, setError] = useState<string | null>(null)
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({})
   const [confirmDelete, setConfirmDelete] = useState(false)
+  const [previewing, setPreviewing] = useState(false)
 
   useEffect(() => {
     if (!client) return
@@ -183,6 +185,11 @@ export function PostEditorPage() {
           </p>
         </div>
         <div className="page-actions">
+          <MenuAction code="blog-preview">
+            <button className="btn" onClick={() => setPreviewing(true)} type="button">
+              预览
+            </button>
+          </MenuAction>
           <MenuAction code="blog-save">
             <button className="btn" disabled={busy} onClick={(e) => void submit(e, 'draft')} type="button">
               存草稿
@@ -292,6 +299,16 @@ export function PostEditorPage() {
           </MenuAction>
         </aside>
       </div>
+
+      <PostPreview
+        bodyMd={form.body_md}
+        categoryName={categories.find((c) => String(c.id) === form.category_id)?.name ?? null}
+        onClose={() => setPreviewing(false)}
+        open={previewing}
+        publishedAt={form.published_at}
+        tags={tags.filter((t) => form.tag_ids.includes(t.id)).map((t) => t.name)}
+        title={form.title.trim()}
+      />
 
       <ConfirmDialog busy={busy} message="删除后无法恢复。" onCancel={() => setConfirmDelete(false)} onConfirm={() => void remove()} open={confirmDelete} title="删除这篇文章？" />
     </form>

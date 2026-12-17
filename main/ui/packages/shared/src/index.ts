@@ -1,3 +1,4 @@
+export { renderMarkdown, type TocEntry } from './markdown'
 const pad = (n: number) => (n < 10 ? `0${n}` : String(n))
 
 function toDate(iso: string | null | undefined): Date | null {
