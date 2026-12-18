@@ -125,9 +125,10 @@ if [[ -n "$LOCAL_ROOT" ]]; then
   fi
 else
   RAW_BASE="https://raw.githubusercontent.com/${REPO}/${REF}"
+  CURL_OPTS=(--connect-timeout 10 --max-time 60 --retry 3 --retry-delay 2)
   echo "下载 compose.yml（${RAW_BASE}）..."
-  curl -fsSL "$RAW_BASE/compose.yml" -o compose.yml
-  curl -fsSL "$RAW_BASE/scripts/install.sh" -o scripts/install.sh
+  curl -fsSL "${CURL_OPTS[@]}" "$RAW_BASE/compose.yml" -o compose.yml
+  curl -fsSL "${CURL_OPTS[@]}" "$RAW_BASE/scripts/install.sh" -o scripts/install.sh
   chmod +x scripts/install.sh
 fi
 

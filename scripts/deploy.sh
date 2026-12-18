@@ -41,9 +41,9 @@ while [[ $# -gt 0 ]]; do
     --wait) WAIT_CI=true; shift ;;
     --rollback) ROLLBACK=true; shift ;;
     --prune) PRUNE=true; shift ;;
-    --domain|--traefik-network|--port|--postgres-image)
+    --domain|--url|--bind|--owner-email|--traefik-network|--port|--postgres-image)
       PASS_ARGS+=("$1" "$2"); shift 2 ;;
-    --traefik)
+    --traefik|--http)
       PASS_ARGS+=("$1"); shift ;;
     -h|--help) usage; exit 0 ;;
     -*)
