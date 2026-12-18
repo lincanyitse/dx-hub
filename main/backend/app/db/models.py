@@ -163,7 +163,6 @@ class Post(TimestampMixin, Base):
     category_id: Mapped[int | None] = mapped_column(ForeignKey("categories.id", ondelete="RESTRICT"))
     status: Mapped[str] = mapped_column(String(16), default="draft")
     published_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
-    reading_minutes: Mapped[int | None] = mapped_column(Integer)
     seo_title: Mapped[str | None] = mapped_column(String(70))
     seo_description: Mapped[str | None] = mapped_column(String(160))
     category: Mapped[Category | None] = relationship(lazy="selectin")

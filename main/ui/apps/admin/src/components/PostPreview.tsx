@@ -15,12 +15,6 @@ interface Props {
   bodyMd: string
 }
 
-/** 与后端 estimate_reading_minutes 保持一致：去代码/标记/空白后按 400 字/分钟，最少 1 分钟。 */
-function estimateReadingMinutes(md: string): number {
-  const text = md.replace(/```[\s\S]*?```|`[^`]*`|<[^>]+>|[#>*_\-\[\]()!]/g, ' ').replace(/\s+/g, '')
-  return Math.max(1, Math.round(text.length / 400))
-}
-
 function formatPublished(value: string): string {
   if (!value) return '未设置发布时间'
   const date = new Date(value)
@@ -66,7 +60,6 @@ export function PostPreview({ open, onClose, title, categoryName, tags, publishe
             <h1 className="preview-article__title">{title || '未命名文章'}</h1>
             <div className="preview-article__meta">
               <span>{formatPublished(publishedAt)}</span>
-              <span>{estimateReadingMinutes(bodyMd)} 分钟阅读</span>
               {tags.length ? <span>{tags.join(' · ')}</span> : null}
             </div>
           </header>

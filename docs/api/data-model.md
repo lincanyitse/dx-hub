@@ -69,7 +69,6 @@ ResumeLanguage zh-CN | en
 | category_id | bigint | NULL, FK → categories(id) ON DELETE RESTRICT |
 | status | ContentStatus | NOT NULL DEFAULT draft |
 | published_at | timestamptz | NULL |
-| reading_minutes | smallint | NULL（服务端按正文估算） |
 | seo_title / seo_description | text | NULL |
 | created_at / updated_at | timestamptz | NOT NULL |
 
@@ -288,13 +287,13 @@ ResumeLanguage zh-CN | en
 | --- | --- |
 | admin 作品表 | title, tags[].name, status, sort_order, updated_at |
 | admin 作品编辑 | title, slug, year, summary, cover_url, body_md, tags, external_url, status, sort_order, published_at, seo_* |
-| admin 文章表 | title, category.name, status, reading_minutes, published_at |
+| admin 文章表 | title, category.name, status, published_at |
 | admin 文章编辑 | title, slug, published_at, body_md, category, tags, cover_url, seo_* |
 | admin 简历列表 | name, language, headline, is_default, updated_at |
 | admin 简历编辑 | name, full_name, headline, language, slug, summary, content.* |
 | admin 询盘 | name, email, project_type, budget, status, created_at, message, notes[] |
 | public 作品列表 | items[].slug/title/year/summary/tags |
 | public 作品详情 | 全部 + prev/next |
-| public 文章列表 | 按年份分组：published_at, title, reading_minutes |
+| public 文章列表 | 按年份分组：published_at, title |
 | public 文章详情 | 全部 + prev/next |
 | public 简历 | full_name, headline, email, location, summary, content.*, pdf_url, is_default |

@@ -176,13 +176,13 @@ async def _seed_content(session, categories, tags) -> None:
 
     posts = {p.slug: p for p in (await session.execute(select(Post))).scalars().all()}
     post_rows = [
-        ("why-astro", "为什么我把静态站换成了 Astro", "engineering", "published", ["astro", "typescript"], 8, 1),
-        ("api-contract-habits", "接口契约先行的三个小习惯", "engineering", "published", ["fastapi"], 6, 30),
-        ("freelance-year-one", "自由职业第一年：报价与排期", "essay", "published", ["freelance"], 11, 380),
-        ("form-anatomy", "后台表单的 80% 都是同一件事", "tooling", "draft", [], None, None),
-        ("unocss-tokens", "用 UnoCSS 重写一份设计令牌", "tooling", "published", ["typescript"], 7, 520),
+        ("why-astro", "为什么我把静态站换成了 Astro", "engineering", "published", ["astro", "typescript"], 1),
+        ("api-contract-habits", "接口契约先行的三个小习惯", "engineering", "published", ["fastapi"], 30),
+        ("freelance-year-one", "自由职业第一年：报价与排期", "essay", "published", ["freelance"], 380),
+        ("form-anatomy", "后台表单的 80% 都是同一件事", "tooling", "draft", [], None),
+        ("unocss-tokens", "用 UnoCSS 重写一份设计令牌", "tooling", "published", ["typescript"], 520),
     ]
-    for slug, title, category_slug, status, tag_slugs, minutes, days_ago in post_rows:
+    for slug, title, category_slug, status, tag_slugs, days_ago in post_rows:
         if slug in posts:
             continue
         post = Post(
@@ -191,7 +191,6 @@ async def _seed_content(session, categories, tags) -> None:
             category_id=categories[category_slug].id,
             status=status,
             published_at=now_minus(days_ago or 0) if status == "published" else None,
-            reading_minutes=minutes,
             body_md=f"## 背景\n\n{title}\n\n## 做法\n\n- 先写契约\n- 再写实现\n\n## 结果\n\n回头改动的成本明显下降。",
             seo_title=title,
             tags=[tags[s] for s in tag_slugs],

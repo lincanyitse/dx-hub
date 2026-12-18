@@ -27,7 +27,6 @@ export const post1 = {
     },
   ],
   published_at: '2026-12-03T02:00:00Z',
-  reading_minutes: 8,
   created_at: '2026-11-20T12:00:00Z',
   updated_at: '2026-12-03T02:00:00Z',
   body_md:

@@ -31,7 +31,6 @@ const { html, toc } = renderMarkdown(post.body_md)
       <h1 class="font-display text-title mt-3 max-w-[18em]">{post.title}</h1>
       <div class="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-[0.875rem] text-ink-muted">
         <span>{fmtDate(post.published_at)}</span>
-        <span>{post.reading_minutes == null ? '—' : `${post.reading_minutes} 分钟阅读`}</span>
         {post.tags.length ? <span>{post.tags.map((t) => t.name).join(' · ')}</span> : null}
       </div>
     </div>

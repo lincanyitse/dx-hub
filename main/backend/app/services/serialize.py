@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import re
 from datetime import UTC, datetime
 
 from app.db.models import AdminUser, Category, Post, Resume, Role, Tag, Work
@@ -19,16 +18,6 @@ from app.schemas.users import RoleRef
 
 def utc_now() -> datetime:
     return datetime.now(UTC)
-
-
-_MD_NOISE = re.compile(r"```.*?```|`[^`]*`|<[^>]+>|[#>*_\-\[\]()!]", re.S)
-_WS = re.compile(r"\s+")
-
-
-def estimate_reading_minutes(body_md: str | None) -> int:
-    text = _MD_NOISE.sub(" ", body_md or "")
-    chars = len(_WS.sub("", text))
-    return max(1, round(chars / 400))
 
 
 def tag_out(tag: Tag) -> TagOut:
@@ -78,7 +67,6 @@ def post_summary(p: Post) -> PostSummaryOut:
         category=category_out(p.category) if p.category else None,
         tags=[tag_out(t) for t in p.tags],
         published_at=p.published_at,
-        reading_minutes=p.reading_minutes,
         created_at=p.created_at,
         updated_at=p.updated_at,
     )

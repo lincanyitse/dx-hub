@@ -10,9 +10,11 @@ import base64
 import binascii
 import logging
 from datetime import datetime
+from typing import Any
 
-from sqlalchemy import select, text, update
+from sqlalchemy import inspect, select, text, update
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm.attributes import flag_modified
 
 from app.core.config import Settings
 from app.core.errors import AppError
@@ -121,6 +123,7 @@ async def _export_data(session: AsyncSession, settings: Settings) -> BackupData:
                 seo_description=w.seo_description,
                 tags=[t.slug for t in w.tags],
                 created_at=w.created_at,
+                updated_at=w.updated_at,
             )
             for w in works
         ],
@@ -133,11 +136,11 @@ async def _export_data(session: AsyncSession, settings: Settings) -> BackupData:
                 category=p.category.slug if p.category else None,
                 status=p.status,  # type: ignore[arg-type]
                 published_at=p.published_at,
-                reading_minutes=p.reading_minutes,
                 seo_title=p.seo_title,
                 seo_description=p.seo_description,
                 tags=[t.slug for t in p.tags],
                 created_at=p.created_at,
+                updated_at=p.updated_at,
             )
             for p in posts
         ],
@@ -155,6 +158,7 @@ async def _export_data(session: AsyncSession, settings: Settings) -> BackupData:
                 pdf_url=r.pdf_url,
                 is_default=r.is_default,
                 created_at=r.created_at,
+                updated_at=r.updated_at,
             )
             for r in resumes
         ],
@@ -167,6 +171,7 @@ async def _export_data(session: AsyncSession, settings: Settings) -> BackupData:
                 message=i.message,
                 status=i.status,  # type: ignore[arg-type]
                 created_at=i.created_at,
+                updated_at=i.updated_at,
                 notes=[BackupInquiryNote(body=n.body, created_at=n.created_at) for n in i.notes],
             )
             for i in inquiries
@@ -183,6 +188,7 @@ async def _export_data(session: AsyncSession, settings: Settings) -> BackupData:
                 is_system=r.is_system,
                 status=r.status,  # type: ignore[arg-type]
                 permissions=[p.code for p in r.permissions],
+                updated_at=r.updated_at,
             )
             for r in roles
         ],
@@ -197,6 +203,7 @@ async def _export_data(session: AsyncSession, settings: Settings) -> BackupData:
                 sort_order=m.sort_order,
                 permission_code=m.permission_code,
                 hidden=m.hidden,
+                updated_at=m.updated_at,
             )
             for m in menus
         ],
@@ -207,6 +214,7 @@ async def _export_data(session: AsyncSession, settings: Settings) -> BackupData:
                 description=dt.description,
                 is_system=dt.is_system,
                 status=dt.status,  # type: ignore[arg-type]
+                updated_at=dt.updated_at,
                 items=[
                     BackupDictItem(
                         value=it.value,
@@ -214,6 +222,7 @@ async def _export_data(session: AsyncSession, settings: Settings) -> BackupData:
                         sort_order=it.sort_order,
                         is_default=it.is_default,
                         status=it.status,  # type: ignore[arg-type]
+                        updated_at=it.updated_at,
                     )
                     for it in dt.items
                 ],
@@ -250,6 +259,24 @@ async def export_backup(session: AsyncSession, settings: Settings) -> BackupFile
 def _counts() -> BackupCounts:
     zero = {name: 0 for name in BackupCounts.model_fields}
     return BackupCounts(**zero)
+
+
+def _restore_updated_at(row: Any, value: datetime | None) -> None:
+    """原样恢复 updated_at：赋值相等时 SQLAlchemy 不会把它视为变更，onupdate 会改成当前时间；显式标记修改确保写入备份里的时间。
+
+    旧版备份（无 updated_at）导入时保留现有记录的更新时间，避免所有行被刷新成导入时刻；新建记录沿用数据库默认值。
+    未修改的行不标脏，避免幂等导入时产生无意义的 UPDATE。
+    """
+    target = value if value is not None else row.updated_at
+    if target is None:
+        return
+    if target == row.updated_at:
+        has_other_changes = any(attr.history.has_changes() for key, attr in inspect(row).attrs.items() if key != "updated_at")
+        if not has_other_changes:
+            return
+        flag_modified(row, "updated_at")
+        return
+    row.updated_at = target
 
 
 async def _restore_permissions_and_roles(session: AsyncSession, data: BackupData, created: BackupCounts, updated: BackupCounts) -> None:
@@ -293,6 +320,7 @@ async def _restore_permissions_and_roles(session: AsyncSession, data: BackupData
         # 系统角色不可降级/停用
         if not role.is_system and role_item.code not in _SYSTEM_ROLE_CODES:
             role.status = role_item.status
+        _restore_updated_at(role, role_item.updated_at)
         await session.flush()
 
         if role.is_system or role_item.code in _SYSTEM_ROLE_CODES:
@@ -374,6 +402,7 @@ def _apply_work_fields(work: Work, item: BackupWork, categories_ignored: None = 
     work.seo_description = item.seo_description
     if item.created_at is not None:
         work.created_at = item.created_at
+    _restore_updated_at(work, item.updated_at)
 
 
 async def _restore_works(
@@ -426,11 +455,11 @@ async def _restore_posts(
         post.category_id = categories[item.category].id if item.category is not None else None
         post.status = item.status
         post.published_at = item.published_at
-        post.reading_minutes = item.reading_minutes
         post.seo_title = item.seo_title
         post.seo_description = item.seo_description
         if item.created_at is not None:
             post.created_at = item.created_at
+        _restore_updated_at(post, item.updated_at)
         await session.flush()
         post.tags = [tags[slug] for slug in item.tags]
     await session.flush()
@@ -440,8 +469,12 @@ async def _restore_resumes(session: AsyncSession, data: BackupData, created: Bac
     existing = {r.slug: r for r in (await session.execute(select(Resume))).scalars().all()}
     default_item = next((r for r in data.resumes if r.is_default), None)
     if default_item is not None:
-        # 先把现有默认取消，再按备份设置新默认（避免部分唯一索引冲突）。
-        await session.execute(update(Resume).where(Resume.slug != default_item.slug, Resume.is_default.is_(True)).values(is_default=False))
+        # 先把现有默认取消，再按备份设置新默认（避免部分唯一索引冲突）；不触发 updated_at 刷新。
+        await session.execute(
+            update(Resume)
+            .where(Resume.slug != default_item.slug, Resume.is_default.is_(True))
+            .values(is_default=False, updated_at=Resume.updated_at)
+        )
         await session.flush()
     for item in data.resumes:
         resume = existing.get(item.slug)
@@ -470,6 +503,7 @@ async def _restore_resumes(session: AsyncSession, data: BackupData, created: Bac
             resume.is_default = True
         else:
             resume.is_default = False
+        _restore_updated_at(resume, item.updated_at)
     await session.flush()
 
 
@@ -488,6 +522,7 @@ async def _restore_dicts(session: AsyncSession, data: BackupData, created: Backu
             if not dt.is_system:
                 dt.status = item.status
             updated.dict_types += 1
+        _restore_updated_at(dt, item.updated_at)
         await session.flush()
 
         default_value = next((it.value for it in item.items if it.is_default), None)
@@ -495,7 +530,7 @@ async def _restore_dicts(session: AsyncSession, data: BackupData, created: Backu
             await session.execute(
                 update(DictItem)
                 .where(DictItem.type_id == dt.id, DictItem.value != default_value, DictItem.is_default.is_(True))
-                .values(is_default=False)
+                .values(is_default=False, updated_at=DictItem.updated_at)
             )
             await session.flush()
         existing_items = {it.value: it for it in (await session.execute(select(DictItem).where(DictItem.type_id == dt.id))).scalars().all()}
@@ -513,6 +548,7 @@ async def _restore_dicts(session: AsyncSession, data: BackupData, created: Backu
                 row.is_default = it.is_default if default_value is not None else False
                 row.status = it.status
                 updated.dict_items += 1
+            _restore_updated_at(row, it.updated_at)
         await session.flush()
 
 
@@ -548,6 +584,7 @@ async def _restore_inquiries(session: AsyncSession, data: BackupData, created: B
             match.message = item.message
             match.status = item.status
             updated.inquiries += 1
+        _restore_updated_at(match, item.updated_at)
         await session.flush()
 
         existing_notes: set[tuple[datetime | None, str]] = {(n.created_at, n.body) for n in match.notes}
@@ -604,6 +641,7 @@ async def _restore_menus(session: AsyncSession, data: BackupData, created: Backu
     for item in data.menus:
         menu = menus[item.code]
         menu.parent_id = menus[item.parent].id if item.parent is not None else None
+        _restore_updated_at(menu, item.updated_at)
     await session.flush()
 
 
@@ -628,7 +666,6 @@ async def _restore_site_settings(session: AsyncSession, data: BackupData, create
     row.schedule_end = body.schedule_end
     row.timezone = body.timezone
     await session.flush()
-    site_builder.wake_scheduler()
 
 
 async def _restore_media(session: AsyncSession, data: BackupData, settings: Settings, created: BackupCounts, updated: BackupCounts) -> None:
@@ -683,3 +720,14 @@ async def restore_backup(session: AsyncSession, settings: Settings, backup: Back
     await _restore_media(session, data, settings, created, updated)
 
     return BackupRestoreResult(created=created, updated=updated)
+
+
+async def after_restore(settings: Settings, *, triggered_by: str | None) -> None:
+    """导入提交后重建公开站：恢复不刷新 updated_at，不能依赖「内容指纹」被动发现变化。"""
+    if not site_builder.builder_enabled(settings):
+        return
+    try:
+        await site_builder.request_rebuild(settings, triggered_by=triggered_by)
+    except Exception:  # noqa: BLE001
+        logger.warning("backup restore: site rebuild trigger failed")
+    site_builder.wake_scheduler()

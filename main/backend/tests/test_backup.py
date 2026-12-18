@@ -79,6 +79,13 @@ async def test_restore_merges_by_slug_and_preserves_times(client: AsyncClient, d
     assert again.status_code == 200
     assert all(v == 0 for v in again.json()["created"].values())
 
+    # 再次导入未修改的备份，不应把已有记录的 updated_at 刷新为导入时刻。
+    before = {p.slug: p.updated_at for p in (await db_session.execute(select(Post).where(Post.slug != "why-astro"))).scalars()}
+    unchanged = await client.post("/api/admin/backup/restore", headers=headers, json=backup)
+    assert unchanged.status_code == 200, unchanged.text
+    after = {p.slug: p.updated_at for p in (await db_session.execute(select(Post).where(Post.slug != "why-astro"))).scalars()}
+    assert after == before
+
     # 备份里没有的现有数据保留。
     created = await client.post("/api/admin/works", headers=headers, json={"title": "线上新增", "slug": "online-only", "status": "draft"})
     assert created.status_code == 201

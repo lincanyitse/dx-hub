@@ -64,4 +64,5 @@ async def restore_backup(
         request=request,
     )
     await session.commit()
+    await backup_service.after_restore(settings, triggered_by=user.email)
     return result

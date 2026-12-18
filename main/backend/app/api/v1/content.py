@@ -39,7 +39,6 @@ from app.services.authz import effective_permissions, has_permission
 from app.services.repository import ensure_unique, load_or_404
 from app.services.serialize import (
     category_out,
-    estimate_reading_minutes,
     post_detail,
     post_summary,
     tag_out,
@@ -499,7 +498,6 @@ async def import_posts(
                 post.status = body.status
                 post.published_at = scheduled_at
             updated += 1
-        post.reading_minutes = estimate_reading_minutes(post.body_md)
         imported.append(post)
     await session.flush()
     summary = f"批量导入 {len(body.items)} 章（新建 {created}、更新 {updated}）"
@@ -571,7 +569,6 @@ async def create_post(
     _validate_published(post)
     if body.tag_ids:
         post.tags = await _tags(session, body.tag_ids)
-    post.reading_minutes = estimate_reading_minutes(post.body_md)
     session.add(post)
     await logs.record(session, user=user, user_email=user.email, action="post.create", summary=f"新建文章 {body.title}", request=request)
     await session.commit()
@@ -598,7 +595,6 @@ async def update_post(
     _validate_published(post)
     if body.tag_ids is not None:
         post.tags = await _tags(session, body.tag_ids)
-    post.reading_minutes = estimate_reading_minutes(post.body_md)
     action = "post.publish" if body.status == "published" else "post.update"
     summary = f"发布文章 {post.title}" if action == "post.publish" else f"更新文章 {post.title}"
     await logs.record(

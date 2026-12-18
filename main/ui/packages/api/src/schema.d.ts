@@ -1005,7 +1005,7 @@ export interface paths {
         };
         /**
          * 导出备份（内容与配置）
-         * @description 导出作品、文章、简历、分类标签、询盘、字典、菜单角色权限、公开站设置与媒体，不含管理员账号与操作日志。
+         * @description 导出作品、文章、简历、分类标签、询盘、字典、菜单角色权限、公开站设置与媒体（含 created_at/updated_at/published_at，恢复时原样保留），不含管理员账号与操作日志。
          */
         get: operations["adminExportBackup"];
         put?: never;
@@ -1027,7 +1027,7 @@ export interface paths {
         put?: never;
         /**
          * 导入备份（按 slug/code 合并）
-         * @description 已存在的记录更新，不存在的创建；备份里没有的现有数据保留；原始发布时间与创建时间按备份恢复。
+         * @description 已存在的记录更新，不存在的创建；备份里没有的现有数据保留；原始发布时间、创建时间与更新时间按备份恢复；导入后自动触发一次公开站重建。
          */
         post: operations["adminRestoreBackup"];
         delete?: never;
@@ -1173,7 +1173,6 @@ export interface components {
             tags: components["schemas"]["Tag"][];
             /** Format: date-time */
             published_at?: string | null;
-            reading_minutes?: number | null;
             /** Format: date-time */
             created_at?: string;
             /** Format: date-time */

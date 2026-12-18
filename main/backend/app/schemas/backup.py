@@ -53,6 +53,7 @@ class BackupWork(BaseModel):
     seo_description: str | None = None
     tags: list[str] = Field(default_factory=list)
     created_at: AwareDateTime | None = None
+    updated_at: AwareDateTime | None = None
 
 
 class BackupPost(BaseModel):
@@ -63,11 +64,11 @@ class BackupPost(BaseModel):
     category: str | None = None
     status: ContentStatus = ContentStatus.draft
     published_at: AwareDateTime | None = None
-    reading_minutes: int | None = None
     seo_title: str | None = None
     seo_description: str | None = None
     tags: list[str] = Field(default_factory=list)
     created_at: AwareDateTime | None = None
+    updated_at: AwareDateTime | None = None
 
 
 class BackupResume(BaseModel):
@@ -83,6 +84,7 @@ class BackupResume(BaseModel):
     pdf_url: str | None = None
     is_default: bool = False
     created_at: AwareDateTime | None = None
+    updated_at: AwareDateTime | None = None
 
 
 class BackupInquiryNote(BaseModel):
@@ -98,6 +100,7 @@ class BackupInquiry(BaseModel):
     message: str
     status: InquiryStatus = InquiryStatus.new
     created_at: AwareDateTime | None = None
+    updated_at: AwareDateTime | None = None
     notes: list[BackupInquiryNote] = Field(default_factory=list)
 
 
@@ -116,6 +119,7 @@ class BackupRole(BaseModel):
     is_system: bool = False
     status: EntityStatus = EntityStatus.enabled
     permissions: list[str] = Field(default_factory=list)
+    updated_at: AwareDateTime | None = None
 
 
 class BackupMenu(BaseModel):
@@ -128,6 +132,7 @@ class BackupMenu(BaseModel):
     sort_order: int = 0
     permission_code: str | None = None
     hidden: bool = False
+    updated_at: AwareDateTime | None = None
 
 
 class BackupDictItem(BaseModel):
@@ -136,6 +141,7 @@ class BackupDictItem(BaseModel):
     sort_order: int = 0
     is_default: bool = False
     status: EntityStatus = EntityStatus.enabled
+    updated_at: AwareDateTime | None = None
 
 
 class BackupDictType(BaseModel):
@@ -144,6 +150,7 @@ class BackupDictType(BaseModel):
     description: str | None = None
     is_system: bool = False
     status: EntityStatus = EntityStatus.enabled
+    updated_at: AwareDateTime | None = None
     items: list[BackupDictItem] = Field(default_factory=list)
 
     @model_validator(mode="after")

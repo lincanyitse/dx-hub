@@ -112,7 +112,6 @@ class PostSummary(BaseModel):
     category: Category | None
     tags: list[Tag]
     published_at: datetime | None = None
-    reading_minutes: int | None = None
     created_at: datetime = None  # type: ignore[assignment]
     updated_at: datetime
 

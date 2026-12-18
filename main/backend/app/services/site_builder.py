@@ -9,7 +9,9 @@ from __future__ import annotations
 import asyncio
 import contextlib
 import logging
+from collections.abc import Coroutine
 from datetime import datetime, time, timedelta
+from typing import Any
 from zoneinfo import ZoneInfo
 
 import httpx
@@ -90,6 +92,23 @@ async def _trigger_builder(settings: Settings) -> bool:
     async with httpx.AsyncClient(timeout=_TIMEOUT) as client:
         res = await client.post(_url(settings, "/rebuild"), headers=_headers(settings))
         return res.status_code == 409 or res.is_success
+
+
+async def request_rebuild(settings: Settings, *, triggered_by: str | None) -> None:
+    """立即触发公开站重建；若构建器正在构建则等它结束后补触发一次，确保变更被包含。"""
+    status = await _fetch_status(settings)
+    if status is None or status.building:
+        # 不可达时也稍后重试一次，避免因瞬时故障丢掉这次重建。
+        _track_task(_rebuild_when_idle(settings, triggered_by=triggered_by))
+        return
+    async with get_sessionmaker(settings)() as session:
+        await rebuild_now(session, settings, triggered_by=triggered_by)
+
+
+async def _rebuild_when_idle(settings: Settings, *, triggered_by: str | None) -> None:
+    await _wait_until_idle(settings, utc_now() + timedelta(minutes=10))
+    async with get_sessionmaker(settings)() as session:
+        await rebuild_now(session, settings, triggered_by=triggered_by)
 
 
 async def rebuild_now(session: AsyncSession, settings: Settings, *, triggered_by: str | None) -> SiteBuildStatus:
@@ -250,6 +269,11 @@ async def list_runs(session: AsyncSession, *, page: int, size: int) -> tuple[lis
 # ---- runs & watcher ------------------------------------------------------
 
 
+async def _has_running_build(session: AsyncSession) -> bool:
+    count = (await session.execute(select(func.count()).select_from(SiteBuildRun).where(SiteBuildRun.result == "running"))).scalar_one()
+    return count > 0
+
+
 async def _start_run(
     session: AsyncSession, *, trigger: str, triggered_by: str | None, attempt: int, timeout_minutes: int, retries_left: int
 ) -> int:
@@ -257,10 +281,14 @@ async def _start_run(
     session.add(run)
     await session.commit()
     await session.refresh(run)
-    task = asyncio.create_task(_watch(run.id, timeout_minutes=timeout_minutes, retries_left=retries_left))
+    _track_task(_watch(run.id, timeout_minutes=timeout_minutes, retries_left=retries_left))
+    return run.id
+
+
+def _track_task(coro: Coroutine[Any, Any, None]) -> None:
+    task = asyncio.create_task(coro)
     _watchers.add(task)
     task.add_done_callback(_watchers.discard)
-    return run.id
 
 
 async def _fetch_status(settings: Settings) -> SiteBuildStatus | None:
@@ -271,18 +299,21 @@ async def _fetch_status(settings: Settings) -> SiteBuildStatus | None:
         return None
 
 
-async def _watch(run_id: int, *, timeout_minutes: int, retries_left: int) -> None:
-    settings = load_settings()
-    sessionmaker = get_sessionmaker(settings)
-    deadline = utc_now() + timedelta(minutes=timeout_minutes)
-    data: SiteBuildStatus | None = None
+async def _wait_until_idle(settings: Settings, deadline: datetime) -> SiteBuildStatus | None:
+    """轮询构建器直到其报告不在构建中；超时或不可达返回 None。"""
     while utc_now() < deadline:
         await asyncio.sleep(_WATCH_INTERVAL_SECONDS)
         data = await _fetch_status(settings)
         if data is not None and not data.building:
-            break
-    else:
-        data = None
+            return data
+    return None
+
+
+async def _watch(run_id: int, *, timeout_minutes: int, retries_left: int) -> None:
+    settings = load_settings()
+    sessionmaker = get_sessionmaker(settings)
+    deadline = utc_now() + timedelta(minutes=timeout_minutes)
+    data = await _wait_until_idle(settings, deadline)
 
     finished = utc_now()
     result = "failed" if data is None else (data.last_result or "failed")
@@ -385,9 +416,7 @@ async def _step(sessionmaker: async_sessionmaker[AsyncSession], settings: Settin
         row = await _ensure_settings_row(session, settings)
         last = (await session.execute(select(func.max(SiteBuildRun.started_at)))).scalar_one_or_none()
         overdue, next_pub = await _next_publication(session)
-        has_running = (
-            await session.execute(select(func.count()).select_from(SiteBuildRun).where(SiteBuildRun.result == "running"))
-        ).scalar_one() > 0
+        has_running = await _has_running_build(session)
         enabled = row.schedule_enabled
         interval = row.interval_minutes
         skip_unchanged = row.skip_unchanged

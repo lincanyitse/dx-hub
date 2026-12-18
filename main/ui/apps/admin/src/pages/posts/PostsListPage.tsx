@@ -106,7 +106,6 @@ export function PostsListPage() {
                 <th>标题</th>
                 <th>分类</th>
                 <th>状态</th>
-                <th>阅读时长</th>
                 <th>发布时间</th>
                 <th>操作</th>
               </tr>
@@ -121,7 +120,6 @@ export function PostsListPage() {
                   <td>
                     <ContentPill publishedAt={p.published_at} status={p.status} />
                   </td>
-                  <td className="num">{p.reading_minutes == null ? '—' : `${p.reading_minutes} 分钟`}</td>
                   <td className="num">{fmtDateTime(p.published_at)}</td>
                   <td>
                     <div className="row-actions">

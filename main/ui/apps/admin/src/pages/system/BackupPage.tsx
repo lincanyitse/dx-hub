@@ -143,7 +143,7 @@ export function BackupPage() {
       <div className="page-head">
         <div>
           <h1 className="page-title">备份</h1>
-          <p className="page-sub">导出内容与配置备份，在另一个环境按 slug/code 合并导入；原始发布时间与创建时间保持不变。</p>
+          <p className="page-sub">导出内容与配置备份，在另一个环境按 slug/code 合并导入；原始发布时间、创建时间与更新时间保持不变。</p>
         </div>
       </div>
 
@@ -207,7 +207,7 @@ export function BackupPage() {
           <CountsTable result={result} />
           <div className="card__body" style={{ paddingTop: 12 }}>
             <p className="muted" style={{ margin: 0 }}>
-              导入完成。公开站需要重建后才会显示更新后的内容，可前往「系统 → 公开站」手动重建，或等待定时构建。
+              导入完成。已自动触发公开站重建，稍候即可看到更新后的内容；也可前往「系统 → 公开站」查看构建状态。
             </p>
           </div>
         </section>

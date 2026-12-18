@@ -40,7 +40,6 @@ const chips = categories.filter((c) => usedCategories.has(c.slug))
               <a class="flex items-baseline gap-4 py-2.5 no-underline group" href={`/blog/${p.slug}/`} data-tags={p.category ? p.category.slug : ''}>
                 <span class="text-[0.8125rem] text-ink-muted w-[92px] flex-none">{fmtMonthDay(p.published_at)}</span>
                 <span class="text-body flex-1 border-b border-transparent group-hover:text-accent group-hover:border-accent">{p.title}</span>
-                <span class="text-[0.8125rem] text-ink-muted flex-none hidden md:inline">{p.reading_minutes == null ? '—' : `${p.reading_minutes} 分钟`}</span>
               </a>
             ))}
           </div>
