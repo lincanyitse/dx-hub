@@ -1,4 +1,6 @@
 ---
+import { getVars } from '@/lib/client'
+
 interface Props {
   /** Chips shown after "全部"; label + value passed as the filter key. */
   chips: { value: string; label: string }[]
@@ -7,11 +9,12 @@ interface Props {
 }
 
 const { chips, label } = Astro.props
+const { t } = await getVars()
 ---
 
 <div class="flex flex-wrap gap-2 pt-7" data-filter-group role="group" aria-label={label}>
   <button class="dx-chip-on cursor-pointer bg-transparent" type="button" data-filter="" aria-pressed="true">
-    全部
+    {t('common.filter_all')}
   </button>
   {chips.map((c) => (
     <button class="dx-chip cursor-pointer bg-transparent" type="button" data-filter={c.value} aria-pressed="false">

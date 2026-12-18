@@ -5,7 +5,7 @@ import type { PublicResume } from '@dx-hub/api/public'
 
 import ResumeView from '@/components/ResumeView.astro'
 import BaseLayout from '@/layouts/BaseLayout.astro'
-import { getPublishedResumes, publicClient } from '@/lib/client'
+import { getPublishedResumes, getVars, publicClient } from '@/lib/client'
 
 export const getStaticPaths: GetStaticPaths = async () => {
   const client = await publicClient()
@@ -18,15 +18,16 @@ interface Props {
 }
 
 const { resume } = Astro.props
+const { t } = await getVars()
 ---
 
-<BaseLayout title={`简历（${resume.name}） — ${resume.full_name}`}>
+<BaseLayout withBrand={false} title={`${t('resume.title')}（${resume.name}） — ${resume.full_name}`}>
   <div class="dx-wrap">
     <div class="mt-10 flex flex-wrap items-center gap-x-4 gap-y-1 border border-line border-l-[3px] border-l-accent px-4 py-3 text-[0.875rem]" role="status">
-      <strong>这是非默认简历版本。</strong>
-      <span class="text-ink-muted">此版本不会出现在首页入口，仅可通过链接访问。</span>
+      <strong>{t('resume.alt_notice')}</strong>
+      <span class="text-ink-muted">{t('resume.alt_hint')}</span>
       <a class="ml-auto" href="/resume/">
-        查看默认简历 →
+        {t('resume.view_default')}
       </a>
     </div>
 

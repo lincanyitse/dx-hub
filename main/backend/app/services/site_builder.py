@@ -21,7 +21,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from app.core.config import Settings
 from app.core.config import get_settings as load_settings
 from app.db.base import TimestampMixin
-from app.db.models import AdminUser, Category, DictItem, DictType, Media, Post, Resume, SiteBuildRun, Tag, Work
+from app.db.models import AdminUser, Category, DictItem, DictType, Media, Post, Resume, SiteBuildRun, SystemVar, Tag, Work
 from app.db.models import SiteBuilderSettings as SiteBuilderSettingsRow
 from app.db.session import get_engine, get_sessionmaker
 from app.schemas.system import (
@@ -195,7 +195,7 @@ async def update_settings(session: AsyncSession, settings: Settings, body: SiteB
 # ---- content fingerprint -------------------------------------------------
 
 # 影响公开站产物的表；任一行的 updated_at/created_at 都比上次成功构建更晚即视为有变化。
-_FINGERPRINT_TIMESTAMPED: tuple[type[TimestampMixin], ...] = (Work, Post, Resume, DictType, DictItem, AdminUser)
+_FINGERPRINT_TIMESTAMPED: tuple[type[TimestampMixin], ...] = (Work, Post, Resume, DictType, DictItem, AdminUser, SystemVar)
 _FINGERPRINT_CREATED_ONLY: tuple[type[Category] | type[Tag] | type[Media], ...] = (Category, Tag, Media)
 
 

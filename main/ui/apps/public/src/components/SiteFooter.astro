@@ -1,22 +1,38 @@
 ---
+import type { SiteVars } from '@/lib/client'
+
 const year = new Date().getFullYear()
+const vars = Astro.props.vars as SiteVars
+const t = (key: string) => vars[key] ?? ''
+const brand = t('site.name')
+const copyright = t('footer.copyright').replace('{year}', String(year)).replace('{site}', brand)
+const email = t('footer.email')
+const githubUrl = t('footer.github_url')
 ---
 
 <footer class="shrink-0 border-t border-line mt-24 pt-7 pb-10 text-[0.8125rem] text-ink-muted">
   <div class="dx-wrap flex flex-wrap items-center justify-between gap-4">
-    <span>© {year} dx-hub</span>
+    <span>{copyright}</span>
     <span>
-      <a class="no-underline" href="mailto:hi@example.com">
-        hi@example.com
-      </a>
-      ·
+      {email ? (
+        <>
+          <a class="no-underline" href={`mailto:${email}`}>
+            {email}
+          </a>
+          {' · '}
+        </>
+      ) : null}
       <a class="no-underline" href="/rss.xml">
-        RSS
+        {t('footer.rss_label')}
       </a>
-      ·
-      <a class="no-underline" href="https://github.com/" rel="noopener noreferrer" target="_blank">
-        GitHub
-      </a>
+      {githubUrl ? (
+        <>
+          {' · '}
+          <a class="no-underline" href={githubUrl} rel="noopener noreferrer" target="_blank">
+            {t('footer.github_label')}
+          </a>
+        </>
+      ) : null}
     </span>
   </div>
 </footer>

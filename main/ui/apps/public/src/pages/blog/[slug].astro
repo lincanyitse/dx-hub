@@ -3,7 +3,7 @@ import type { GetStaticPaths } from 'astro'
 
 import DetailPager from '@/components/DetailPager.astro'
 import BaseLayout from '@/layouts/BaseLayout.astro'
-import { publicClient } from '@/lib/client'
+import { getVars, publicClient } from '@/lib/client'
 import { fmtDate } from '@/lib/format'
 import { renderMarkdown } from '@/lib/markdown'
 
@@ -14,15 +14,15 @@ export const getStaticPaths: GetStaticPaths = async () => {
 }
 
 const client = await publicClient()
-const post = await client.getPost(Astro.params.slug!)
+const [post, { t }] = await Promise.all([client.getPost(Astro.params.slug!), getVars()])
 const { html, toc } = renderMarkdown(post.body_md)
 ---
 
-<BaseLayout description={post.seo_description ?? undefined} title={`${post.title} — dx-hub`}>
+<BaseLayout description={post.seo_description ?? undefined} title={post.title}>
   <div class="dx-wrap">
     <p class="my-[1em] pt-10">
       <a class="no-underline hover:text-accent" href="/blog/">
-        ← 返回博客
+        {t('blog.back')}
       </a>
     </p>
 
@@ -36,15 +36,15 @@ const { html, toc } = renderMarkdown(post.body_md)
     </div>
 
     <div class="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_220px] gap-8 lg:gap-16 items-start pt-4">
-      {html ? <article class="prose" set:html={html} /> : <p class="text-ink-muted">正文待补充。</p>}
+      {html ? <article class="prose" set:html={html} /> : <p class="text-ink-muted">{t('blog.empty_body')}</p>}
 
       {toc.length ? (
         <nav
           class="border border-line rounded-sm p-4 lg:border-0 lg:border-l lg:border-line lg:rounded-none lg:pl-5 lg:sticky lg:top-8 order-first lg:order-none"
-          aria-label="目录"
+          aria-label={t('blog.toc_label')}
         >
           <details open>
-            <summary class="cursor-pointer text-[0.875rem] text-ink-muted">目录</summary>
+            <summary class="cursor-pointer text-[0.875rem] text-ink-muted">{t('blog.toc_label')}</summary>
             <ol class="list-none m-0 mt-3 p-0 grid gap-2 text-[0.875rem]">
               {toc.map((t) => (
                 <li>

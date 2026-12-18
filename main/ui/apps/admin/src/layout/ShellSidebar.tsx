@@ -1,6 +1,8 @@
+import { useEffect } from 'react'
 import { NavLink } from 'react-router'
 
 import type { NavItem } from './nav'
+import { useSystemVars } from '@/lib/useSystemVars'
 
 function Leaf({ item, className }: { item: NavItem; className: string }) {
   if (item.pending || !item.to) {
@@ -18,11 +20,19 @@ function Leaf({ item, className }: { item: NavItem; className: string }) {
 }
 
 export function ShellSidebar({ items, currentCode }: { items: NavItem[]; currentCode: string | null }) {
+  const { t } = useSystemVars()
+  const brand = t('admin.brand_name')
+  const subtitle = t('admin.brand_subtitle')
+
+  useEffect(() => {
+    document.title = subtitle ? `${brand} ${subtitle}` : brand
+  }, [brand, subtitle])
+
   return (
     <aside className="shell-sidebar">
       <NavLink className="shell-sidebar__brand" to="/works">
-        <span className="shell-sidebar__mark">D</span>
-        dx-hub
+        <span className="shell-sidebar__mark">{brand.slice(0, 1).toUpperCase()}</span>
+        {brand}
       </NavLink>
       <nav aria-label="后台导航">
         {items.map((group) => {
@@ -56,7 +66,7 @@ export function ShellSidebar({ items, currentCode }: { items: NavItem[]; current
           )
         })}
       </nav>
-      <div className="shell-sidebar__foot">dx-hub admin</div>
+      <div className="shell-sidebar__foot">{brand} admin</div>
     </aside>
   )
 }

@@ -1,5 +1,5 @@
 import { ApiError, type ApiIssue, type ApiMode } from '../client'
-import type { Category, InquiryCreate, InquiryCreated, PostList, PublicPostDetail, PublicResume, PublicWorkDetail, Tag, WorkList } from '../types'
+import type { Category, InquiryCreate, InquiryCreated, PostList, PublicDicts, PublicPostDetail, PublicResume, PublicSystemVars, PublicWorkDetail, Tag, WorkList } from '../types'
 
 export type { ApiMode }
 
@@ -19,6 +19,8 @@ export interface PublicClient {
   getResume(slug: string): Promise<PublicResume>
   listCategories(): Promise<Category[]>
   listTags(): Promise<Tag[]>
+  listDicts(): Promise<PublicDicts>
+  getSystemVars(): Promise<PublicSystemVars>
   submitInquiry(body: InquiryCreate): Promise<InquiryCreated>
 }
 

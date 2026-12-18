@@ -185,5 +185,19 @@ export const permissionsList = {
       group_name: '系统',
       sort_order: 14,
     },
+    {
+      code: 'sysvar:read',
+      name: '查看系统变量',
+      group_code: 'system',
+      group_name: '系统',
+      sort_order: 15,
+    },
+    {
+      code: 'sysvar:manage',
+      name: '维护系统变量',
+      group_code: 'system',
+      group_name: '系统',
+      sort_order: 16,
+    },
   ],
 } satisfies PermissionList

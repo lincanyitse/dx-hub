@@ -63,7 +63,7 @@ form?.addEventListener('submit', async (e) => {
     if (err instanceof ApiError && err.status === 422 && err.issues.length) {
       for (const issue of err.issues) setFieldError(String(issue.loc[issue.loc.length - 1]), issue.msg)
     } else {
-      showError(err instanceof Error ? err.message : '提交失败，请稍后重试或直接发邮件。')
+      showError(err instanceof Error ? err.message : (form?.dataset.failed ?? '提交失败，请稍后重试或直接发邮件。'))
     }
     submit!.disabled = false
   }

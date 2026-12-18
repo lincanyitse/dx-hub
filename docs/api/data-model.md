@@ -256,6 +256,25 @@ ResumeLanguage zh-CN | en
 
 本轮仅提供能力与页面，**不接入**询盘等业务字段。
 
+### system_vars
+
+| 列 | 类型 | 约束 |
+| --- | --- | --- |
+| id | int identity | PK |
+| code | varchar(80) | UNIQUE，`^[a-z][a-z0-9_.]{1,79}$`，如 `site.name` |
+| name | varchar(100) | 显示名 |
+| value | text | 统一存字符串（默认 `""`） |
+| value_type | varchar(16) | `text` / `textarea` / `url` / `email` / `number` / `boolean`（后台表单与校验提示） |
+| group_code | varchar(32) | 分组：`site` / `nav` / `home` / `works` / `blog` / `resume` / `contact` / `footer` / `admin` |
+| description | varchar(255) | NULL |
+| is_public | bool | 默认 true；`false` 不通过 `/api/public/system-vars` 暴露 |
+| is_system | bool | 预置变量：`code` 不可改、不可删 |
+| status | varchar(16) | `enabled` / `disabled` |
+| sort_order | int | 排序 |
+| created_at / updated_at | timestamptz | NOT NULL |
+
+预置变量由 `install_reference_data` 按 `code` 幂等补种（不覆盖已有值）；后台与询盘邮件实时读取，`GET /api/public/system-vars` 仅输出启用且公开的键值，公开站随下次重建生效。
+
 ### operation_logs
 
 | 列 | 类型 | 约束 |

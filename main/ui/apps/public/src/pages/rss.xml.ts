@@ -1,10 +1,7 @@
 import type { APIRoute } from 'astro'
 
-import { publicClient } from '@/lib/client'
+import { getVars, publicClient } from '@/lib/client'
 import { SITE_URL } from '@/lib/env'
-
-const SITE_NAME = 'dx-hub'
-const DESCRIPTION = '工程实践、工具选择，以及踩过的坑。'
 
 function escapeXml(value: string): string {
   return value.replace(/[<>&'"]/g, (ch) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', "'": '&apos;', '"': '&quot;' })[ch] ?? ch)
@@ -12,7 +9,9 @@ function escapeXml(value: string): string {
 
 export const GET: APIRoute = async () => {
   const client = await publicClient()
-  const { items } = await client.listPosts({ size: 100 })
+  const [{ items }, { t }] = await Promise.all([client.listPosts({ size: 100 }), getVars()])
+  const SITE_NAME = t('site.rss_title')
+  const DESCRIPTION = t('site.rss_description')
   const sorted = [...items].sort((a, b) => (b.published_at ?? '').localeCompare(a.published_at ?? ''))
 
   const entries = sorted

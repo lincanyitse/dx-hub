@@ -1,4 +1,4 @@
-import { ApiError, createPublicClient, type PublicClient, type PublicResume } from '@dx-hub/api/public'
+import { ApiError, createPublicClient, DEFAULT_SYSTEM_VARS, type PublicClient, type PublicResume } from '@dx-hub/api/public'
 
 import { API_BASE_URL, API_MODE, RESUME_SLUGS, SITE_URL } from './env'
 
@@ -13,6 +13,36 @@ export function publicClient(): Promise<PublicClient> {
     cached = createPublicClient({ mode: API_MODE, baseUrl })
   }
   return cached
+}
+
+export type SiteVars = Record<string, string>
+
+let varsCache: Promise<SiteVars> | null = null
+
+/** 单次构建/开发进程只拉取一次系统变量；接口不可用时回退默认文案。 */
+export function getSystemVars(): Promise<SiteVars> {
+  if (!varsCache) {
+    varsCache = (async () => {
+      try {
+        const client = await publicClient()
+        const { items } = await client.getSystemVars()
+        const map = { ...DEFAULT_SYSTEM_VARS }
+        for (const item of items) map[item.code] = item.value
+        return map
+      } catch {
+        // 开发期 API 未就绪时不缓存失败，下次请求自动重试；构建期直接报错避免产出错误站点。
+        varsCache = null
+        if (!import.meta.env.DEV) throw new Error('构建公开站时无法获取系统变量（/api/public/system-vars）')
+        return { ...DEFAULT_SYSTEM_VARS }
+      }
+    })()
+  }
+  return varsCache
+}
+
+export async function getVars(): Promise<{ vars: SiteVars; t: (key: string) => string }> {
+  const vars = await getSystemVars()
+  return { vars, t: (key) => vars[key] ?? DEFAULT_SYSTEM_VARS[key] ?? '' }
 }
 
 /** 未发布（404）视为没有；其他错误照常抛出，避免把故障静默成空站。 */

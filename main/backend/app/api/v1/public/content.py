@@ -10,7 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import get_settings
 from app.core.errors import AppError
-from app.db.models import Category, DictItem, DictType, Inquiry, Post, Resume, Tag, Work
+from app.db.models import Category, DictItem, DictType, Inquiry, Post, Resume, SystemVar, Tag, Work
 from app.db.session import get_session
 from app.schemas.common import Items
 from app.schemas.content import Category as CategoryOut
@@ -25,7 +25,7 @@ from app.schemas.content import (
     WorkList,
 )
 from app.schemas.content import Tag as TagOut
-from app.schemas.system import PublicDictGroup, PublicDictItem, PublicDicts
+from app.schemas.system import PublicDictGroup, PublicDictItem, PublicDicts, PublicSystemVar, PublicSystemVars
 from app.services.notify import notify_inquiry
 from app.services.rate_limit import limit_public
 from app.services.serialize import (
@@ -205,6 +205,23 @@ async def list_dicts(request: Request, session: Session) -> PublicDicts:
     return PublicDicts(items=groups)
 
 
+@router.get("/system-vars", operation_id="publicListSystemVars", response_model=PublicSystemVars)
+async def list_system_vars(request: Request, session: Session) -> PublicSystemVars:
+    limit_public(request)
+    rows = (
+        (
+            await session.execute(
+                select(SystemVar)
+                .where(SystemVar.status == "enabled", SystemVar.is_public.is_(True))
+                .order_by(SystemVar.sort_order, SystemVar.id)
+            )
+        )
+        .scalars()
+        .all()
+    )
+    return PublicSystemVars(items=[PublicSystemVar(code=r.code, value=r.value) for r in rows])
+
+
 # ---- inquiry -------------------------------------------------------------
 
 
@@ -214,5 +231,8 @@ async def create_inquiry(body: InquiryCreate, session: Session) -> InquiryCreate
     session.add(inquiry)
     await session.commit()
     await session.refresh(inquiry)
-    notify_inquiry(get_settings(), inquiry)
+    site_name = (
+        await session.execute(select(SystemVar.value).where(SystemVar.code == "site.name", SystemVar.status == "enabled"))
+    ).scalar_one_or_none() or "dx-hub"
+    notify_inquiry(get_settings(), inquiry, site_name=site_name)
     return InquiryCreated(id=inquiry.id, created_at=inquiry.created_at)

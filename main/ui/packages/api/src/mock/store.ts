@@ -1,4 +1,4 @@
-import type { Category, DictItem, DictType, InquiryDetail, PostDetail, ResumeDetail, RoleDetail, Tag, UserDetail, WorkDetail } from '../types'
+import type { Category, DictItem, DictType, InquiryDetail, PostDetail, ResumeDetail, RoleDetail, SystemVar, Tag, UserDetail, WorkDetail } from '../types'
 import { categoriesList } from './fixtures/categories.list'
 import { dictItemsList } from './fixtures/dict-items.list'
 import { dictTypesList } from './fixtures/dict-types.list'
@@ -13,6 +13,7 @@ import { resumesList } from './fixtures/resumes.list'
 import { role1 } from './fixtures/role.1'
 import { role2 } from './fixtures/role.2'
 import { role3 } from './fixtures/role.3'
+import { sysvarsList } from './fixtures/sysvars.list'
 import { tagsList } from './fixtures/tags.list'
 import { user1 } from './fixtures/user.1'
 import { user2 } from './fixtures/user.2'
@@ -28,6 +29,7 @@ export interface Store {
   roles: RoleDetail[]
   dictTypes: DictType[]
   dictItems: DictItem[]
+  systemVars: SystemVar[]
   nextWorkId: number
   nextPostId: number
   nextResumeId: number
@@ -99,6 +101,7 @@ function seed(): Store {
     roles,
     dictTypes: clone(dictTypesList.items),
     dictItems: clone(dictItemsList.items),
+    systemVars: clone(sysvarsList.items),
     nextWorkId: Math.max(...works.map((x) => x.id)) + 1,
     nextPostId: Math.max(...posts.map((x) => x.id)) + 1,
     nextResumeId: Math.max(...resumes.map((x) => x.id)) + 1,
@@ -112,7 +115,11 @@ function seed(): Store {
 export function loadStore(): Store {
   try {
     const raw = sessionStorage.getItem(STORE_KEY)
-    if (raw) return JSON.parse(raw) as Store
+    if (raw) {
+      const saved = JSON.parse(raw) as Store
+      if (!saved.systemVars) saved.systemVars = seed().systemVars
+      return saved
+    }
   } catch {
     /* storage unavailable */
   }
@@ -132,4 +139,5 @@ export const staticData = {
   categories: (): Category[] => clone(categoriesList.items),
   menus: () => clone(menusList.items),
   permissions: () => clone(permissionsList.items),
+  systemVars: () => clone(sysvarsList.items),
 }

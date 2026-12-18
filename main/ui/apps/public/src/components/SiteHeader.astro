@@ -1,10 +1,13 @@
 ---
+import { getVars } from '@/lib/client'
+
 const path = Astro.url.pathname
+const { t } = await getVars()
 const links = [
-  { href: '/works/', label: '作品' },
-  { href: '/resume/', label: '简历' },
-  { href: '/blog/', label: '博客' },
-  { href: '/contact/', label: '联系' },
+  { href: '/works/', label: t('nav.works') },
+  { href: '/resume/', label: t('nav.resume') },
+  { href: '/blog/', label: t('nav.blog') },
+  { href: '/contact/', label: t('nav.contact') },
 ]
 const isActive = (href: string) => path === href || path.startsWith(href.replace(/\/$/, '') + '/')
 ---
@@ -12,7 +15,7 @@ const isActive = (href: string) => path === href || path.startsWith(href.replace
 <header class="shrink-0 border-b border-line h-16 flex items-center bg-paper">
   <div class="dx-wrap flex items-center justify-between gap-6">
     <a class="font-display text-[1.125rem] font-semibold tracking-[-0.01em] no-underline" href="/">
-      dx-hub
+      {t('site.name')}
     </a>
 
     <nav class="hidden md:flex items-center gap-7 text-[0.9375rem]" aria-label="主导航">

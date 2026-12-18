@@ -129,6 +129,9 @@ LOG_ACTIONS = (
     "site.rebuild",
     "site.update_settings",
     "backup.restore",
+    "sysvar.create",
+    "sysvar.update",
+    "sysvar.delete",
 )
 
 PermissionCode = Literal[ALL_PERMISSION_CODES]  # type: ignore[valid-type]

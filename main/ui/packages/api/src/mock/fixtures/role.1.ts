@@ -38,5 +38,7 @@ export const role1 = {
     'site:rebuild',
     'backup:read',
     'backup:restore',
+    'sysvar:read',
+    'sysvar:manage',
   ],
 } satisfies RoleDetail

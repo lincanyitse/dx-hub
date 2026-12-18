@@ -36,6 +36,9 @@ async def test_export_contains_content_and_config_without_accounts(client: Async
     assert "operation_logs" not in data
     assert "password_hash" not in str(body)
     assert any(m["code"] == "backup" for m in data["menus"])
+    assert any(m["code"] == "sysvars" for m in data["menus"])
+    assert len(data["system_variables"]) >= 20
+    assert any(v["code"] == "site.name" for v in data["system_variables"])
 
 
 async def test_export_requires_backup_permission(client: AsyncClient) -> None:
@@ -52,6 +55,11 @@ async def test_restore_merges_by_slug_and_preserves_times(client: AsyncClient, d
     future = (datetime.now(UTC) + timedelta(days=30)).replace(microsecond=0)
 
     edited = copy.deepcopy(backup)
+    sysvar = next(v for v in edited["data"]["system_variables"] if v["code"] == "site.name")
+    sysvar["value"] = "备份站点名"
+    edited["data"]["system_variables"].append(
+        {"code": "custom.from_backup", "name": "备份新增变量", "value": "hello", "group_code": "custom"}
+    )
     work = next(w for w in edited["data"]["works"] if w["slug"] == "self-serve-publisher")
     work["title"] = "备份里改过的标题"
     post = next(p for p in edited["data"]["posts"] if p["slug"] == "why-astro")
@@ -66,6 +74,9 @@ async def test_restore_merges_by_slug_and_preserves_times(client: AsyncClient, d
     assert result["created"]["works"] == 0
 
     # 标题更新、发布时间精确保留。
+    public_vars = {v["code"]: v["value"] for v in (await client.get("/api/public/system-vars")).json()["items"]}
+    assert public_vars["site.name"] == "备份站点名"
+    assert public_vars["custom.from_backup"] == "hello"
     row = (await db_session.execute(select(Work).where(Work.slug == "self-serve-publisher"))).scalar_one()
     assert row.title == "备份里改过的标题"
     post_row = (await db_session.execute(select(Post).where(Post.slug == "why-astro"))).scalar_one()

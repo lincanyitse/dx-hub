@@ -6,6 +6,7 @@ import {
   type LogListQuery,
   type PostListQuery,
   type SiteBuildListQuery,
+  type SystemVarListQuery,
   type UserListQuery,
   type WorkListQuery,
 } from '../client'
@@ -28,6 +29,8 @@ import type {
   ResumeDetail,
   ResumeUpdate,
   RoleInput,
+  SystemVarCreate,
+  SystemVarUpdate,
   Tag,
   UserCreate,
   UserUpdate,
@@ -321,6 +324,7 @@ export function createMockClient(options: ClientOptions): AdminClient {
         dict_types: 0,
         dict_items: 0,
         site_settings: 0,
+        system_variables: 0,
         media: 0,
       }
       return delay({ created: zero, updated: { ...zero } })
@@ -1003,6 +1007,77 @@ export function createMockClient(options: ClientOptions): AdminClient {
       const t = store.dictTypes.find((x) => x.id === typeId)
       if (t) t.item_count = Math.max(0, t.item_count - 1)
       log('dict_item.delete', 'dict_item', String(itemId), `删除字典项《${removed.label}》`)
+      persist(store)
+      return delay(undefined)
+    },
+
+    // ---- system vars ----
+    async listSystemVars(query: SystemVarListQuery = {}) {
+      requirePerm('sysvar:read')
+      const list = store.systemVars
+        .filter((v) => (!query.group_code ? true : v.group_code === query.group_code))
+        .filter((v) => (!query.status ? true : v.status === query.status))
+        .filter((v) => (!query.q ? true : `${v.code} ${v.name}`.toLowerCase().includes(query.q.toLowerCase())))
+        .sort((a, b) => a.sort_order - b.sort_order || a.id - b.id)
+      return delay(page(list, query.page, query.size))
+    },
+
+    async createSystemVar(body: SystemVarCreate) {
+      requirePerm('sysvar:manage')
+      if (store.systemVars.some((v) => v.code === body.code)) throw new ApiError(409, '变量 code 已存在')
+      const row = {
+        id: Math.max(...store.systemVars.map((v) => v.id)) + 1,
+        code: body.code,
+        name: body.name,
+        value: body.value ?? '',
+        value_type: body.value_type ?? 'text',
+        group_code: body.group_code ?? 'site',
+        description: body.description ?? null,
+        is_public: body.is_public ?? true,
+        is_system: false,
+        status: body.status ?? 'enabled',
+        sort_order: body.sort_order ?? 0,
+        created_at: now(),
+        updated_at: now(),
+      }
+      store.systemVars.push(row)
+      log('sysvar.create', 'system_var', row.code, `新建系统变量 ${row.code}（${row.name}）`)
+      persist(store)
+      return delay(clone(row))
+    },
+
+    async updateSystemVar(id, body: SystemVarUpdate) {
+      requirePerm('sysvar:manage')
+      const idx = store.systemVars.findIndex((v) => v.id === id)
+      if (idx < 0) throw new ApiError(404, '系统变量不存在')
+      const prev = store.systemVars[idx]
+      if (prev.is_system && body.code && body.code !== prev.code) throw new ApiError(409, '系统变量 code 不可修改')
+      const next = {
+        ...prev,
+        code: body.code ?? prev.code,
+        name: body.name ?? prev.name,
+        value: body.value ?? prev.value,
+        value_type: body.value_type ?? prev.value_type,
+        group_code: body.group_code ?? prev.group_code,
+        description: body.description !== undefined ? body.description : prev.description,
+        is_public: body.is_public ?? prev.is_public,
+        status: body.status ?? prev.status,
+        sort_order: body.sort_order ?? prev.sort_order,
+        updated_at: now(),
+      }
+      store.systemVars[idx] = next
+      log('sysvar.update', 'system_var', next.code, `更新系统变量 ${next.code}（${next.name}）`)
+      persist(store)
+      return delay(clone(next))
+    },
+
+    async deleteSystemVar(id) {
+      requirePerm('sysvar:manage')
+      const idx = store.systemVars.findIndex((v) => v.id === id)
+      if (idx < 0) throw new ApiError(404, '系统变量不存在')
+      if (store.systemVars[idx].is_system) throw new ApiError(409, '系统变量不可删除')
+      const [removed] = store.systemVars.splice(idx, 1)
+      log('sysvar.delete', 'system_var', removed.code, `删除系统变量 ${removed.code}（${removed.name}）`)
       persist(store)
       return delay(undefined)
     },

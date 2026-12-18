@@ -42,6 +42,10 @@ import type {
   SiteBuilderSettingsInput,
   SiteBuildRunList,
   SiteBuildStatus,
+  SystemVar,
+  SystemVarCreate,
+  SystemVarList,
+  SystemVarUpdate,
   Tag,
   UserCreate,
   UserDetail,
@@ -158,7 +162,20 @@ export interface AdminClient {
   updateDictItem(typeId: number, itemId: number, body: DictItemInput): Promise<DictItem>
   deleteDictItem(typeId: number, itemId: number): Promise<void>
 
+  listSystemVars(query?: SystemVarListQuery): Promise<SystemVarList>
+  createSystemVar(body: SystemVarCreate): Promise<SystemVar>
+  updateSystemVar(id: number, body: SystemVarUpdate): Promise<SystemVar>
+  deleteSystemVar(id: number): Promise<void>
+
   listLogs(query?: LogListQuery): Promise<OperationLogList>
+}
+
+export interface SystemVarListQuery {
+  page?: number
+  size?: number
+  q?: string
+  group_code?: string
+  status?: 'enabled' | 'disabled'
 }
 
 export interface UserListQuery {

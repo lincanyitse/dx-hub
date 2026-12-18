@@ -30,6 +30,8 @@ PERMISSION_CODES: dict[str, tuple[str, str, str, int]] = {
     "backup:read": ("导出备份", "system", "系统", 52),
     "backup:restore": ("导入备份", "system", "系统", 53),
     "media:write": ("上传媒体", "system", "系统", 49),
+    "sysvar:read": ("查看系统变量", "system", "系统", 54),
+    "sysvar:manage": ("维护系统变量", "system", "系统", 55),
 }
 
 ALL_PERMISSION_CODES = tuple(PERMISSION_CODES)

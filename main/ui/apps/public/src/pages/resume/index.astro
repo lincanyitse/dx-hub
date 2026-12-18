@@ -1,21 +1,21 @@
 ---
 import ResumeView from '@/components/ResumeView.astro'
 import BaseLayout from '@/layouts/BaseLayout.astro'
-import { getOptionalDefaultResume, publicClient } from '@/lib/client'
+import { getOptionalDefaultResume, getVars, publicClient } from '@/lib/client'
 
 const client = await publicClient()
-const resume = await getOptionalDefaultResume(client)
+const [resume, { t }] = await Promise.all([getOptionalDefaultResume(client), getVars()])
 ---
 
-<BaseLayout title={resume ? `简历 — ${resume.full_name}` : '简历 — dx-hub'}>
+<BaseLayout withBrand={!resume} title={resume ? `${t('resume.title')} — ${resume.full_name}` : t('resume.title')}>
   <div class="dx-wrap">
     {resume ? (
-      <ResumeView resume={resume} eyebrow={`默认版本 · ${resume.language === 'en' ? 'English' : '中文'}`} />
+      <ResumeView resume={resume} eyebrow={`${t('resume.default_eyebrow')} · ${resume.language === 'en' ? 'English' : '中文'}`} />
     ) : (
       <div class="pt-16 pb-10">
-        <p class="dx-eyebrow">Resume</p>
-        <h1 class="font-display text-title mt-3">简历</h1>
-        <p class="mt-6 text-ink-muted">简历尚未发布。</p>
+        <p class="dx-eyebrow">{t('resume.eyebrow')}</p>
+        <h1 class="font-display text-title mt-3">{t('resume.title')}</h1>
+        <p class="mt-6 text-ink-muted">{t('resume.empty')}</p>
       </div>
     )}
   </div>

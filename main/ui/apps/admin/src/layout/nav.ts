@@ -26,6 +26,7 @@ const ROUTES: Record<string, string> = {
   'logs.html': '/system/logs',
   'site.html': '/system/site',
   'backup.html': '/system/backup',
+  'sysvars.html': '/system/vars',
 }
 
 export function routeFor(path: string | null | undefined): string | null {

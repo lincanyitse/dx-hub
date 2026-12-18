@@ -21,6 +21,7 @@ import { MenusPage } from '@/pages/system/MenusPage'
 import { RoleEditorPage } from '@/pages/system/RoleEditorPage'
 import { RolesListPage } from '@/pages/system/RolesListPage'
 import { SitePage } from '@/pages/system/SitePage'
+import { SystemVarsPage } from '@/pages/system/SystemVarsPage'
 import { UserEditorPage } from '@/pages/system/UserEditorPage'
 import { UsersListPage } from '@/pages/system/UsersListPage'
 import { WorkEditorPage } from '@/pages/works/WorkEditorPage'
@@ -247,6 +248,14 @@ export const router = createBrowserRouter(
               element: (
                 <RequirePermission codes={['backup:read']}>
                   <BackupPage />
+                </RequirePermission>
+              ),
+            },
+            {
+              path: '/system/vars',
+              element: (
+                <RequirePermission codes={['sysvar:read']}>
+                  <SystemVarsPage />
                 </RequirePermission>
               ),
             },

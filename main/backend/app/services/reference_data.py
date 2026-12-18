@@ -10,7 +10,8 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.rbac import EDITOR_PERMISSION_CODES, PERMISSION_CODES, VIEWER_PERMISSION_CODES
-from app.db.models import DictItem, DictType, Menu, Permission, Role, RolePermission
+from app.db.models import DictItem, DictType, Menu, Permission, Role, RolePermission, SystemVar
+from app.services.system_vars_data import DEFAULT_SYSTEM_VARS
 
 MENUS: list[dict] = [
     {"code": "dashboard", "menu_type": "directory", "label": "仪表盘", "sort_order": 1},
@@ -335,6 +336,39 @@ MENUS: list[dict] = [
         "sort_order": 2,
         "permission_code": "backup:restore",
     },
+    {
+        "code": "sysvars",
+        "menu_type": "menu",
+        "label": "系统变量",
+        "path": "sysvars.html",
+        "parent": "system",
+        "sort_order": 8,
+        "permission_code": "sysvar:read",
+    },
+    {
+        "code": "sysvar-create",
+        "menu_type": "button",
+        "label": "新建系统变量",
+        "parent": "sysvars",
+        "sort_order": 1,
+        "permission_code": "sysvar:manage",
+    },
+    {
+        "code": "sysvar-update",
+        "menu_type": "button",
+        "label": "编辑系统变量",
+        "parent": "sysvars",
+        "sort_order": 2,
+        "permission_code": "sysvar:manage",
+    },
+    {
+        "code": "sysvar-delete",
+        "menu_type": "button",
+        "label": "删除系统变量",
+        "parent": "sysvars",
+        "sort_order": 3,
+        "permission_code": "sysvar:manage",
+    },
 ]
 
 DICT_TYPES = [
@@ -372,6 +406,7 @@ DICT_TYPES = [
     ),
 ]
 
+
 async def install_reference_data(session: AsyncSession) -> None:
     """幂等安装权限、角色、菜单与字典；初始化与 seed 共用。"""
     for code, (name, group_code, group_name, sort_order) in PERMISSION_CODES.items():
@@ -393,9 +428,7 @@ async def install_reference_data(session: AsyncSession) -> None:
 
     for role_code, codes in (("editor", EDITOR_PERMISSION_CODES), ("viewer", VIEWER_PERMISSION_CODES)):
         role = roles[role_code]
-        existing = set(
-            (await session.execute(select(RolePermission.permission_code).where(RolePermission.role_id == role.id))).scalars()
-        )
+        existing = set((await session.execute(select(RolePermission.permission_code).where(RolePermission.role_id == role.id))).scalars())
         for code in codes:
             if code not in existing:
                 session.add(RolePermission(role_id=role.id, permission_code=code))
@@ -429,4 +462,24 @@ async def install_reference_data(session: AsyncSession) -> None:
         for index, (value, label, is_default) in enumerate(items, start=1):
             session.add(DictItem(type_id=dict_type.id, value=value, label=label, sort_order=index, is_default=is_default))
         dict_types[code] = dict_type
+    await session.flush()
+
+    existing_vars = set((await session.execute(select(SystemVar.code))).scalars())
+    for index, (code, name, group_code, value_type, value, description) in enumerate(DEFAULT_SYSTEM_VARS, start=1):
+        if code in existing_vars:
+            continue
+        session.add(
+            SystemVar(
+                code=code,
+                name=name,
+                group_code=group_code,
+                value_type=value_type,
+                value=value,
+                description=description,
+                is_public=True,
+                is_system=True,
+                status="enabled",
+                sort_order=index,
+            )
+        )
     await session.flush()

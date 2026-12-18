@@ -1,6 +1,7 @@
 ---
 import SiteFooter from '@/components/SiteFooter.astro'
 import SiteHeader from '@/components/SiteHeader.astro'
+import { getVars } from '@/lib/client'
 
 import '@/styles/global.css'
 
@@ -9,9 +10,17 @@ interface Props {
   description?: string
   /** Hide the footer (used by 404). */
   bare?: boolean
+  /** Set false when the title already contains the brand. */
+  withBrand?: boolean
+  /** Home page renders `{site} — {title}` instead of `{title} — {site}`. */
+  brandFirst?: boolean
 }
 
-const { title, description = '个人简历、博客与自由职业作品展示。', bare = false } = Astro.props
+const { title, description, bare = false, withBrand = true, brandFirst = false } = Astro.props
+const { vars, t } = await getVars()
+const brand = t('site.name')
+const fullTitle = !withBrand ? title : brandFirst ? `${brand} — ${title}` : title ? `${title} — ${brand}` : brand
+const metaDescription = description ?? t('site.description')
 const canonical = new URL(Astro.url.pathname, Astro.site ?? 'http://localhost:4321').href
 ---
 
@@ -21,13 +30,13 @@ const canonical = new URL(Astro.url.pathname, Astro.site ?? 'http://localhost:43
     <meta charset="utf-8" />
     <link rel="icon" href="data:," />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>{title}</title>
-    <meta name="description" content={description} />
+    <title>{fullTitle}</title>
+    <meta name="description" content={metaDescription} />
     <link rel="canonical" href={canonical} />
-    <link rel="alternate" type="application/rss+xml" title="dx-hub" href="/rss.xml" />
+    <link rel="alternate" type="application/rss+xml" title={t('site.rss_title')} href="/rss.xml" />
     <link rel="sitemap" type="application/xml" href="/sitemap.xml" />
-    <meta property="og:title" content={title} />
-    <meta property="og:description" content={description} />
+    <meta property="og:title" content={fullTitle} />
+    <meta property="og:description" content={metaDescription} />
     <meta property="og:type" content="website" />
     <!-- Set the theme before first paint to avoid a flash. -->
     <script is:inline>
@@ -58,6 +67,6 @@ const canonical = new URL(Astro.url.pathname, Astro.site ?? 'http://localhost:43
     <main id="main" class="flex-1 w-full">
       <slot />
     </main>
-    {bare ? null : <SiteFooter />}
+    {bare ? null : <SiteFooter vars={vars} />}
   </body>
 </html>

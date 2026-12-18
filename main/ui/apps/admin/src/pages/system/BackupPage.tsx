@@ -6,6 +6,7 @@ import { MenuAction } from '@/auth/guards'
 import { useAuth } from '@/auth/useAuth'
 import { formatApiError } from '@/lib/errors'
 import { fmtDateTime } from '@/lib/format'
+import { useSystemVars } from '@/lib/useSystemVars'
 
 const COUNT_LABEL: Record<keyof BackupCounts, string> = {
   categories: '分类',
@@ -19,6 +20,7 @@ const COUNT_LABEL: Record<keyof BackupCounts, string> = {
   dict_types: '字典类型',
   dict_items: '字典条目',
   site_settings: '公开站设置',
+  system_variables: '系统变量',
   media: '媒体',
 }
 
@@ -80,6 +82,7 @@ function summarize(data: Record<string, unknown>): string {
 
 export function BackupPage() {
   const { client } = useAuth()
+  const { t } = useSystemVars()
   const [exporting, setExporting] = useState(false)
   const [exportError, setExportError] = useState<string | null>(null)
   const [exported, setExported] = useState<BackupFile | null>(null)
@@ -116,7 +119,7 @@ export function BackupPage() {
     try {
       const json = JSON.parse(await file.text()) as BackupFile
       if (json?.format !== 'dxhub-backup' || !json.data) {
-        setRestoreError('这不是 dx-hub 备份文件（缺少 format/data）')
+        setRestoreError(`这不是 ${t('admin.brand_name')} 备份文件（缺少 format/data）`)
         return
       }
       setParsed(json)

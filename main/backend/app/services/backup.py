@@ -32,6 +32,7 @@ from app.db.models import (
     Role,
     RolePermission,
     SiteBuilderSettings,
+    SystemVar,
     Tag,
     Work,
 )
@@ -51,6 +52,7 @@ from app.schemas.backup import (
     BackupRestoreResult,
     BackupResume,
     BackupRole,
+    BackupSystemVar,
     BackupTag,
     BackupWork,
 )
@@ -78,6 +80,7 @@ async def _export_data(session: AsyncSession, settings: Settings) -> BackupData:
     roles = (await session.execute(select(Role).order_by(Role.id))).scalars().all()
     menus = (await session.execute(select(Menu).order_by(Menu.sort_order, Menu.id))).scalars().all()
     dict_types = (await session.execute(select(DictType).order_by(DictType.id))).scalars().all()
+    system_vars = (await session.execute(select(SystemVar).order_by(SystemVar.sort_order, SystemVar.id))).scalars().all()
     media_rows = (await session.execute(select(Media).order_by(Media.id))).scalars().all()
     settings_row = (await session.execute(select(SiteBuilderSettings).order_by(SiteBuilderSettings.id).limit(1))).scalar_one_or_none()
 
@@ -228,6 +231,23 @@ async def _export_data(session: AsyncSession, settings: Settings) -> BackupData:
                 ],
             )
             for dt in dict_types
+        ],
+        system_variables=[
+            BackupSystemVar(
+                code=v.code,
+                name=v.name,
+                value=v.value,
+                value_type=v.value_type,  # type: ignore[arg-type]
+                group_code=v.group_code,
+                description=v.description,
+                is_public=v.is_public,
+                is_system=v.is_system,
+                status=v.status,  # type: ignore[arg-type]
+                sort_order=v.sort_order,
+                created_at=v.created_at,
+                updated_at=v.updated_at,
+            )
+            for v in system_vars
         ],
         site_settings=(
             SiteBuilderSettingsInput(
@@ -668,6 +688,32 @@ async def _restore_site_settings(session: AsyncSession, data: BackupData, create
     await session.flush()
 
 
+async def _restore_system_vars(session: AsyncSession, data: BackupData, created: BackupCounts, updated: BackupCounts) -> None:
+    existing = {v.code: v for v in (await session.execute(select(SystemVar))).scalars().all()}
+    for item in data.system_variables:
+        row = existing.get(item.code)
+        if row is None:
+            row = SystemVar(code=item.code, name=item.name)
+            session.add(row)
+            existing[item.code] = row
+            created.system_variables += 1
+        else:
+            updated.system_variables += 1
+        row.name = item.name
+        row.value = item.value
+        row.value_type = item.value_type
+        row.group_code = item.group_code
+        row.description = item.description
+        row.is_public = item.is_public
+        row.is_system = row.is_system or item.is_system
+        row.status = item.status
+        row.sort_order = item.sort_order
+        if item.created_at is not None:
+            row.created_at = item.created_at
+        _restore_updated_at(row, item.updated_at)
+    await session.flush()
+
+
 async def _restore_media(session: AsyncSession, data: BackupData, settings: Settings, created: BackupCounts, updated: BackupCounts) -> None:
     upload_path = settings.upload_path
     upload_path.mkdir(parents=True, exist_ok=True)
@@ -717,6 +763,7 @@ async def restore_backup(session: AsyncSession, settings: Settings, backup: Back
     await _restore_inquiries(session, data, created, updated)
     await _restore_menus(session, data, created, updated)
     await _restore_site_settings(session, data, created, updated)
+    await _restore_system_vars(session, data, created, updated)
     await _restore_media(session, data, settings, created, updated)
 
     return BackupRestoreResult(created=created, updated=updated)

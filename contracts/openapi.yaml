@@ -1488,6 +1488,22 @@ paths:
         '429':
           $ref: '#/components/responses/TooManyRequests'
 
+  /api/public/system-vars:
+    get:
+      tags: [Public]
+      operationId: publicListSystemVars
+      summary: 公开系统变量（启用且公开的键值对）
+      security: []
+      responses:
+        '200':
+          description: 系统变量键值
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicSystemVars'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+
   /api/public/works:
     get:
       tags: [Public]
@@ -1809,6 +1825,134 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '422':
           $ref: '#/components/responses/ValidationError'
+
+  /api/admin/sysvars:
+    get:
+      tags: [System]
+      operationId: adminListSystemVars
+      summary: 系统变量分页列表
+      x-required-permissions: [sysvar:read]
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Size'
+        - name: q
+          in: query
+          required: false
+          schema:
+            type: string
+            maxLength: 100
+          description: 按 code 或名称搜索
+        - name: group_code
+          in: query
+          required: false
+          schema:
+            type: string
+            maxLength: 32
+          description: 按分组筛选（site/nav/home/works/blog/resume/contact/footer/admin）
+        - name: status
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/EntityStatus'
+      responses:
+        '200':
+          description: 系统变量分页
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SystemVarList'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+    post:
+      tags: [System]
+      operationId: adminCreateSystemVar
+      summary: 新建系统变量
+      x-required-permissions: [sysvar:manage]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SystemVarCreate'
+      responses:
+        '201':
+          description: 已创建
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SystemVar'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+
+  /api/admin/sysvars/{id}:
+    patch:
+      tags: [System]
+      operationId: adminUpdateSystemVar
+      summary: 更新系统变量
+      description: 系统变量（is_system=true）的 code 不可修改。
+      x-required-permissions: [sysvar:manage]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SystemVarUpdate'
+      responses:
+        '200':
+          description: 更新后的系统变量
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SystemVar'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+    delete:
+      tags: [System]
+      operationId: adminDeleteSystemVar
+      summary: 删除系统变量
+      description: 系统变量（is_system=true）不可删除。
+      x-required-permissions: [sysvar:manage]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '204':
+          description: 已删除
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
 
   /api/admin/backup:
     get:
@@ -2813,6 +2957,8 @@ components:
         - backup:read
         - backup:restore
         - media:write
+        - sysvar:read
+        - sysvar:manage
 
     LogAction:
       type: string
@@ -2861,6 +3007,9 @@ components:
         - site.rebuild
         - site.update_settings
         - backup.restore
+        - sysvar.create
+        - sysvar.update
+        - sysvar.delete
 
     RoleRef:
       type: object
@@ -3168,6 +3317,144 @@ components:
           type: [string, 'null']
           format: date-time
 
+    SystemVar:
+      type: object
+      required: [id, code, name, value, value_type, group_code, is_public, is_system, status, sort_order]
+      properties:
+        id:
+          type: integer
+        code:
+          type: string
+          pattern: '^[a-z][a-z0-9_.]{1,79}$'
+        name:
+          type: string
+        value:
+          type: string
+        value_type:
+          $ref: '#/components/schemas/SystemVarValueType'
+        group_code:
+          type: string
+        description:
+          type: [string, 'null']
+        is_public:
+          type: boolean
+        is_system:
+          type: boolean
+        status:
+          $ref: '#/components/schemas/EntityStatus'
+        sort_order:
+          type: integer
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+
+    SystemVarValueType:
+      type: string
+      enum: [text, textarea, url, email, number, boolean]
+
+    SystemVarCreate:
+      type: object
+      required: [code, name]
+      properties:
+        code:
+          type: string
+          minLength: 2
+          maxLength: 80
+          pattern: '^[a-z][a-z0-9_.]{1,79}$'
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+        value:
+          type: string
+          default: ''
+        value_type:
+          $ref: '#/components/schemas/SystemVarValueType'
+        group_code:
+          type: string
+          minLength: 1
+          maxLength: 32
+          pattern: '^[a-z][a-z0-9_]{0,31}$'
+          default: site
+        description:
+          type: [string, 'null']
+          maxLength: 255
+        is_public:
+          type: boolean
+          default: true
+        status:
+          $ref: '#/components/schemas/EntityStatus'
+        sort_order:
+          type: integer
+          default: 0
+
+    SystemVarUpdate:
+      type: object
+      properties:
+        code:
+          type: [string, 'null']
+          minLength: 2
+          maxLength: 80
+          pattern: '^[a-z][a-z0-9_.]{1,79}$'
+        name:
+          type: [string, 'null']
+          minLength: 1
+          maxLength: 100
+        value:
+          type: [string, 'null']
+        value_type:
+          oneOf:
+            - $ref: '#/components/schemas/SystemVarValueType'
+            - type: 'null'
+        group_code:
+          type: [string, 'null']
+          minLength: 1
+          maxLength: 32
+          pattern: '^[a-z][a-z0-9_]{0,31}$'
+        description:
+          type: [string, 'null']
+          maxLength: 255
+        is_public:
+          type: [boolean, 'null']
+        status:
+          oneOf:
+            - $ref: '#/components/schemas/EntityStatus'
+            - type: 'null'
+        sort_order:
+          type: [integer, 'null']
+
+    SystemVarList:
+      allOf:
+        - $ref: '#/components/schemas/PageMeta'
+        - type: object
+          required: [items]
+          properties:
+            items:
+              type: array
+              items:
+                $ref: '#/components/schemas/SystemVar'
+
+    PublicSystemVar:
+      type: object
+      required: [code, value]
+      properties:
+        code:
+          type: string
+        value:
+          type: string
+
+    PublicSystemVars:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/PublicSystemVar'
+
     SiteBuilderSettings:
       type: object
       required:
@@ -3317,7 +3604,7 @@ components:
 
     BackupCounts:
       type: object
-      required: [categories, tags, works, posts, resumes, inquiries, roles, menus, dict_types, dict_items, site_settings, media]
+      required: [categories, tags, works, posts, resumes, inquiries, roles, menus, dict_types, dict_items, site_settings, system_variables, media]
       properties:
         categories:
           type: integer
@@ -3340,6 +3627,8 @@ components:
         dict_items:
           type: integer
         site_settings:
+          type: integer
+        system_variables:
           type: integer
         media:
           type: integer

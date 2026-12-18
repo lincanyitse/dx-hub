@@ -267,6 +267,26 @@ class DictItem(TimestampMixin, Base):
     type: Mapped[DictType] = relationship(back_populates="items")
 
 
+class SystemVar(TimestampMixin, Base):
+    __tablename__ = "system_vars"
+    __table_args__ = (
+        CheckConstraint("value_type IN ('text','textarea','url','email','number','boolean')", name="system_vars_value_type_check"),
+        CheckConstraint("status IN ('enabled','disabled')", name="system_vars_status_check"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    code: Mapped[str] = mapped_column(String(80), unique=True)
+    name: Mapped[str] = mapped_column(String(100))
+    value: Mapped[str] = mapped_column(Text, default="")
+    value_type: Mapped[str] = mapped_column(String(16), default="text")
+    group_code: Mapped[str] = mapped_column(String(32), default="site", index=True)
+    description: Mapped[str | None] = mapped_column(String(255))
+    is_public: Mapped[bool] = mapped_column(Boolean, default=True, server_default=text("true"))
+    is_system: Mapped[bool] = mapped_column(Boolean, default=False, server_default=text("false"))
+    status: Mapped[str] = mapped_column(String(16), default="enabled")
+    sort_order: Mapped[int] = mapped_column(Integer, default=0)
+
+
 class OperationLog(Base):
     __tablename__ = "operation_logs"
     __table_args__ = (

@@ -9,7 +9,7 @@ from typing import Annotated, Any, Literal
 from pydantic import AfterValidator, BaseModel, Field, field_validator, model_validator
 
 from app.schemas.common import ContentStatus, EntityStatus, InquiryStatus, MenuType, ResumeLanguage
-from app.schemas.system import SiteBuilderSettingsInput
+from app.schemas.system import SiteBuilderSettingsInput, SystemVarValueType, validate_var_value
 
 _MEDIA_NAME_RE = re.compile(r"^[A-Za-z0-9._-]+$")
 
@@ -176,6 +176,26 @@ class BackupMedia(BaseModel):
         return value
 
 
+class BackupSystemVar(BaseModel):
+    code: str = Field(min_length=2, max_length=80, pattern=r"^[a-z][a-z0-9_.]{1,79}$")
+    name: str = Field(min_length=1, max_length=100)
+    value: str = ""
+    value_type: SystemVarValueType = "text"
+    group_code: str = Field(default="site", min_length=1, max_length=32)
+    description: str | None = Field(default=None, max_length=255)
+    is_public: bool = True
+    is_system: bool = False
+    status: EntityStatus = EntityStatus.enabled
+    sort_order: int = 0
+    created_at: AwareDateTime | None = None
+    updated_at: AwareDateTime | None = None
+
+    @model_validator(mode="after")
+    def _check_value(self) -> BackupSystemVar:
+        self.value = validate_var_value(self.value, self.value_type)
+        return self
+
+
 class BackupData(BaseModel):
     categories: list[BackupCategory] = Field(default_factory=list)
     tags: list[BackupTag] = Field(default_factory=list)
@@ -188,6 +208,7 @@ class BackupData(BaseModel):
     menus: list[BackupMenu] = Field(default_factory=list)
     dict_types: list[BackupDictType] = Field(default_factory=list)
     site_settings: SiteBuilderSettingsInput | None = None
+    system_variables: list[BackupSystemVar] = Field(default_factory=list)
     media: list[BackupMedia] = Field(default_factory=list)
 
     @model_validator(mode="after")
@@ -229,6 +250,7 @@ class BackupCounts(BaseModel):
     dict_types: int
     dict_items: int
     site_settings: int
+    system_variables: int
     media: int
 
 

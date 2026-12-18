@@ -113,6 +113,84 @@ class PublicDicts(BaseModel):
     items: list[PublicDictGroup]
 
 
+SystemVarValueType = Literal["text", "textarea", "url", "email", "number", "boolean"]
+_EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+_URL_RE = re.compile(r"^(https?://[^\s]+|/[^\s]*)$")
+
+
+def validate_var_value(value: str, value_type: SystemVarValueType) -> str:
+    if value_type == "email" and value and not _EMAIL_RE.match(value):
+        raise ValueError("邮箱格式不正确")
+    if value_type == "url" and value and not _URL_RE.match(value):
+        raise ValueError("链接需以 http(s):// 或 / 开头")
+    if value_type == "number" and value:
+        try:
+            float(value)
+        except ValueError as exc:
+            raise ValueError("需为数字") from exc
+    if value_type == "boolean" and value not in ("", "true", "false"):
+        raise ValueError("布尔值仅支持 true / false")
+    return value
+
+
+class SystemVar(BaseModel):
+    id: int
+    code: str
+    name: str
+    value: str
+    value_type: SystemVarValueType
+    group_code: str
+    description: str | None = None
+    is_public: bool
+    is_system: bool
+    status: EntityStatus
+    sort_order: int
+    created_at: datetime = None  # type: ignore[assignment]
+    updated_at: datetime = None  # type: ignore[assignment]
+
+
+class SystemVarCreate(BaseModel):
+    code: str = Field(min_length=2, max_length=80, pattern=r"^[a-z][a-z0-9_.]{1,79}$")
+    name: str = Field(min_length=1, max_length=100)
+    value: str = ""
+    value_type: SystemVarValueType = "text"
+    group_code: str = Field(default="site", min_length=1, max_length=32, pattern=r"^[a-z][a-z0-9_]{0,31}$")
+    description: str | None = Field(default=None, max_length=255)
+    is_public: bool = True
+    status: EntityStatus = EntityStatus.enabled
+    sort_order: int = 0
+
+    @model_validator(mode="after")
+    def _check_value(self) -> SystemVarCreate:
+        self.value = validate_var_value(self.value, self.value_type)
+        return self
+
+
+class SystemVarUpdate(BaseModel):
+    code: str | None = Field(default=None, min_length=2, max_length=80, pattern=r"^[a-z][a-z0-9_.]{1,79}$")
+    name: str | None = Field(default=None, min_length=1, max_length=100)
+    value: str | None = None
+    value_type: SystemVarValueType | None = None
+    group_code: str | None = Field(default=None, min_length=1, max_length=32, pattern=r"^[a-z][a-z0-9_]{0,31}$")
+    description: str | None = Field(default=None, max_length=255)
+    is_public: bool | None = None
+    status: EntityStatus | None = None
+    sort_order: int | None = None
+
+
+class SystemVarList(Page[SystemVar]):
+    pass
+
+
+class PublicSystemVar(BaseModel):
+    code: str
+    value: str
+
+
+class PublicSystemVars(BaseModel):
+    items: list[PublicSystemVar]
+
+
 class MediaAsset(BaseModel):
     id: int
     url: str

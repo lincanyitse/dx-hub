@@ -1,22 +1,40 @@
 ---
-const projectTypes = ['内容站 / 博客', '管理后台', '前后端一体的产品', '其他']
-const budgets = ['2 万以内', '2–5 万', '5–10 万', '10 万以上']
+import { publicClient, type SiteVars } from '@/lib/client'
+
+const vars = Astro.props.vars as SiteVars
+const t = (key: string) => vars[key] ?? ''
+
+const fallbackTypes = ['内容站 / 博客', '管理后台', '前后端一体的产品', '其他']
+const fallbackBudgets = ['2 万以内', '2–5 万', '5–10 万', '10 万以上']
+
+let projectTypes = fallbackTypes
+let budgets = fallbackBudgets
+try {
+  const client = await publicClient()
+  const { items } = await client.listDicts()
+  const types = items.find((g) => g.code === 'inquiry_project_type')?.items.map((i) => i.label)
+  const budgetItems = items.find((g) => g.code === 'inquiry_budget')?.items.map((i) => i.label)
+  if (types?.length) projectTypes = types
+  if (budgetItems?.length) budgets = budgetItems
+} catch {
+  /* dict 接口不可用时使用默认选项 */
+}
 ---
 
-<form data-contact-form novalidate>
+<form data-contact-form data-failed={t('contact.submit_failed')} novalidate>
   <div class="border border-accent text-accent text-[0.875rem] px-[14px] py-2.5 mb-5" data-form-error hidden></div>
 
   <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
     <div class="grid gap-1.5 mb-5">
       <label class="dx-label" for="name">
-        姓名
+        {t('contact.form_name_label')}
       </label>
       <input class="dx-input" id="name" name="name" autocomplete="name" data-field />
       <p class="text-accent text-[0.8125rem] m-0" data-error-for="name" hidden></p>
     </div>
     <div class="grid gap-1.5 mb-5">
       <label class="dx-label" for="email">
-        邮箱
+        {t('contact.form_email_label')}
       </label>
       <input class="dx-input" id="email" name="email" type="email" autocomplete="email" data-field />
       <p class="text-accent text-[0.8125rem] m-0" data-error-for="email" hidden></p>
@@ -26,7 +44,7 @@ const budgets = ['2 万以内', '2–5 万', '5–10 万', '10 万以上']
   <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
     <div class="grid gap-1.5 mb-5">
       <label class="dx-label" for="type">
-        项目类型
+        {t('contact.form_type_label')}
       </label>
       <select class="dx-input" id="type" name="project_type" data-field>
         {projectTypes.map((t) => (
@@ -37,7 +55,7 @@ const budgets = ['2 万以内', '2–5 万', '5–10 万', '10 万以上']
     </div>
     <div class="grid gap-1.5 mb-5">
       <label class="dx-label" for="budget">
-        预算范围
+        {t('contact.form_budget_label')}
       </label>
       <select class="dx-input" id="budget" name="budget" data-field>
         {budgets.map((b) => (
@@ -50,13 +68,13 @@ const budgets = ['2 万以内', '2–5 万', '5–10 万', '10 万以上']
 
   <div class="grid gap-1.5 mb-5">
     <label class="dx-label" for="message">
-      需求描述
+      {t('contact.form_message_label')}
     </label>
-    <textarea class="dx-input min-h-[140px] resize-y" id="message" name="message" placeholder="目标、现状、期望的交付时间……" data-field></textarea>
+    <textarea class="dx-input min-h-[140px] resize-y" id="message" name="message" placeholder={t('contact.form_message_placeholder')} data-field></textarea>
     <p class="text-accent text-[0.8125rem] m-0" data-error-for="message" hidden></p>
   </div>
 
   <button class="dx-btn-primary disabled:opacity-60 disabled:cursor-wait" type="submit" data-submit>
-    发送
+    {t('contact.submit_label')}
   </button>
 </form>

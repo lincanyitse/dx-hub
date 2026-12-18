@@ -6,6 +6,7 @@ import {
   type LogListQuery,
   type PostListQuery,
   type SiteBuildListQuery,
+  type SystemVarListQuery,
   type UserListQuery,
   type WorkListQuery,
 } from './client'
@@ -42,6 +43,8 @@ import type {
   SiteBuilderSettings,
   SiteBuildRunList,
   SiteBuildStatus,
+  SystemVar,
+  SystemVarList,
   Tag,
   UserDetail,
   UserList,
@@ -169,6 +172,14 @@ export function createHttpClient(options: ClientOptions): AdminClient {
     createDictItem: (typeId, body) => request<DictItem>(`/api/admin/dict-types/${typeId}/items`, { method: 'POST', body }),
     updateDictItem: (typeId, itemId, body) => request<DictItem>(`/api/admin/dict-types/${typeId}/items/${itemId}`, { method: 'PATCH', body }),
     deleteDictItem: (typeId, itemId) => request<void>(`/api/admin/dict-types/${typeId}/items/${itemId}`, { method: 'DELETE' }),
+
+    listSystemVars: (query: SystemVarListQuery = {}) =>
+      request<SystemVarList>('/api/admin/sysvars', {
+        query: { page: query.page, size: query.size, q: query.q, group_code: query.group_code, status: query.status },
+      }),
+    createSystemVar: (body) => request<SystemVar>('/api/admin/sysvars', { method: 'POST', body }),
+    updateSystemVar: (id, body) => request<SystemVar>(`/api/admin/sysvars/${id}`, { method: 'PATCH', body }),
+    deleteSystemVar: (id) => request<void>(`/api/admin/sysvars/${id}`, { method: 'DELETE' }),
 
     listLogs: (query: LogListQuery = {}) =>
       request<OperationLogList>('/api/admin/logs', {

@@ -101,6 +101,43 @@ export function createMockPublicClient(): PublicClient {
       return tagsList.items as Tag[]
     },
 
+    async listDicts() {
+      return {
+        items: [
+          {
+            code: 'inquiry_project_type',
+            name: '询盘项目类型',
+            items: [
+              { value: 'content-site', label: '内容站 / 博客', is_default: true },
+              { value: 'admin-console', label: '管理后台', is_default: false },
+              { value: 'fullstack-product', label: '前后端一体的产品', is_default: false },
+              { value: 'other', label: '其他', is_default: false },
+            ],
+          },
+          {
+            code: 'inquiry_budget',
+            name: '询盘预算范围',
+            items: [
+              { value: 'under-20k', label: '2 万以内', is_default: true },
+              { value: '20k-50k', label: '2–5 万', is_default: false },
+              { value: '50k-100k', label: '5–10 万', is_default: false },
+              { value: 'over-100k', label: '10 万以上', is_default: false },
+            ],
+          },
+        ],
+      }
+    },
+
+    async getSystemVars() {
+      const { staticData } = await import('../mock/store')
+      return {
+        items: staticData
+          .systemVars()
+          .filter((v) => v.status === 'enabled' && v.is_public)
+          .map((v) => ({ code: v.code, value: v.value })),
+      }
+    },
+
     async submitInquiry(body: InquiryCreate) {
       const issues = validateInquiry(body)
       if (issues.length) throw new ApiError(422, '请求校验失败', issues)

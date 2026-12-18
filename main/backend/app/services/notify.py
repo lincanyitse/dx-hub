@@ -24,7 +24,7 @@ def _send(settings: Settings, message: EmailMessage) -> None:
         smtp.send_message(message)
 
 
-def _owner_message(settings: Settings, inquiry: Inquiry) -> EmailMessage:
+def _owner_message(settings: Settings, inquiry: Inquiry, site_name: str) -> EmailMessage:
     body = "\n".join(
         [
             f"姓名：{inquiry.name}",
@@ -38,7 +38,7 @@ def _owner_message(settings: Settings, inquiry: Inquiry) -> EmailMessage:
         ]
     )
     message = EmailMessage()
-    message["Subject"] = f"[dx-hub] 新询盘：{inquiry.name} · {inquiry.project_type}"
+    message["Subject"] = f"[{site_name}] 新询盘：{inquiry.name} · {inquiry.project_type}"
     message["From"] = settings.smtp_from or settings.smtp_username
     message["To"] = settings.owner_email
     message["Reply-To"] = inquiry.email
@@ -46,7 +46,7 @@ def _owner_message(settings: Settings, inquiry: Inquiry) -> EmailMessage:
     return message
 
 
-def _auto_reply(settings: Settings, inquiry: Inquiry) -> EmailMessage:
+def _auto_reply(settings: Settings, inquiry: Inquiry, site_name: str) -> EmailMessage:
     body = "\n".join(
         [
             f"{inquiry.name} 你好，",
@@ -59,21 +59,24 @@ def _auto_reply(settings: Settings, inquiry: Inquiry) -> EmailMessage:
             "",
             inquiry.message,
             "",
-            "—— dx-hub",
+            f"—— {site_name}",
         ]
     )
     message = EmailMessage()
-    message["Subject"] = "已收到你的询盘 — dx-hub"
+    message["Subject"] = f"已收到你的询盘 — {site_name}"
     message["From"] = settings.smtp_from or settings.smtp_username
     message["To"] = inquiry.email
     message.set_content(body)
     return message
 
 
-def notify_inquiry(settings: Settings, inquiry: Inquiry) -> None:
+def notify_inquiry(settings: Settings, inquiry: Inquiry, *, site_name: str = "dx-hub") -> None:
     if not settings.smtp_host:
         return
-    for message, label in ((_owner_message(settings, inquiry), "站长通知"), (_auto_reply(settings, inquiry), "客户自动回复")):
+    for message, label in (
+        (_owner_message(settings, inquiry, site_name), "站长通知"),
+        (_auto_reply(settings, inquiry, site_name), "客户自动回复"),
+    ):
         try:
             _send(settings, message)
         except Exception:  # noqa: BLE001

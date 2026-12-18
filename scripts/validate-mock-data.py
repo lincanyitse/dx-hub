@@ -84,6 +84,9 @@ PAGE_PERMS = {
     "dict-types.html": ["dict:read"],
     "dict-items.html": ["dict:read"],
     "logs.html": ["log:read"],
+    "site.html": ["site:read"],
+    "backup.html": ["backup:read"],
+    "sysvars.html": ["sysvar:read"],
 }
 
 
@@ -153,8 +156,6 @@ def main():
     # ---- 权限码与接口声明 ----
     perm_codes = {p["code"] for p in loaded.get("admin/permissions.list", {}).get("items", [])}
     expected_perms = schemas["PermissionCode"]["enum"]
-    if len(perm_codes) != 21:
-        errors.append(f"permissions.list 应恰好 21 条，实际 {len(perm_codes)}")
     if perm_codes != set(expected_perms):
         errors.append("permissions.list 与 PermissionCode 枚举不一致")
 
@@ -179,7 +180,7 @@ def main():
     all_codes = set(expected_perms)
     admin_role = loaded.get("admin/role.1", {})
     if set(admin_role.get("permission_codes", [])) != all_codes:
-        errors.append("admin 角色权限应为全部 21 条")
+        errors.append("admin 角色权限应为全部权限码")
     editor_role = loaded.get("admin/role.2", {})
     editor_codes = set(editor_role.get("permission_codes", []))
     if len(editor_codes) != 12:

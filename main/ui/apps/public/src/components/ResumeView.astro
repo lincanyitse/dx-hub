@@ -1,6 +1,8 @@
 ---
 import type { PublicResume } from '@dx-hub/api/public'
 
+import { getVars } from '@/lib/client'
+
 interface Props {
   resume: PublicResume
   /** Small line above the name, e.g. "默认版本 · 中文". */
@@ -8,6 +10,7 @@ interface Props {
 }
 
 const { resume, eyebrow } = Astro.props
+const { t } = await getVars()
 const { experiences = [], education = [], skills = [] } = resume.content ?? {}
 ---
 
@@ -21,11 +24,11 @@ const { experiences = [], education = [], skills = [] } = resume.content ?? {}
   </div>
   {resume.pdf_url ? (
     <a class="dx-btn" href={resume.pdf_url}>
-      下载 PDF
+      {t('resume.download_pdf')}
     </a>
   ) : (
     <span class="dx-btn opacity-50 cursor-not-allowed" aria-disabled="true">
-      下载 PDF
+      {t('resume.download_pdf')}
     </span>
   )}
 </div>
@@ -33,7 +36,7 @@ const { experiences = [], education = [], skills = [] } = resume.content ?? {}
 <section class="max-w-measure pb-10">
   <p class="text-body">{resume.summary}</p>
 
-  <h2 class="font-display text-[1.125rem] tracking-[0.12em] uppercase font-semibold mt-14 mb-5">经历</h2>
+  <h2 class="font-display text-[1.125rem] tracking-[0.12em] uppercase font-semibold mt-14 mb-5">{t('resume.section_experience')}</h2>
   <ol class="list-none p-0 m-0">
     {experiences.map((x) => (
       <li class="grid grid-cols-[96px_1fr] md:grid-cols-[120px_1fr] gap-x-6 gap-y-2 py-[18px] border-b border-line">
@@ -55,7 +58,7 @@ const { experiences = [], education = [], skills = [] } = resume.content ?? {}
 
   <div class="grid grid-cols-1 md:grid-cols-2 gap-10">
     <div>
-      <h2 class="font-display text-[1.125rem] tracking-[0.12em] uppercase font-semibold mt-14 mb-5">技能</h2>
+      <h2 class="font-display text-[1.125rem] tracking-[0.12em] uppercase font-semibold mt-14 mb-5">{t('resume.section_skills')}</h2>
       <ul class="list-none p-0 m-0 flex flex-wrap gap-2">
         {skills.map((s) => (
           <li class="dx-tag">{s}</li>
@@ -63,7 +66,7 @@ const { experiences = [], education = [], skills = [] } = resume.content ?? {}
       </ul>
     </div>
     <div>
-      <h2 class="font-display text-[1.125rem] tracking-[0.12em] uppercase font-semibold mt-14 mb-5">教育</h2>
+      <h2 class="font-display text-[1.125rem] tracking-[0.12em] uppercase font-semibold mt-14 mb-5">{t('resume.section_education')}</h2>
       <ol class="list-none p-0 m-0">
         {education.map((x) => (
           <li class="grid grid-cols-[96px_1fr] md:grid-cols-[120px_1fr] gap-x-6 gap-y-2 py-[18px] border-b border-line">

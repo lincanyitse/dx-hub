@@ -146,6 +146,55 @@
       "group_code": "system",
       "group_name": "系统",
       "sort_order": 9
+    },
+    {
+      "code": "media:write",
+      "name": "上传媒体",
+      "group_code": "system",
+      "group_name": "系统",
+      "sort_order": 10
+    },
+    {
+      "code": "site:read",
+      "name": "查看公开站状态",
+      "group_code": "system",
+      "group_name": "系统",
+      "sort_order": 11
+    },
+    {
+      "code": "site:rebuild",
+      "name": "重建公开站",
+      "group_code": "system",
+      "group_name": "系统",
+      "sort_order": 12
+    },
+    {
+      "code": "backup:read",
+      "name": "导出备份",
+      "group_code": "system",
+      "group_name": "系统",
+      "sort_order": 13
+    },
+    {
+      "code": "backup:restore",
+      "name": "导入备份",
+      "group_code": "system",
+      "group_name": "系统",
+      "sort_order": 14
+    },
+    {
+      "code": "sysvar:read",
+      "name": "查看系统变量",
+      "group_code": "system",
+      "group_name": "系统",
+      "sort_order": 15
+    },
+    {
+      "code": "sysvar:manage",
+      "name": "维护系统变量",
+      "group_code": "system",
+      "group_name": "系统",
+      "sort_order": 16
     }
   ]
 }

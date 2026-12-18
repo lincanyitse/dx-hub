@@ -114,6 +114,8 @@ const server = createServer((req, res) => {
   }
   if (req.method === 'GET' && url.pathname === '/api/public/categories') return send(res, 200, page(CATEGORIES))
   if (req.method === 'GET' && url.pathname === '/api/public/tags') return send(res, 200, page(TAGS))
+  if (req.method === 'GET' && url.pathname === '/api/public/system-vars') return send(res, 200, { items: [] })
+  if (req.method === 'GET' && url.pathname === '/api/public/dicts') return send(res, 200, { items: [] })
   if (req.method === 'POST' && url.pathname === '/api/public/inquiries') {
     return send(res, 201, { id: 1, created_at: '2026-01-01T00:00:00Z' })
   }

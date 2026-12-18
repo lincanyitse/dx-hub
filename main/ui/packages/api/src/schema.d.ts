@@ -750,6 +750,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/public/system-vars": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 公开系统变量（启用且公开的键值对） */
+        get: operations["publicListSystemVars"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/public/works": {
         parameters: {
             query?: never;
@@ -994,6 +1011,48 @@ export interface paths {
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/api/admin/sysvars": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 系统变量分页列表 */
+        get: operations["adminListSystemVars"];
+        put?: never;
+        /** 新建系统变量 */
+        post: operations["adminCreateSystemVar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/sysvars/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * 删除系统变量
+         * @description 系统变量（is_system=true）不可删除。
+         */
+        delete: operations["adminDeleteSystemVar"];
+        options?: never;
+        head?: never;
+        /**
+         * 更新系统变量
+         * @description 系统变量（is_system=true）的 code 不可修改。
+         */
+        patch: operations["adminUpdateSystemVar"];
         trace?: never;
     };
     "/api/admin/backup": {
@@ -1365,9 +1424,9 @@ export interface components {
         /** @enum {string} */
         EntityStatus: "enabled" | "disabled";
         /** @enum {string} */
-        PermissionCode: "dashboard:read" | "work:read" | "work:write" | "post:read" | "post:write" | "post:publish" | "taxonomy:read" | "taxonomy:write" | "resume:read" | "resume:write" | "inquiry:read" | "inquiry:update" | "user:read" | "user:manage" | "role:read" | "role:manage" | "menu:read" | "menu:manage" | "dict:read" | "dict:manage" | "log:read" | "site:read" | "site:rebuild" | "backup:read" | "backup:restore" | "media:write";
+        PermissionCode: "dashboard:read" | "work:read" | "work:write" | "post:read" | "post:write" | "post:publish" | "taxonomy:read" | "taxonomy:write" | "resume:read" | "resume:write" | "inquiry:read" | "inquiry:update" | "user:read" | "user:manage" | "role:read" | "role:manage" | "menu:read" | "menu:manage" | "dict:read" | "dict:manage" | "log:read" | "site:read" | "site:rebuild" | "backup:read" | "backup:restore" | "media:write" | "sysvar:read" | "sysvar:manage";
         /** @enum {string} */
-        LogAction: "auth.login" | "auth.init" | "work.create" | "work.update" | "work.delete" | "post.create" | "post.update" | "post.delete" | "post.publish" | "post.import" | "category.create" | "category.update" | "category.delete" | "tag.create" | "tag.update" | "tag.delete" | "resume.create" | "resume.update" | "resume.delete" | "resume.set_default" | "inquiry.update_status" | "inquiry.add_note" | "user.create" | "user.update" | "user.reset_password" | "user.change_status" | "role.create" | "role.update" | "role.delete" | "role.set_permissions" | "menu.create" | "menu.update" | "menu.delete" | "dict_type.create" | "dict_type.update" | "dict_type.delete" | "dict_item.create" | "dict_item.update" | "dict_item.delete" | "media.create" | "media.delete" | "site.rebuild" | "site.update_settings" | "backup.restore";
+        LogAction: "auth.login" | "auth.init" | "work.create" | "work.update" | "work.delete" | "post.create" | "post.update" | "post.delete" | "post.publish" | "post.import" | "category.create" | "category.update" | "category.delete" | "tag.create" | "tag.update" | "tag.delete" | "resume.create" | "resume.update" | "resume.delete" | "resume.set_default" | "inquiry.update_status" | "inquiry.add_note" | "user.create" | "user.update" | "user.reset_password" | "user.change_status" | "role.create" | "role.update" | "role.delete" | "role.set_permissions" | "menu.create" | "menu.update" | "menu.delete" | "dict_type.create" | "dict_type.update" | "dict_type.delete" | "dict_item.create" | "dict_item.update" | "dict_item.delete" | "media.create" | "media.delete" | "site.rebuild" | "site.update_settings" | "backup.restore" | "sysvar.create" | "sysvar.update" | "sysvar.delete";
         RoleRef: {
             id: number;
             code: string;
@@ -1501,6 +1560,61 @@ export interface components {
             /** Format: date-time */
             next_scheduled_at?: string | null;
         };
+        SystemVar: {
+            id: number;
+            code: string;
+            name: string;
+            value: string;
+            value_type: components["schemas"]["SystemVarValueType"];
+            group_code: string;
+            description?: string | null;
+            is_public: boolean;
+            is_system: boolean;
+            status: components["schemas"]["EntityStatus"];
+            sort_order: number;
+            /** Format: date-time */
+            created_at?: string;
+            /** Format: date-time */
+            updated_at?: string;
+        };
+        /** @enum {string} */
+        SystemVarValueType: "text" | "textarea" | "url" | "email" | "number" | "boolean";
+        SystemVarCreate: {
+            code: string;
+            name: string;
+            /** @default  */
+            value: string;
+            value_type?: components["schemas"]["SystemVarValueType"];
+            /** @default site */
+            group_code: string;
+            description?: string | null;
+            /** @default true */
+            is_public: boolean;
+            status?: components["schemas"]["EntityStatus"];
+            /** @default 0 */
+            sort_order: number;
+        };
+        SystemVarUpdate: {
+            code?: string | null;
+            name?: string | null;
+            value?: string | null;
+            value_type?: components["schemas"]["SystemVarValueType"] | null;
+            group_code?: string | null;
+            description?: string | null;
+            is_public?: boolean | null;
+            status?: components["schemas"]["EntityStatus"] | null;
+            sort_order?: number | null;
+        };
+        SystemVarList: components["schemas"]["PageMeta"] & {
+            items: components["schemas"]["SystemVar"][];
+        };
+        PublicSystemVar: {
+            code: string;
+            value: string;
+        };
+        PublicSystemVars: {
+            items: components["schemas"]["PublicSystemVar"][];
+        };
         SiteBuilderSettings: {
             /** @description 是否启用定时重建 */
             schedule_enabled: boolean;
@@ -1579,6 +1693,7 @@ export interface components {
             dict_types: number;
             dict_items: number;
             site_settings: number;
+            system_variables: number;
             media: number;
         };
         BackupRestoreResult: {
@@ -3467,6 +3582,27 @@ export interface operations {
             429: components["responses"]["TooManyRequests"];
         };
     };
+    publicListSystemVars: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 系统变量键值 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicSystemVars"];
+                };
+            };
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
     publicListWorks: {
         parameters: {
             query?: {
@@ -3854,6 +3990,122 @@ export interface operations {
             };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    adminListSystemVars: {
+        parameters: {
+            query?: {
+                /** @description 页码，从 1 开始 */
+                page?: components["parameters"]["Page"];
+                /** @description 每页条数 */
+                size?: components["parameters"]["Size"];
+                /** @description 按 code 或名称搜索 */
+                q?: string;
+                /** @description 按分组筛选（site/nav/home/works/blog/resume/contact/footer/admin） */
+                group_code?: string;
+                status?: components["schemas"]["EntityStatus"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 系统变量分页 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SystemVarList"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    adminCreateSystemVar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SystemVarCreate"];
+            };
+        };
+        responses: {
+            /** @description 已创建 */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SystemVar"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    adminDeleteSystemVar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 已删除 */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    adminUpdateSystemVar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SystemVarUpdate"];
+            };
+        };
+        responses: {
+            /** @description 更新后的系统变量 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SystemVar"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationError"];
         };
     };

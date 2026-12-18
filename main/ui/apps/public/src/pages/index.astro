@@ -1,36 +1,42 @@
 ---
 import BaseLayout from '@/layouts/BaseLayout.astro'
+import { getVars } from '@/lib/client'
 
+const { t } = await getVars()
+const heroLines = t('home.hero_title').split('\n')
 const entries = [
-  { href: '/resume/', num: '01', title: '简历', desc: '结构化经历、技能栈与可下载的 PDF。' },
-  { href: '/works/', num: '02', title: '作品', desc: '角色、技术选择与交付成果的项目记录。' },
-  { href: '/blog/', num: '03', title: '博客', desc: '工程实践、工具与踩过的坑。' },
-  { href: '/contact/', num: '04', title: '联系', desc: '说明项目类型与预算，我会在两天内回复。' },
+  { href: '/resume/', num: '01', title: t('home.card_resume_title'), desc: t('home.card_resume_desc') },
+  { href: '/works/', num: '02', title: t('home.card_works_title'), desc: t('home.card_works_desc') },
+  { href: '/blog/', num: '03', title: t('home.card_blog_title'), desc: t('home.card_blog_desc') },
+  { href: '/contact/', num: '04', title: t('home.card_contact_title'), desc: t('home.card_contact_desc') },
 ]
 ---
 
-<BaseLayout title="dx-hub — 作品、写作与简历">
+<BaseLayout brandFirst title={t('home.title')}>
   <section class="pt-[clamp(56px,10vw,112px)] pb-16">
     <div class="dx-wrap">
-      <p class="dx-eyebrow">Independent developer · Shanghai</p>
+      <p class="dx-eyebrow">{t('home.hero_eyebrow')}</p>
       <h1 class="font-display text-display mt-5">
-        把能力讲清楚，
-        <br />
-        把合作谈明白。
+        {heroLines.map((line, i) => (
+          <>
+            {i > 0 && <br />}
+            {line}
+          </>
+        ))}
       </h1>
       <div class="mt-6 flex flex-wrap gap-x-5 gap-y-2 text-ink-muted text-[0.9375rem]">
-        <span>前端 / 全栈 · 8 年</span>
+        <span>{t('home.meta_experience')}</span>
         <span class="inline-flex items-center gap-2">
           <span class="inline-block w-[7px] h-[7px] rounded-full bg-[#2f7d4f]"></span>
-          可接新项目
+          {t('home.meta_status')}
         </span>
       </div>
       <div class="mt-9 flex flex-wrap gap-3">
         <a class="dx-btn-primary" href="/works/">
-          查看作品
+          {t('home.cta_works')}
         </a>
         <a class="dx-btn" href="/blog/">
-          读博客
+          {t('home.cta_blog')}
         </a>
       </div>
     </div>

@@ -346,6 +346,139 @@
           "permission_code": "log:read",
           "hidden": false,
           "children": []
+        },
+        {
+          "id": 126,
+          "parent_id": 114,
+          "code": "site",
+          "menu_type": "menu",
+          "label": "公开站",
+          "path": "site.html",
+          "icon": null,
+          "sort_order": 6,
+          "permission_code": "site:read",
+          "hidden": false,
+          "children": [
+            {
+              "id": 127,
+              "parent_id": 126,
+              "code": "site-rebuild",
+              "menu_type": "button",
+              "label": "重建公开站",
+              "path": null,
+              "icon": null,
+              "sort_order": 1,
+              "permission_code": "site:rebuild",
+              "hidden": false,
+              "children": []
+            },
+            {
+              "id": 128,
+              "parent_id": 126,
+              "code": "site-settings",
+              "menu_type": "button",
+              "label": "保存公开站设置",
+              "path": null,
+              "icon": null,
+              "sort_order": 2,
+              "permission_code": "site:rebuild",
+              "hidden": false,
+              "children": []
+            }
+          ]
+        },
+        {
+          "id": 129,
+          "parent_id": 114,
+          "code": "backup",
+          "menu_type": "menu",
+          "label": "备份",
+          "path": "backup.html",
+          "icon": null,
+          "sort_order": 7,
+          "permission_code": "backup:read",
+          "hidden": false,
+          "children": [
+            {
+              "id": 130,
+              "parent_id": 129,
+              "code": "backup-export",
+              "menu_type": "button",
+              "label": "导出备份",
+              "path": null,
+              "icon": null,
+              "sort_order": 1,
+              "permission_code": "backup:read",
+              "hidden": false,
+              "children": []
+            },
+            {
+              "id": 131,
+              "parent_id": 129,
+              "code": "backup-restore",
+              "menu_type": "button",
+              "label": "导入备份",
+              "path": null,
+              "icon": null,
+              "sort_order": 2,
+              "permission_code": "backup:restore",
+              "hidden": false,
+              "children": []
+            }
+          ]
+        },
+        {
+          "id": 132,
+          "parent_id": 114,
+          "code": "sysvars",
+          "menu_type": "menu",
+          "label": "系统变量",
+          "path": "sysvars.html",
+          "icon": null,
+          "sort_order": 8,
+          "permission_code": "sysvar:read",
+          "hidden": false,
+          "children": [
+            {
+              "id": 133,
+              "parent_id": 132,
+              "code": "sysvar-create",
+              "menu_type": "button",
+              "label": "新建系统变量",
+              "path": null,
+              "icon": null,
+              "sort_order": 1,
+              "permission_code": "sysvar:manage",
+              "hidden": false,
+              "children": []
+            },
+            {
+              "id": 134,
+              "parent_id": 132,
+              "code": "sysvar-update",
+              "menu_type": "button",
+              "label": "编辑系统变量",
+              "path": null,
+              "icon": null,
+              "sort_order": 2,
+              "permission_code": "sysvar:manage",
+              "hidden": false,
+              "children": []
+            },
+            {
+              "id": 135,
+              "parent_id": 132,
+              "code": "sysvar-delete",
+              "menu_type": "button",
+              "label": "删除系统变量",
+              "path": null,
+              "icon": null,
+              "sort_order": 3,
+              "permission_code": "sysvar:manage",
+              "hidden": false,
+              "children": []
+            }
+          ]
         }
       ]
     }

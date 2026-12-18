@@ -6,7 +6,7 @@
   "is_system": true,
   "status": "enabled",
   "user_count": 1,
-  "permission_count": 21,
+  "permission_count": 28,
   "created_at": "2025-01-05T00:00:00Z",
   "permission_codes": [
     "dashboard:read",
@@ -29,6 +29,13 @@
     "menu:manage",
     "dict:read",
     "dict:manage",
-    "log:read"
+    "log:read",
+    "media:write",
+    "site:read",
+    "site:rebuild",
+    "backup:read",
+    "backup:restore",
+    "sysvar:read",
+    "sysvar:manage"
   ]
 }
