@@ -114,3 +114,4 @@ fi
 
 echo "部署完成：$HOST 当前运行 ${TAG}。"
 [[ -n "$PREV_TAG" && "$PREV_TAG" != "$TAG" ]] && echo "如需回滚：./scripts/deploy.sh $HOST --rollback"
+exit 0

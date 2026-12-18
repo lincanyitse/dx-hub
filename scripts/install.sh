@@ -11,12 +11,17 @@ REPO="${DXHUB_REPO:-lincanyitse/dx-hub}"
 REF="${DXHUB_REF:-prod}"
 INSTALL_DIR="${DXHUB_HOME:-$HOME/dx-hub}"
 IMAGE_PREFIX="${DXHUB_IMAGE_PREFIX:-ghcr.io/lincanyitse/dx-hub}"
+PREFIX_SET=false
+[[ -n "${DXHUB_IMAGE_PREFIX+x}" ]] && PREFIX_SET=true
 TAG="${DXHUB_TAG:-latest}"
 DOMAIN=""
 SITE_URL_ARG=""
+URL_SET=false
 SCHEME="https"
 WEB_PORT=""
+PORT_SET=false
 WEB_BIND=""
+BIND_SET=false
 POSTGRES_IMAGE_ARG=""
 OWNER_EMAIL_ARG=""
 TRAEFIK=false
@@ -53,12 +58,12 @@ EOF
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --tag) TAG="$2"; shift 2 ;;
-    --image-prefix) IMAGE_PREFIX="$2"; shift 2 ;;
-    --domain) DOMAIN="$2"; shift 2 ;;
-    --url) SITE_URL_ARG="$2"; shift 2 ;;
-    --http) SCHEME="http"; shift ;;
-    --port) WEB_PORT="$2"; shift 2 ;;
-    --bind) WEB_BIND="$2"; shift 2 ;;
+    --image-prefix) IMAGE_PREFIX="$2"; PREFIX_SET=true; shift 2 ;;
+    --domain) DOMAIN="$2"; URL_SET=true; shift 2 ;;
+    --url) SITE_URL_ARG="$2"; URL_SET=true; shift 2 ;;
+    --http) SCHEME="http"; URL_SET=true; shift ;;
+    --port) WEB_PORT="$2"; PORT_SET=true; shift 2 ;;
+    --bind) WEB_BIND="$2"; BIND_SET=true; shift 2 ;;
     --owner-email) OWNER_EMAIL_ARG="$2"; shift 2 ;;
     --postgres-image) POSTGRES_IMAGE_ARG="$2"; shift 2 ;;
     --traefik) TRAEFIK=true; shift ;;
@@ -73,13 +78,15 @@ while [[ $# -gt 0 ]]; do
   esac
 done
 
-if [[ -t 0 && "$NON_INTERACTIVE" == "false" ]]; then
+if [[ -t 0 && "$NON_INTERACTIVE" == "false" && ! -f "$INSTALL_DIR/.env" ]]; then
   if [[ -z "$DOMAIN" && -z "$SITE_URL_ARG" ]]; then
     read -r -p "站点域名（留空则稍后手动配置 SITE_URL）: " DOMAIN || true
+    [[ -n "$DOMAIN" ]] && URL_SET=true
   fi
   if [[ -z "$WEB_PORT" ]]; then
     read -r -p "宿主机端口 [8080]: " input_port || true
     WEB_PORT="${input_port:-8080}"
+    PORT_SET=true
   fi
   if [[ -z "$OWNER_EMAIL_ARG" ]]; then
     read -r -p "站长邮箱（可选）: " OWNER_EMAIL_ARG || true
@@ -143,6 +150,7 @@ set_env() {
 }
 
 if [[ ! -f .env ]]; then
+  ENV_EXISTS=false
   cat > .env <<EOF
 JWT_SECRET=$(rand_hex)
 POSTGRES_USER=dxhub
@@ -153,16 +161,31 @@ EOF
   chmod 600 .env
   echo "已生成新的 .env 与随机密钥。"
 else
+  ENV_EXISTS=true
   cp .env ".env.bak-$(date +%Y%m%d%H%M%S)"
 fi
 
-set_env DXHUB_IMAGE_PREFIX "$IMAGE_PREFIX"
+get_env() {
+  grep "^$1=" .env 2>/dev/null | tail -1 | cut -d= -f2- || true
+}
+
+[[ "$ENV_EXISTS" == "false" || "$PREFIX_SET" == "true" ]] && set_env DXHUB_IMAGE_PREFIX "$IMAGE_PREFIX"
 set_env DXHUB_TAG "$TAG"
-set_env SITE_URL "$SITE_URL"
-set_env WEB_PORT "$WEB_PORT"
-set_env WEB_BIND "$WEB_BIND"
+if [[ "$ENV_EXISTS" == "false" || "$URL_SET" == "true" ]]; then
+  set_env SITE_URL "$SITE_URL"
+fi
+if [[ "$ENV_EXISTS" == "false" || "$PORT_SET" == "true" ]]; then
+  set_env WEB_PORT "$WEB_PORT"
+fi
+if [[ "$ENV_EXISTS" == "false" || "$BIND_SET" == "true" ]]; then
+  set_env WEB_BIND "$WEB_BIND"
+fi
 [[ -n "$POSTGRES_IMAGE_ARG" ]] && set_env POSTGRES_IMAGE "$POSTGRES_IMAGE_ARG"
 [[ -n "$OWNER_EMAIL_ARG" ]] && set_env OWNER_EMAIL "$OWNER_EMAIL_ARG"
+
+# 未显式指定时沿用 .env 中的实际值（用于健康检查与输出）。
+WEB_PORT="$(get_env WEB_PORT)"
+SITE_URL="$(get_env SITE_URL)"
 
 if [[ "$TRAEFIK" == "true" ]]; then
   NETWORK="${TRAEFIK_NETWORK:-traefik}"
