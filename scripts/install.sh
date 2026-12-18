@@ -221,16 +221,53 @@ fi
 command -v docker >/dev/null 2>&1 || { echo "未安装 Docker，请先安装 Docker 与 Docker Compose v2。" >&2; exit 1; }
 docker compose version >/dev/null 2>&1 || { echo "未检测到 Docker Compose v2（docker compose）。" >&2; exit 1; }
 
-docker compose pull -q
+echo "[1/4] 拉取镜像（版本 ${TAG}）..."
+PULLED=false
+for attempt in 1 2 3; do
+  [[ "$attempt" -gt 1 ]] && echo "  第 ${attempt}/3 次拉取（自动续传已下载分层）..."
+  docker compose pull -q &
+  PULL_PID=$!
+  START_TS=$(date +%s)
+  while kill -0 "$PULL_PID" 2>/dev/null; do
+    sleep 15
+    kill -0 "$PULL_PID" 2>/dev/null || break
+    ELAPSED=$(( $(date +%s) - START_TS ))
+    STATUSES=""
+    for img in $(docker compose config --images 2>/dev/null); do
+      short="${img##*/}"
+      if docker image inspect "$img" >/dev/null 2>&1; then
+        STATUSES="${STATUSES}${short}:就绪  "
+      else
+        STATUSES="${STATUSES}${short}:拉取中  "
+      fi
+    done
+    echo "  ... 已等待 ${ELAPSED}s | ${STATUSES}"
+  done
+  if wait "$PULL_PID"; then
+    PULLED=true
+    break
+  fi
+  echo "  本次拉取未完成（可能是镜像源连接重置），5s 后重试..."
+  sleep 5
+done
+if [[ "$PULLED" != "true" ]]; then
+  echo "镜像拉取失败，请检查网络或镜像加速配置后重试。" >&2
+  exit 1
+fi
+
+echo "[2/4] 启动 / 更新容器..."
 docker compose up -d
 
-echo "等待服务健康检查..."
-for _ in $(seq 1 30); do
+echo "[3/4] 等待服务健康检查..."
+for i in $(seq 1 30); do
   if curl -fsS "http://127.0.0.1:${WEB_PORT}/api/health" >/dev/null 2>&1; then
-    echo "dx-hub 已启动："
+    echo "[4/4] dx-hub 已启动："
     echo "  公开站：${SITE_URL}（全新部署默认未启用，可在后台「系统 → 公开站」开启）"
     echo "  管理后台：${SITE_URL%/}/admin/"
     exit 0
+  fi
+  if (( i % 3 == 0 )); then
+    echo "  ... 健康检查等待中（$((i * 3))s）"
   fi
   sleep 3
 done

@@ -82,7 +82,7 @@ if [[ "$WAIT_CI" == "true" ]]; then
   PY="$(command -v python3 || command -v python)"
   REPO_SLUG="$(git -C "$ROOT" config --get remote.origin.url | sed -E 's#.*github\.com[:/]([^/]+/[^/.]+)(\.git)?$#\1#')"
   echo "等待 GitHub Actions 为 ${TAG} 构建镜像（${REPO_SLUG}）..."
-  for _ in $(seq 1 60); do
+  for i in $(seq 1 60); do
     status_line="$(curl -fsS --max-time 20 "https://api.github.com/repos/${REPO_SLUG}/actions/workflows/images.yml/runs?per_page=5" 2>/dev/null | "$PY" -c "
 import sys, json
 try: d = json.load(sys.stdin)
@@ -95,23 +95,25 @@ for r in d.get('workflow_runs', []):
     case "$status_line" in
       "completed success") echo "镜像构建成功。"; break ;;
       "completed "*) echo "镜像构建失败：$status_line" >&2; exit 1 ;;
-      *) sleep 15 ;;
+      *)
+        if (( i % 2 == 0 )); then echo "  ... 构建中（已等待 $((i * 15))s）"; fi
+        sleep 15 ;;
     esac
   done
 fi
 
-echo "同步 compose.yml 与 install.sh 到 ${HOST}:${REMOTE_DIR}..."
+echo "[1/3] 同步 compose.yml 与 install.sh 到 ${HOST}:${REMOTE_DIR}..."
 ssh -o BatchMode=yes "$HOST" "mkdir -p $REMOTE_DIR/scripts"
 scp -q "$ROOT/compose.yml" "$HOST:$REMOTE_DIR/compose.yml"
 scp -q "$ROOT/scripts/install.sh" "$HOST:$REMOTE_DIR/scripts/install.sh"
 
-echo "部署 ${TAG} 到 $HOST（当前版本：${PREV_TAG:-未安装}）..."
+echo "[2/3] 部署 ${TAG} 到 $HOST（当前版本：${PREV_TAG:-未安装}）..."
 ssh -o BatchMode=yes "$HOST" "bash $REMOTE_DIR/scripts/install.sh --non-interactive --tag '$TAG' ${PASS_ARGS[*]:-}"
 
 if [[ "$PRUNE" == "true" ]]; then
   ssh -o BatchMode=yes "$HOST" 'docker image prune -f >/dev/null && echo "已清理悬空镜像。"'
 fi
 
-echo "部署完成：$HOST 当前运行 ${TAG}。"
+echo "[3/3] 部署完成：$HOST 当前运行 ${TAG}。"
 [[ -n "$PREV_TAG" && "$PREV_TAG" != "$TAG" ]] && echo "如需回滚：./scripts/deploy.sh $HOST --rollback"
 exit 0
