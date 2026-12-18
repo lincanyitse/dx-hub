@@ -12,6 +12,7 @@ from app.db.models import OperationLog, SiteBuildRun
 from tests.conftest import auth, login
 
 SETTINGS_BODY = {
+    "site_enabled": True,
     "schedule_enabled": True,
     "interval_minutes": 10,
     "skip_unchanged": True,
@@ -34,14 +35,19 @@ async def test_site_settings_roundtrip(client: AsyncClient) -> None:
 
     initial = await client.get("/api/admin/site/settings", headers=headers)
     assert initial.status_code == 200, initial.text
-    assert initial.json()["schedule_enabled"] is True
+    assert initial.json()["site_enabled"] is False
+    assert initial.json()["schedule_enabled"] is False
     assert initial.json()["interval_minutes"] == 10
     assert initial.json()["skip_unchanged"] is True
+
+    public_info = await client.get("/api/public/site-info")
+    assert public_info.json() == {"site_enabled": False}
 
     updated = await client.put(
         "/api/admin/site/settings",
         headers=headers,
         json=body(
+            site_enabled=True,
             schedule_enabled=False,
             interval_minutes=30,
             skip_unchanged=False,
@@ -55,6 +61,7 @@ async def test_site_settings_roundtrip(client: AsyncClient) -> None:
     )
     assert updated.status_code == 200, updated.text
     payload = updated.json()
+    assert payload["site_enabled"] is True
     assert payload["schedule_enabled"] is False
     assert payload["interval_minutes"] == 30
     assert payload["max_retries"] == 3
@@ -149,3 +156,17 @@ async def test_site_status_without_builder(client: AsyncClient) -> None:
     assert status.status_code == 200
     assert status.json()["enabled"] is False
     assert status.json()["building"] is False
+
+
+async def test_site_disabled_blocks_manual_rebuild(client: AsyncClient, monkeypatch) -> None:
+    from app.core.config import get_settings
+
+    monkeypatch.setattr(get_settings(), "site_builder_url", "http://127.0.0.1:1")
+    headers = auth(await login(client))
+    res = await client.post("/api/admin/site/rebuild", headers=headers)
+    assert res.status_code == 202
+    assert res.json()["enabled"] is False
+    assert res.json()["building"] is False
+
+    await client.put("/api/admin/site/settings", headers=headers, json=body(site_enabled=True))
+    assert (await client.get("/api/public/site-info")).json() == {"site_enabled": True}

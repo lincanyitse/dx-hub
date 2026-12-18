@@ -275,6 +275,21 @@ ResumeLanguage zh-CN | en
 
 预置变量由 `install_reference_data` 按 `code` 幂等补种（不覆盖已有值）；后台与询盘邮件实时读取，`GET /api/public/system-vars` 仅输出启用且公开的键值，公开站随下次重建生效。
 
+### site_builder_settings
+
+单行配置表（首次访问「系统 → 公开站」或 `/init` 时创建）：
+
+| 列 | 类型 | 说明 |
+| --- | --- | --- |
+| id | int identity | PK |
+| site_enabled | bool | 默认 `false`（全新部署不启用公开站，公开路径显示占位页；迁移将存量行置为 `true`） |
+| schedule_enabled | bool | 是否启用定时重建（新建默认 `false`） |
+| interval_minutes / skip_unchanged / max_retries / build_timeout_minutes | int / bool | 定时间隔（1–1440）、无变化跳过、失败重试次数（0–5）、单次超时（1–60 分钟） |
+| schedule_days / schedule_start / schedule_end / timezone | json / varchar | 星期（0=周一…6=周日，空为每天）、时段 HH:MM、IANA 时区 |
+| updated_at | timestamptz | NOT NULL |
+
+API 启动时自动执行 `install-reference-data`（幂等安装权限/角色/菜单/字典/系统变量，不写演示内容）；`GET /api/public/site-info` 返回 `{site_enabled}` 供前端容器决定是否执行启动构建。
+
 ### operation_logs
 
 | 列 | 类型 | 约束 |

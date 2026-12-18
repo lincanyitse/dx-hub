@@ -191,6 +191,10 @@ class PublicSystemVars(BaseModel):
     items: list[PublicSystemVar]
 
 
+class PublicSiteInfo(BaseModel):
+    site_enabled: bool
+
+
 class MediaAsset(BaseModel):
     id: int
     url: str
@@ -209,6 +213,7 @@ class SiteBuildStatus(BaseModel):
 
 
 class SiteBuilderSettings(BaseModel):
+    site_enabled: bool = False
     schedule_enabled: bool
     interval_minutes: int = Field(ge=1, le=1440)
     skip_unchanged: bool
@@ -226,6 +231,7 @@ _TIME_PATTERN = re.compile(r"^([01]\d|2[0-3]):[0-5]\d$")
 
 
 class SiteBuilderSettingsInput(BaseModel):
+    site_enabled: bool = False
     schedule_enabled: bool
     interval_minutes: int = Field(ge=1, le=1440)
     skip_unchanged: bool = True

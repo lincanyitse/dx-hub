@@ -1504,6 +1504,22 @@ paths:
         '429':
           $ref: '#/components/responses/TooManyRequests'
 
+  /api/public/site-info:
+    get:
+      tags: [Public]
+      operationId: publicGetSiteInfo
+      summary: 公开站启用状态
+      security: []
+      responses:
+        '200':
+          description: 公开站启用状态
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicSiteInfo'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+
   /api/public/works:
     get:
       tags: [Public]
@@ -2277,6 +2293,19 @@ components:
         password:
           type: string
           minLength: 8
+        site_name:
+          type: [string, 'null']
+          minLength: 1
+          maxLength: 80
+          description: 可选：初始化时设置站点名称（site.name）
+        owner_email:
+          type: [string, 'null']
+          format: email
+          description: 可选：初始化时设置联系邮箱与页脚邮箱
+        enable_public_site:
+          type: boolean
+          default: false
+          description: 是否初始化后即启用公开站与定时重建（默认不启用）
 
     LoginRequest:
       type: object
@@ -3455,11 +3484,22 @@ components:
           items:
             $ref: '#/components/schemas/PublicSystemVar'
 
+    PublicSiteInfo:
+      type: object
+      required: [site_enabled]
+      properties:
+        site_enabled:
+          type: boolean
+
     SiteBuilderSettings:
       type: object
       required:
         [schedule_enabled, interval_minutes, skip_unchanged, max_retries, build_timeout_minutes, schedule_days, schedule_start, schedule_end, timezone]
       properties:
+        site_enabled:
+          type: boolean
+          default: false
+          description: 是否启用公开站（关闭时调度与手动重建均不执行，公开路径显示占位页）
         schedule_enabled:
           type: boolean
           description: 是否启用定时重建
@@ -3510,6 +3550,9 @@ components:
       required:
         [schedule_enabled, interval_minutes, skip_unchanged, max_retries, build_timeout_minutes, schedule_days, schedule_start, schedule_end, timezone]
       properties:
+        site_enabled:
+          type: boolean
+          default: false
         schedule_enabled:
           type: boolean
         interval_minutes:

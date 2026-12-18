@@ -24,5 +24,5 @@ COPY tools ./tools
 ENV PATH="/app/.venv/bin:$PATH"
 EXPOSE 8000
 
-# 迁移失败即退出，避免带着旧 schema 提供服务。
-CMD ["sh", "-c", "alembic upgrade head && python -m app.run --host 0.0.0.0 --port 8000"]
+# 迁移或参考数据安装失败即退出，避免带着旧 schema / 缺失菜单提供服务。
+CMD ["sh", "-c", "alembic upgrade head && python -m app.cli install-reference-data && python -m app.run --host 0.0.0.0 --port 8000"]

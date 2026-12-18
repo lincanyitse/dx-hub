@@ -115,6 +115,9 @@ async def rebuild_now(session: AsyncSession, settings: Settings, *, triggered_by
     """手动触发；builder 已在构建时不重复记录历史。"""
     if not builder_enabled(settings):
         return _disabled()
+    settings_row = await _ensure_settings_row(session, settings)
+    if not settings_row.site_enabled:
+        return _disabled()
     try:
         async with httpx.AsyncClient(timeout=_TIMEOUT) as client:
             res = await client.post(_url(settings, "/rebuild"), headers=_headers(settings))
@@ -124,7 +127,6 @@ async def rebuild_now(session: AsyncSession, settings: Settings, *, triggered_by
             payload = SiteBuildStatus(**res.json())
     except Exception:  # noqa: BLE001
         return _unreachable()
-    settings_row = await _ensure_settings_row(session, settings)
     await _start_run(
         session,
         trigger="manual",
@@ -143,7 +145,11 @@ async def rebuild_now(session: AsyncSession, settings: Settings, *, triggered_by
 async def _ensure_settings_row(session: AsyncSession, settings: Settings) -> SiteBuilderSettingsRow:
     row = (await session.execute(select(SiteBuilderSettingsRow).order_by(SiteBuilderSettingsRow.id).limit(1))).scalar_one_or_none()
     if row is None:
-        row = SiteBuilderSettingsRow(schedule_enabled=True, interval_minutes=settings.site_builder_interval_minutes)
+        row = SiteBuilderSettingsRow(
+            site_enabled=settings.public_site_enabled,
+            schedule_enabled=settings.public_site_enabled,
+            interval_minutes=settings.site_builder_interval_minutes,
+        )
         session.add(row)
         await session.commit()
         await session.refresh(row)
@@ -152,6 +158,7 @@ async def _ensure_settings_row(session: AsyncSession, settings: Settings) -> Sit
 
 def _settings_out(row: SiteBuilderSettingsRow) -> SiteBuilderSettings:
     return SiteBuilderSettings(
+        site_enabled=row.site_enabled,
         schedule_enabled=row.schedule_enabled,
         interval_minutes=row.interval_minutes,
         skip_unchanged=row.skip_unchanged,
@@ -177,6 +184,7 @@ def wake_scheduler() -> None:
 
 async def update_settings(session: AsyncSession, settings: Settings, body: SiteBuilderSettingsInput) -> SiteBuilderSettings:
     row = await _ensure_settings_row(session, settings)
+    row.site_enabled = body.site_enabled
     row.schedule_enabled = body.schedule_enabled
     row.interval_minutes = body.interval_minutes
     row.skip_unchanged = body.skip_unchanged
@@ -414,15 +422,24 @@ async def _trigger_scheduled(
 async def _step(sessionmaker: async_sessionmaker[AsyncSession], settings: Settings) -> None:
     async with sessionmaker() as session:
         row = await _ensure_settings_row(session, settings)
-        last = (await session.execute(select(func.max(SiteBuildRun.started_at)))).scalar_one_or_none()
-        overdue, next_pub = await _next_publication(session)
-        has_running = await _has_running_build(session)
-        enabled = row.schedule_enabled
-        interval = row.interval_minutes
-        skip_unchanged = row.skip_unchanged
-        timeout_minutes = row.build_timeout_minutes
-        max_retries = row.max_retries
-        in_window = _in_window(utc_now(), row)
+        if not row.site_enabled:
+            _state["next_scheduled_at"] = None
+        else:
+            last = (await session.execute(select(func.max(SiteBuildRun.started_at)))).scalar_one_or_none()
+            overdue, next_pub = await _next_publication(session)
+            has_running = await _has_running_build(session)
+            enabled = row.schedule_enabled
+            interval = row.interval_minutes
+            skip_unchanged = row.skip_unchanged
+            timeout_minutes = row.build_timeout_minutes
+            max_retries = row.max_retries
+            in_window = _in_window(utc_now(), row)
+
+    if not row.site_enabled:
+        with contextlib.suppress(TimeoutError):
+            await asyncio.wait_for(_wake.wait(), timeout=30.0)
+        _wake.clear()
+        return
 
     now = utc_now()
 

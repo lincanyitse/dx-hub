@@ -17,6 +17,9 @@ class InitRequest(BaseModel):
     email: EmailStr
     display_name: str = Field(min_length=1, max_length=80)
     password: str = Field(min_length=8)
+    site_name: str | None = Field(default=None, min_length=1, max_length=80)
+    owner_email: EmailStr | None = None
+    enable_public_site: bool = False
 
 
 class LoginRequest(BaseModel):

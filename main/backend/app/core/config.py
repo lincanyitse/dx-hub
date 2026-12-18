@@ -55,6 +55,8 @@ class Settings(BaseSettings):
     site_builder_token: str = ""
     # 设置行尚未创建时的默认定时间隔（分钟）。
     site_builder_interval_minutes: int = 10
+    # 全新部署是否默认启用公开站；已有设置行以数据库为准。
+    public_site_enabled: bool = False
 
     @property
     def resolved_database_url(self) -> str:

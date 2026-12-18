@@ -130,12 +130,18 @@ export function createMockPublicClient(): PublicClient {
 
     async getSystemVars() {
       const { staticData } = await import('../mock/store')
+      const { MOCK_BRAND } = await import('../mock/runtime')
       return {
         items: staticData
           .systemVars()
           .filter((v) => v.status === 'enabled' && v.is_public)
-          .map((v) => ({ code: v.code, value: v.value })),
+          .map((v) => ({ code: v.code, value: MOCK_BRAND[v.code] ?? v.value })),
       }
+    },
+
+    async getSiteInfo() {
+      const { MOCK_SITE_SETTINGS } = await import('../mock/runtime')
+      return { site_enabled: MOCK_SITE_SETTINGS.site_enabled }
     },
 
     async submitInquiry(body: InquiryCreate) {

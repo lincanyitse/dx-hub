@@ -112,7 +112,7 @@ export function SitePage() {
         </div>
         <div className="page-actions">
           <MenuAction code="site-rebuild">
-            <button className="btn btn--primary" disabled={!st?.enabled || st?.building || busy} onClick={() => void rebuild()} type="button">
+            <button className="btn btn--primary" disabled={!st?.enabled || !settings.data?.site_enabled || st?.building || busy} onClick={() => void rebuild()} type="button">
               {st?.building ? '构建中…' : '重建公开站'}
             </button>
           </MenuAction>
@@ -159,7 +159,11 @@ export function SitePage() {
           <div className="kpi__value" style={{ fontSize: 16 }}>
             {st?.enabled && st.next_scheduled_at ? fmtDateTime(st.next_scheduled_at) : '—'}
           </div>
-          {settings.data ? <div className="kpi__delta">{settings.data.schedule_enabled ? `每 ${settings.data.interval_minutes} 分钟` : '定时已关闭'}</div> : null}
+          {settings.data ? (
+            <div className="kpi__delta">
+              {settings.data.site_enabled ? (settings.data.schedule_enabled ? `每 ${settings.data.interval_minutes} 分钟` : '定时已关闭') : '公开站未启用'}
+            </div>
+          ) : null}
         </div>
         <div className="kpi">
           <div className="kpi__label">构建历史</div>
@@ -185,10 +189,26 @@ export function SitePage() {
             {settings.error ? <p className="hint field-error">{settings.error}</p> : null}
             {form ? (
               <div style={{ display: 'grid', gap: 20 }}>
-                <label className="perm-item" style={{ alignItems: 'center' }} htmlFor="schedule-enabled">
+                <label className="perm-item" htmlFor="site-enabled" style={{ alignItems: 'center' }}>
+                  <input
+                    checked={form.site_enabled ?? false}
+                    disabled={busy}
+                    id="site-enabled"
+                    onChange={(e) => setDraft({ ...form, site_enabled: e.target.checked, schedule_enabled: e.target.checked ? form.schedule_enabled : false })}
+                    type="checkbox"
+                  />
+                  <span>
+                    启用公开站
+                    <span className="hint" style={{ display: 'block' }}>
+                      {form.site_enabled ? '已启用：构建器与定时任务生效' : '已关闭：公开路径显示占位页，调度与手动重建不执行'}
+                    </span>
+                  </span>
+                </label>
+
+                <label className="perm-item" htmlFor="schedule-enabled" style={{ alignItems: 'center' }}>
                   <input
                     checked={form.schedule_enabled}
-                    disabled={busy}
+                    disabled={busy || !form.site_enabled}
                     id="schedule-enabled"
                     onChange={(e) => setDraft({ ...form, schedule_enabled: e.target.checked })}
                     type="checkbox"

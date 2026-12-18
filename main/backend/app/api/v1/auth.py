@@ -66,6 +66,9 @@ async def init_first_admin(
         email=str(body.email),
         password=body.password,
         display_name=body.display_name,
+        site_name=body.site_name,
+        owner_email=str(body.owner_email) if body.owner_email else None,
+        enable_public_site=body.enable_public_site,
     )
     return await _finish_login(session, user=user, request=request, settings=settings, action="auth.init", summary="初始化管理员")
 

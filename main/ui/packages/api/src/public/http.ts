@@ -1,5 +1,18 @@
 import { createRequester } from '../http-core'
-import type { Category, InquiryCreate, InquiryCreated, PostList, PublicDicts, PublicPostDetail, PublicResume, PublicSystemVars, PublicWorkDetail, Tag, WorkList } from '../types'
+import type {
+  Category,
+  InquiryCreate,
+  InquiryCreated,
+  PostList,
+  PublicDicts,
+  PublicPostDetail,
+  PublicResume,
+  PublicSiteInfo,
+  PublicSystemVars,
+  PublicWorkDetail,
+  Tag,
+  WorkList,
+} from '../types'
 import type { PublicClient, PublicClientOptions, PublicListQuery } from './client'
 
 export function createHttpPublicClient(options: PublicClientOptions): PublicClient {
@@ -25,6 +38,7 @@ export function createHttpPublicClient(options: PublicClientOptions): PublicClie
     listTags: () => items<Tag>('/api/public/tags'),
     listDicts: () => request<PublicDicts>('/api/public/dicts'),
     getSystemVars: () => request<PublicSystemVars>('/api/public/system-vars'),
+    getSiteInfo: () => request<PublicSiteInfo>('/api/public/site-info'),
     submitInquiry: (body: InquiryCreate) => request<InquiryCreated>('/api/public/inquiries', { method: 'POST', body }),
   }
 }

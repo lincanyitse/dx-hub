@@ -12,6 +12,9 @@ export function InitPage() {
   const [displayName, setDisplayName] = useState('')
   const [password, setPassword] = useState('')
   const [confirm, setConfirm] = useState('')
+  const [siteName, setSiteName] = useState('')
+  const [ownerEmail, setOwnerEmail] = useState('')
+  const [enablePublicSite, setEnablePublicSite] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
 
@@ -27,7 +30,14 @@ export function InitPage() {
     }
     setBusy(true)
     try {
-      await initialize({ email, display_name: displayName, password })
+      await initialize({
+        email,
+        display_name: displayName,
+        password,
+        site_name: siteName.trim() || null,
+        owner_email: ownerEmail.trim() || null,
+        enable_public_site: enablePublicSite,
+      })
       navigate('/', { replace: true })
     } catch (err) {
       setError(formatApiError(err, '初始化失败，请重试'))
@@ -58,6 +68,23 @@ export function InitPage() {
           <label htmlFor="confirm">确认密码</label>
           <input autoComplete="new-password" id="confirm" minLength={8} name="confirm" onChange={(e) => setConfirm(e.target.value)} required type="password" value={confirm} />
         </div>
+
+        <fieldset style={{ border: 'none', padding: 0, margin: '4px 0 16px' }}>
+          <legend style={{ fontSize: 13, color: 'var(--text-secondary)', padding: 0, marginBottom: 8 }}>站点配置（可选，稍后可改）</legend>
+          <div className="field">
+            <label htmlFor="site-name">站点名称</label>
+            <input id="site-name" maxLength={80} onChange={(e) => setSiteName(e.target.value)} placeholder="留空则使用默认 dx-hub" value={siteName} />
+          </div>
+          <div className="field">
+            <label htmlFor="owner-email">联系邮箱</label>
+            <input id="owner-email" onChange={(e) => setOwnerEmail(e.target.value)} placeholder="用于联系页与页脚展示" type="email" value={ownerEmail} />
+          </div>
+          <label style={{ display: 'flex', gap: 8, alignItems: 'center', fontSize: 14 }}>
+            <input checked={enablePublicSite} onChange={(e) => setEnablePublicSite(e.target.checked)} type="checkbox" />
+            初始化后启用公开站与定时重建
+          </label>
+        </fieldset>
+
         <button className="btn btn--primary" disabled={busy} type="submit">
           {busy ? '创建中…' : '创建并进入后台'}
         </button>

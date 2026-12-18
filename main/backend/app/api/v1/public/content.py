@@ -10,7 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import get_settings
 from app.core.errors import AppError
-from app.db.models import Category, DictItem, DictType, Inquiry, Post, Resume, SystemVar, Tag, Work
+from app.db.models import Category, DictItem, DictType, Inquiry, Post, Resume, SiteBuilderSettings, SystemVar, Tag, Work
 from app.db.session import get_session
 from app.schemas.common import Items
 from app.schemas.content import Category as CategoryOut
@@ -25,7 +25,7 @@ from app.schemas.content import (
     WorkList,
 )
 from app.schemas.content import Tag as TagOut
-from app.schemas.system import PublicDictGroup, PublicDictItem, PublicDicts, PublicSystemVar, PublicSystemVars
+from app.schemas.system import PublicDictGroup, PublicDictItem, PublicDicts, PublicSiteInfo, PublicSystemVar, PublicSystemVars
 from app.services.notify import notify_inquiry
 from app.services.rate_limit import limit_public
 from app.services.serialize import (
@@ -220,6 +220,14 @@ async def list_system_vars(request: Request, session: Session) -> PublicSystemVa
         .all()
     )
     return PublicSystemVars(items=[PublicSystemVar(code=r.code, value=r.value) for r in rows])
+
+
+@router.get("/site-info", operation_id="publicGetSiteInfo", response_model=PublicSiteInfo)
+async def get_site_info(request: Request, session: Session) -> PublicSiteInfo:
+    limit_public(request)
+    row = (await session.execute(select(SiteBuilderSettings).order_by(SiteBuilderSettings.id).limit(1))).scalar_one_or_none()
+    enabled = row.site_enabled if row is not None else get_settings().public_site_enabled
+    return PublicSiteInfo(site_enabled=enabled)
 
 
 # ---- inquiry -------------------------------------------------------------

@@ -44,6 +44,7 @@ import { authLoginEditor } from './fixtures/auth.login.editor'
 import { authMe } from './fixtures/auth.me'
 import { authMeEditor } from './fixtures/auth.me.editor'
 import { logsList } from './fixtures/logs.list'
+import { MOCK_BRAND, MOCK_SITE_SETTINGS } from './runtime'
 import { loadStore, persist, staticData } from './store'
 import { page } from './util'
 
@@ -55,20 +56,6 @@ const now = () => new Date().toISOString().replace(/\.\d{3}Z$/, 'Z')
 
 // mock 没有构建器，统一返回未配置。
 const UNCONFIGURED_SITE = { enabled: false, building: false } as const
-
-const MOCK_SITE_SETTINGS = {
-  schedule_enabled: true,
-  interval_minutes: 10,
-  skip_unchanged: true,
-  max_retries: 1,
-  build_timeout_minutes: 10,
-  schedule_days: [] as number[],
-  schedule_start: '00:00',
-  schedule_end: '23:59',
-  timezone: 'Asia/Shanghai',
-  next_scheduled_at: null,
-  updated_at: null,
-}
 
 const MENU_KEY = 'dxh.mock.menus'
 
@@ -200,6 +187,14 @@ export function createMockClient(options: ClientOptions): AdminClient {
       if (initialized) throw new ApiError(409, '系统已初始化')
       validateCredentials(body)
       initialized = true
+      MOCK_SITE_SETTINGS.site_enabled = body.enable_public_site ?? false
+      MOCK_SITE_SETTINGS.schedule_enabled = body.enable_public_site ?? false
+      const brand = body.site_name?.trim()
+      if (brand) MOCK_BRAND['site.name'] = brand
+      if (body.owner_email) {
+        MOCK_BRAND['contact.email'] = body.owner_email
+        MOCK_BRAND['footer.email'] = body.owner_email
+      }
       currentUser = clone({
         ...authMe,
         email: body.email,
@@ -296,7 +291,9 @@ export function createMockClient(options: ClientOptions): AdminClient {
       if (body.interval_minutes < 1 || body.interval_minutes > 1440) {
         throw new ApiError(422, '请求校验失败', [{ loc: ['body', 'interval_minutes'], msg: '间隔需在 1–1440 分钟之间', type: 'value_error' }])
       }
-      return delay({ ...body, next_scheduled_at: null, updated_at: now() })
+      MOCK_SITE_SETTINGS.site_enabled = body.site_enabled ?? false
+      MOCK_SITE_SETTINGS.schedule_enabled = body.schedule_enabled
+      return delay({ ...body, site_enabled: MOCK_SITE_SETTINGS.site_enabled, next_scheduled_at: null, updated_at: now() })
     },
 
     async exportBackup() {

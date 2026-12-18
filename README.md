@@ -284,11 +284,46 @@ cp .env.example .env   # 至少填 JWT_SECRET
 docker compose up --build
 ```
 
-- 公开站：<http://localhost:8080>（前端容器 80 端口；首次启动用镜像内 mock 构建产物）
-- 管理后台：<http://localhost:8080/admin/>；全新数据库首次打开会进入「创建管理员」页，创建后初始化入口永久关闭
+- 公开站：<http://localhost:8080>（前端容器 80 端口；**全新部署默认不启用公开站**，显示占位页，可在后台「系统 → 公开站」或初始化管理员时开启）
+- 管理后台：<http://localhost:8080/admin/>；全新数据库首次打开会进入「创建管理员」页，可同时填写站点名称、联系邮箱并选择是否启用公开站，创建后初始化入口永久关闭
 - 前端容器通过 `API_UPSTREAM`（默认 `http://api:8000`）转发 `/api` 与 `/uploads`，接外部 API 时改该环境变量即可
 - 管理后台入口路径由 `ADMIN_PATH` 配置（默认 `/admin/`，可改为如 `/console/`），改后重启 frontend（以及 api，用于邮件里的后台链接）容器即可
-- API 健康检查：`/api/health`；迁移在容器启动时执行
+- API 健康检查：`/api/health`；容器启动时自动执行数据库迁移与 `install-reference-data`（幂等安装权限/菜单/字典/系统变量，**不会写入演示文章或作品**）
+
+### 一键安装（独立脚本，无需克隆源码）
+
+在任意装有 Docker 与 Docker Compose v2 的服务器上执行：
+
+```bash
+# 直接通过 HTTP 端口访问
+curl -fsSL https://raw.githubusercontent.com/lincanyitse/dx-hub/prod/scripts/install.sh | bash -s -- --url http://服务器IP:8080
+
+# 配置域名并接入服务器已有的 Traefik（自动申请/使用 TLS，不占用宿主机 80/443 端口）
+curl -fsSL https://raw.githubusercontent.com/lincanyitse/dx-hub/prod/scripts/install.sh | bash -s -- \
+  --domain blog.example.com \
+  --traefik --traefik-network traefik --traefik-certresolver letsencrypt
+```
+
+- 默认安装到 `~/dx-hub`（可用 `DXHUB_HOME` 修改），自动生成 `JWT_SECRET`、`POSTGRES_PASSWORD`、`BUILDER_TOKEN`，已有 `.env` 不会被覆盖密钥。
+- 常用参数：`--tag <短sha|latest>`、`--port 8080`、`--bind 127.0.0.1`（本机 Nginx 反代）、`--postgres-image docker.m.daocloud.io/library/postgres:16-alpine`（Docker Hub 镜像加速）、`--non-interactive`。
+- 完整参数见 `bash scripts/install.sh --help`。
+
+### 本地一键远程部署与回滚
+
+开发机配置好目标服务器的 SSH 免密登录后，在仓库根目录执行：
+
+```bash
+# 部署当前 HEAD（自动等待 GitHub Actions 镜像构建完成，部署后清理悬空镜像）
+./scripts/deploy.sh 192.168.8.2 --wait --prune
+
+# 部署指定版本 / 带域名与 Traefik 参数首次部署线上机
+./scripts/deploy.sh user@example.com --tag a1b2c3d --domain blog.example.com --traefik --traefik-network traefik
+
+# 回滚到远端上一次部署的镜像版本
+./scripts/deploy.sh 192.168.8.2 --rollback
+```
+
+脚本只向远端同步 `compose.yml` 与 `scripts/install.sh`，更新 `.env` 中的 `DXHUB_TAG` 后拉取镜像并等待健康检查，不会改动远端仓库的源码文件。
 
 ### 使用 GitHub Actions 构建的镜像
 
@@ -315,7 +350,7 @@ docker compose cp var/site/. frontend:/srv/site/
 
 若公开站连的是外部 API，设置 `API_UPSTREAM=https://...` 后重启前端容器即可（公开站构建与 `/api` 转发都走这个地址）。
 
-部署后由 `frontend` 容器内的构建器自动重建：容器启动时先构建一次并写入 `dxhub-site` 卷，之后可在后台「系统 → 公开站」手动重建，或启用定时重建（间隔可改、立即生效）。构建历史也在该页面查看。已有部署升级后需执行一次 `docker compose exec api python -m app.cli seed` 以安装新增的菜单与权限（幂等）。
+部署后由 `frontend` 容器内的构建器自动重建：容器启动时先构建一次并写入 `dxhub-site` 卷，之后可在后台「系统 → 公开站」手动重建，或启用定时重建（间隔可改、立即生效）。构建历史也在该页面查看。升级后参考数据（新菜单、权限、系统变量）会随 API 启动自动安装，无需手动执行 `seed`。
 
 ## 文档
 

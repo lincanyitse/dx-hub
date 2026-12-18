@@ -767,6 +767,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/public/site-info": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 公开站启用状态 */
+        get: operations["publicGetSiteInfo"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/public/works": {
         parameters: {
             query?: never;
@@ -1150,6 +1167,18 @@ export interface components {
             email: string;
             display_name: string;
             password: string;
+            /** @description 可选：初始化时设置站点名称（site.name） */
+            site_name?: string | null;
+            /**
+             * Format: email
+             * @description 可选：初始化时设置联系邮箱与页脚邮箱
+             */
+            owner_email?: string | null;
+            /**
+             * @description 是否初始化后即启用公开站与定时重建（默认不启用）
+             * @default false
+             */
+            enable_public_site: boolean;
         };
         LoginRequest: {
             /** Format: email */
@@ -1615,7 +1644,15 @@ export interface components {
         PublicSystemVars: {
             items: components["schemas"]["PublicSystemVar"][];
         };
+        PublicSiteInfo: {
+            site_enabled: boolean;
+        };
         SiteBuilderSettings: {
+            /**
+             * @description 是否启用公开站（关闭时调度与手动重建均不执行，公开路径显示占位页）
+             * @default false
+             */
+            site_enabled: boolean;
             /** @description 是否启用定时重建 */
             schedule_enabled: boolean;
             interval_minutes: number;
@@ -1639,6 +1676,8 @@ export interface components {
             updated_at?: string | null;
         };
         SiteBuilderSettingsInput: {
+            /** @default false */
+            site_enabled: boolean;
             schedule_enabled: boolean;
             interval_minutes: number;
             skip_unchanged: boolean;
@@ -3598,6 +3637,27 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PublicSystemVars"];
+                };
+            };
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    publicGetSiteInfo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 公开站启用状态 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicSiteInfo"];
                 };
             };
             429: components["responses"]["TooManyRequests"];

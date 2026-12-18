@@ -251,6 +251,7 @@ async def _export_data(session: AsyncSession, settings: Settings) -> BackupData:
         ],
         site_settings=(
             SiteBuilderSettingsInput(
+                site_enabled=settings_row.site_enabled,
                 schedule_enabled=settings_row.schedule_enabled,
                 interval_minutes=settings_row.interval_minutes,
                 skip_unchanged=settings_row.skip_unchanged,
@@ -676,6 +677,7 @@ async def _restore_site_settings(session: AsyncSession, data: BackupData, create
         created.site_settings += 1
     else:
         updated.site_settings += 1
+    row.site_enabled = body.site_enabled
     row.schedule_enabled = body.schedule_enabled
     row.interval_minutes = body.interval_minutes
     row.skip_unchanged = body.skip_unchanged

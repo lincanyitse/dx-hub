@@ -336,6 +336,7 @@ class SiteBuilderSettings(Base):
     )
 
     id: Mapped[int] = mapped_column(primary_key=True)
+    site_enabled: Mapped[bool] = mapped_column(Boolean, default=False, server_default=text("false"))
     schedule_enabled: Mapped[bool] = mapped_column(Boolean, default=True, server_default=text("true"))
     interval_minutes: Mapped[int] = mapped_column(Integer, default=10)
     skip_unchanged: Mapped[bool] = mapped_column(Boolean, default=True, server_default=text("true"))

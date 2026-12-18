@@ -78,3 +78,44 @@ async def test_init_writes_log(fresh: AsyncClient, db_session: AsyncSession) -> 
     await fresh.post("/api/admin/auth/init", json={"email": "log@example.com", "display_name": "日志", "password": "log-pass-123"})
     actions = (await db_session.execute(select(OperationLog.action).where(OperationLog.action == "auth.init"))).scalars().all()
     assert actions == ["auth.init"]
+
+
+async def test_init_optional_site_config_and_reference_command(fresh: AsyncClient, db_session: AsyncSession) -> None:
+    from app.db.models import Post, SystemVar, Work
+    from app.services.reference_data import install_reference_data
+
+    created = await fresh.post(
+        "/api/admin/auth/init",
+        json={
+            "email": "owner2@example.com",
+            "display_name": "站长",
+            "password": "owner-pass-123",
+            "site_name": "我的新站",
+            "owner_email": "me@newsite.com",
+            "enable_public_site": True,
+        },
+    )
+    assert created.status_code == 200, created.text
+    token = created.json()["token"]
+
+    info = await fresh.get("/api/public/site-info")
+    assert info.json() == {"site_enabled": True}
+    settings = await fresh.get("/api/admin/site/settings", headers=auth(token))
+    assert settings.json()["site_enabled"] is True
+    assert settings.json()["schedule_enabled"] is True
+    public_vars = {v["code"]: v["value"] for v in (await fresh.get("/api/public/system-vars")).json()["items"]}
+    assert public_vars["site.name"] == "我的新站"
+    assert public_vars["contact.email"] == "me@newsite.com"
+    assert public_vars["footer.email"] == "me@newsite.com"
+
+    # install-reference-data 幂等且不插入演示内容、不覆盖用户已设置的变量。
+    from sqlalchemy import func
+
+    post_count = (await db_session.execute(select(func.count()).select_from(Post))).scalar_one()
+    work_count = (await db_session.execute(select(func.count()).select_from(Work))).scalar_one()
+    await install_reference_data(db_session)
+    await install_reference_data(db_session)
+    assert (await db_session.execute(select(func.count()).select_from(Post))).scalar_one() == post_count
+    assert (await db_session.execute(select(func.count()).select_from(Work))).scalar_one() == work_count
+    site_var = (await db_session.execute(select(SystemVar).where(SystemVar.code == "site.name"))).scalar_one()
+    assert site_var.value == "我的新站"

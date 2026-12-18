@@ -87,6 +87,7 @@ export type SystemVarList = S['SystemVarList']
 export type SystemVarValueType = S['SystemVarValueType']
 export type PublicSystemVar = S['PublicSystemVar']
 export type PublicSystemVars = S['PublicSystemVars']
+export type PublicSiteInfo = S['PublicSiteInfo']
 export type PublicDicts = S['PublicDicts']
 
 export type OperationLog = S['OperationLog']

@@ -33,6 +33,7 @@ services:
       ADMIN_PATH: ${ADMIN_PATH:-/admin/}
       SITE_BUILDER_URL: http://frontend:8790
       SITE_BUILDER_TOKEN: ${BUILDER_TOKEN:-}
+      PUBLIC_SITE_ENABLED: ${PUBLIC_SITE_ENABLED:-false}
       OWNER_EMAIL: ${OWNER_EMAIL:-hi@example.com}
       SMTP_HOST: ${SMTP_HOST:-}
       SMTP_PORT: ${SMTP_PORT:-587}
@@ -76,8 +77,9 @@ services:
       # 定时由 API 调度（后台可配置），构建器自身不排程，只保留启动构建。
       BUILDER_INTERVAL_MINUTES: "0"
       BUILDER_TOKEN: ${BUILDER_TOKEN:-}
+      PUBLIC_SITE_ENABLED: ${PUBLIC_SITE_ENABLED:-false}
     ports:
-      - "${WEB_PORT:-8080}:80"
+      - "${WEB_BIND:-0.0.0.0}:${WEB_PORT:-8080}:80"
     volumes:
       - dxhub-site:/srv/site
     depends_on:

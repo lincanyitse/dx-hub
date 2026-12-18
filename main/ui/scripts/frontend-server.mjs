@@ -189,6 +189,33 @@ function proxyApi(req, res) {
   req.pipe(upstream)
 }
 
+let siteEnabled = process.env.PUBLIC_SITE_ENABLED === 'true'
+
+async function refreshSiteEnabled() {
+  try {
+    const res = await fetch(`${API_UPSTREAM}/api/public/site-info`, { signal: AbortSignal.timeout(3000) })
+    if (res.ok) {
+      const data = await res.json()
+      siteEnabled = Boolean(data.site_enabled)
+    } else if (res.status === 404) {
+      // 兼容尚未提供 /site-info 的旧后端。
+      siteEnabled = true
+    }
+  } catch {
+    // API 暂未就绪时保持当前状态；有历史产物则照常提供。
+    if (!status.last_built_at && !siteEnabled) siteEnabled = process.env.PUBLIC_SITE_ENABLED !== 'false'
+  }
+  return siteEnabled
+}
+
+function sendSiteDisabled(res) {
+  res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache' })
+  res.end(
+    '<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>站点尚未开放</title></head>' +
+      `<body style="font-family:system-ui,sans-serif;display:grid;place-items:center;min-height:80vh;margin:0;color:#333"><main style="text-align:center"><h1>站点尚未开放</h1><p>公开站当前未启用，请前往 <a href="${ADMIN_PATH}">管理后台</a> 开启。</p></main></body></html>`,
+  )
+}
+
 createServer((req, res) => {
   const { pathname } = new URL(req.url ?? '/', 'http://localhost')
   if (pathname === '/api' || pathname.startsWith('/api/') || pathname === '/uploads' || pathname.startsWith('/uploads/')) {
@@ -197,6 +224,7 @@ createServer((req, res) => {
   if (pathname === ADMIN_PATH || pathname === ADMIN_PATH.slice(0, -1) || pathname.startsWith(ADMIN_PATH)) {
     return serveAdmin(pathname, res)
   }
+  if (!siteEnabled) return sendSiteDisabled(res)
   servePublic(pathname, res)
 }).listen(PORT, () => {
   console.log(`[frontend] listening on ${PORT} (site=${SITE_DIR}, admin=${ADMIN_PATH} -> ${ADMIN_DIR}, upstream=${API_UPSTREAM})`)
@@ -256,12 +284,14 @@ createServer((req, res) => {
     res.writeHead(code, { 'Content-Type': 'application/json' })
     res.end(JSON.stringify(body))
   }
-  if (req.method === 'GET' && req.url === '/status') return send(200, status)
+  if (req.method === 'GET' && req.url === '/status') return send(200, { ...status, enabled: siteEnabled })
   if (req.method === 'POST' && req.url === '/rebuild') {
     if (TOKEN && req.headers.authorization !== `Bearer ${TOKEN}`) return send(401, { detail: 'unauthorized' })
     if (status.building) return send(409, { detail: 'build already running' })
-    void build()
-    return send(202, status)
+    void (async () => {
+      if (await refreshSiteEnabled()) await build()
+    })()
+    return send(202, { ...status, enabled: siteEnabled })
   }
   send(404, { detail: 'not found' })
 }).listen(BUILDER_PORT, () => {
@@ -273,5 +303,7 @@ createServer((req, res) => {
   }
 })
 
-// 启动时先构建一次，确保首次部署不是 mock 产物。
-void build()
+// 启动时若公开站已启用则构建一次，确保首次部署不是 mock 产物；未启用则提供占位页。
+void refreshSiteEnabled().then((enabled) => {
+  if (enabled) void build()
+})

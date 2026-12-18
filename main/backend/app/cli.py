@@ -66,6 +66,14 @@ TAGS = [
 ]
 
 
+async def install_reference() -> None:
+    """仅安装权限、角色、菜单、字典与系统变量（幂等，不含演示数据）。"""
+    async with get_sessionmaker()() as session:
+        await session.execute(text("SELECT pg_advisory_xact_lock(hashtext('dxhub_reference_data'))"))
+        await install_reference_data(session)
+        await session.commit()
+
+
 async def seed(settings: Settings, with_demo_users: bool = False) -> None:
     async with get_sessionmaker()() as session:
         await install_reference_data(session)
@@ -386,6 +394,7 @@ async def reset_all() -> None:
 def main() -> None:
     parser = argparse.ArgumentParser(description="dx-hub 后端命令行")
     sub = parser.add_subparsers(dest="command", required=True)
+    sub.add_parser("install-reference-data", help="安装权限、角色、菜单、字典与系统变量（不含演示数据）")
     seed_parser = sub.add_parser("seed", help="写入权限、角色、菜单与演示内容（可重复执行）")
     seed_parser.add_argument("--with-demo-users", action="store_true", help="同时创建 admin/editor/assistant 演示账号")
     admin_parser = sub.add_parser("create-admin", help="创建管理员")
@@ -396,7 +405,9 @@ def main() -> None:
     args = parser.parse_args()
 
     settings = get_settings()
-    if args.command == "seed":
+    if args.command == "install-reference-data":
+        asyncio.run(install_reference())
+    elif args.command == "seed":
         asyncio.run(seed(settings, with_demo_users=args.with_demo_users))
     elif args.command == "create-admin":
         asyncio.run(create_admin(args.email, args.password, args.display_name))
