@@ -190,13 +190,19 @@ function proxyApi(req, res) {
 }
 
 let siteEnabled = process.env.PUBLIC_SITE_ENABLED === 'true'
+let lastSiteCheckAt = 0
 
-async function refreshSiteEnabled() {
+async function refreshSiteEnabled(force = false) {
+  if (!force && Date.now() - lastSiteCheckAt < 5000) return siteEnabled
+  lastSiteCheckAt = Date.now()
   try {
     const res = await fetch(`${API_UPSTREAM}/api/public/site-info`, { signal: AbortSignal.timeout(3000) })
     if (res.ok) {
       const data = await res.json()
+      const wasEnabled = siteEnabled
       siteEnabled = Boolean(data.site_enabled)
+      // 在后台或初始化页刚开启公开站且尚未构建过时，自动触发首次构建。
+      if (siteEnabled && !wasEnabled && !status.building && status.last_built_at === null) void build()
     } else if (res.status === 404) {
       // 兼容尚未提供 /site-info 的旧后端。
       siteEnabled = true
@@ -284,12 +290,15 @@ createServer((req, res) => {
     res.writeHead(code, { 'Content-Type': 'application/json' })
     res.end(JSON.stringify(body))
   }
-  if (req.method === 'GET' && req.url === '/status') return send(200, { ...status, enabled: siteEnabled })
+  if (req.method === 'GET' && req.url === '/status') {
+    void refreshSiteEnabled().then(() => send(200, { ...status, enabled: siteEnabled }))
+    return
+  }
   if (req.method === 'POST' && req.url === '/rebuild') {
     if (TOKEN && req.headers.authorization !== `Bearer ${TOKEN}`) return send(401, { detail: 'unauthorized' })
     if (status.building) return send(409, { detail: 'build already running' })
     void (async () => {
-      if (await refreshSiteEnabled()) await build()
+      if (await refreshSiteEnabled(true)) await build()
     })()
     return send(202, { ...status, enabled: siteEnabled })
   }

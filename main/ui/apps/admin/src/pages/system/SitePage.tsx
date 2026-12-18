@@ -96,6 +96,7 @@ export function SitePage() {
       settings.setData(await client.updateSiteSettings(form))
       setDraft(null)
       setSaved(true)
+      status.reload()
     } catch (err) {
       setActionError(formatApiError(err, '保存失败'))
     } finally {
