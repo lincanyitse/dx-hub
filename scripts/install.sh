@@ -197,7 +197,7 @@ fi
 command -v docker >/dev/null 2>&1 || { echo "未安装 Docker，请先安装 Docker 与 Docker Compose v2。" >&2; exit 1; }
 docker compose version >/dev/null 2>&1 || { echo "未检测到 Docker Compose v2（docker compose）。" >&2; exit 1; }
 
-docker compose pull
+docker compose pull -q
 docker compose up -d
 
 echo "等待服务健康检查..."
