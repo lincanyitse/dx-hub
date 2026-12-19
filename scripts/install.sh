@@ -259,12 +259,25 @@ echo "[2/4] 启动 / 更新容器..."
 docker compose up -d
 
 echo "[3/4] 等待服务健康检查..."
+service_healthy() {
+  local cid state
+  cid="$(docker compose ps -q "$1" 2>/dev/null)"
+  [[ -n "$cid" ]] || return 1
+  state="$(docker inspect --format '{{if .State.Health}}{{.State.Health.Status}}{{else}}{{.State.Status}}{{end}}' "$cid" 2>/dev/null)"
+  [[ "$state" == "healthy" ]]
+}
+
 for i in $(seq 1 30); do
-  if curl -fsS "http://127.0.0.1:${WEB_PORT}/api/health" >/dev/null 2>&1; then
-    echo "[4/4] dx-hub 已启动："
-    echo "  公开站：${SITE_URL}（全新部署默认未启用，可在后台「系统 → 公开站」开启）"
-    echo "  管理后台：${SITE_URL%/}/admin/"
-    exit 0
+  if service_healthy api && service_healthy frontend; then
+    if [[ "$TRAEFIK" == "true" ]] || curl -fsS "http://127.0.0.1:${WEB_PORT}/api/health" >/dev/null 2>&1; then
+      echo "[4/4] dx-hub 已启动（容器健康检查通过）："
+      echo "  公开站：${SITE_URL}（全新部署默认未启用，可在后台「系统 → 公开站」开启）"
+      echo "  管理后台：${SITE_URL%/}/admin/"
+      if [[ "$TRAEFIK" == "true" ]]; then
+        echo "  提示：若域名首次申请 HTTPS 证书，稍等数秒后即可通过 https:// 访问。"
+      fi
+      exit 0
+    fi
   fi
   if (( i % 3 == 0 )); then
     echo "  ... 健康检查等待中（$((i * 3))s）"
