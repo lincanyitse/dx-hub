@@ -73,7 +73,7 @@ export function InitPage() {
           <legend style={{ fontSize: 13, color: 'var(--text-secondary)', padding: 0, marginBottom: 8 }}>站点配置（可选，稍后可改）</legend>
           <div className="field">
             <label htmlFor="site-name">站点名称</label>
-            <input id="site-name" maxLength={80} onChange={(e) => setSiteName(e.target.value)} placeholder="留空则使用默认 dx-hub" value={siteName} />
+            <input id="site-name" maxLength={80} onChange={(e) => setSiteName(e.target.value)} placeholder="将同时作为后台与公开站名称（默认 dx-hub）" value={siteName} />
           </div>
           <div className="field">
             <label htmlFor="owner-email">联系邮箱</label>

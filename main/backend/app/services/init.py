@@ -80,6 +80,7 @@ async def initialize(
     var_updates: dict[str, str] = {}
     if site_name:
         var_updates["site.name"] = site_name.strip()
+        var_updates["admin.brand_name"] = site_name.strip()
     if owner_email:
         var_updates["contact.email"] = owner_email
         var_updates["footer.email"] = owner_email

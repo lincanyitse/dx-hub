@@ -105,6 +105,7 @@ async def test_init_optional_site_config_and_reference_command(fresh: AsyncClien
     assert settings.json()["schedule_enabled"] is True
     public_vars = {v["code"]: v["value"] for v in (await fresh.get("/api/public/system-vars")).json()["items"]}
     assert public_vars["site.name"] == "我的新站"
+    assert public_vars["admin.brand_name"] == "我的新站"
     assert public_vars["contact.email"] == "me@newsite.com"
     assert public_vars["footer.email"] == "me@newsite.com"
 

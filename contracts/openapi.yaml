@@ -2297,7 +2297,7 @@ components:
           type: [string, 'null']
           minLength: 1
           maxLength: 80
-          description: 可选：初始化时设置站点名称（site.name）
+          description: 可选：初始化时设置站点名称（同时写入 site.name 与 admin.brand_name）
         owner_email:
           type: [string, 'null']
           format: email
