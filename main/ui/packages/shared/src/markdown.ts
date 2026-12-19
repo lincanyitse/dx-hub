@@ -1,11 +1,59 @@
 import { marked } from 'marked'
+import sanitizeHtml from 'sanitize-html'
 
 export interface TocEntry {
   id: string
   text: string
 }
 
-/** Markdown → HTML with slugged h2 ids and a table of contents. */
+const SANITIZE_OPTIONS: sanitizeHtml.IOptions = {
+  allowedTags: [
+    'h1',
+    'h2',
+    'h3',
+    'h4',
+    'h5',
+    'h6',
+    'p',
+    'br',
+    'hr',
+    'blockquote',
+    'pre',
+    'code',
+    'ul',
+    'ol',
+    'li',
+    'strong',
+    'em',
+    'del',
+    's',
+    'a',
+    'img',
+    'table',
+    'thead',
+    'tbody',
+    'tr',
+    'th',
+    'td',
+  ],
+  allowedAttributes: {
+    h1: ['id'],
+    h2: ['id'],
+    h3: ['id'],
+    h4: ['id'],
+    h5: ['id'],
+    h6: ['id'],
+    a: ['href', 'title'],
+    img: ['src', 'alt', 'title'],
+    code: ['class'],
+    th: ['align'],
+    td: ['align'],
+  },
+  allowedSchemes: ['http', 'https', 'mailto'],
+  allowProtocolRelative: false,
+}
+
+/** Markdown → sanitized HTML with slugged h2 ids and a table of contents. */
 export function renderMarkdown(md: string | null | undefined): { html: string; toc: TocEntry[] } {
   if (!md) return { html: '', toc: [] }
 
@@ -25,6 +73,7 @@ export function renderMarkdown(md: string | null | undefined): { html: string; t
     return `<h${depth} id="${id}">${text}</h${depth}>`
   }
 
-  const html = marked.parse(md, { async: false, renderer })
+  const raw = marked.parse(md, { async: false, renderer })
+  const html = sanitizeHtml(raw, SANITIZE_OPTIONS)
   return { html, toc }
 }

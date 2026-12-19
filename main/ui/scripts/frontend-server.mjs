@@ -57,8 +57,11 @@ function contentType(file) {
   return MIME[extname(file).toLowerCase()] ?? 'application/octet-stream'
 }
 
+const CSP =
+  "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'"
+
 function sendText(res, status, text) {
-  res.writeHead(status, { 'Content-Type': 'text/plain; charset=utf-8' })
+  res.writeHead(status, { 'Content-Type': 'text/plain; charset=utf-8', 'X-Content-Type-Options': 'nosniff' })
   res.end(text)
 }
 
@@ -69,7 +72,9 @@ function resolveInside(base, rel) {
 }
 
 function writeFile(res, file, status, immutable) {
-  const headers = { 'Content-Type': contentType(file), 'Content-Length': String(statSync(file).size) }
+  const type = contentType(file)
+  const headers = { 'Content-Type': type, 'Content-Length': String(statSync(file).size), 'X-Content-Type-Options': 'nosniff' }
+  if (type.startsWith('text/html')) headers['Content-Security-Policy'] = CSP
   if (immutable) headers['Cache-Control'] = 'public, max-age=31536000, immutable'
   res.writeHead(status, headers)
   createReadStream(file).pipe(res)
@@ -139,7 +144,7 @@ function servePublic(urlPath, res) {
 // 入口 index.html 按运行时的 ADMIN_PATH 改写 <base href>，使后台可挂载在任意路径。
 const adminIndexTemplate = readFileSync(join(ADMIN_DIR, 'index.html'), 'utf8')
 const adminIndex = adminIndexTemplate.replace(/<base\s+href="[^"]*"\s*\/?>/i, `<base href="${ADMIN_PATH}" />`)
-const ADMIN_INDEX_HEADERS = { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache' }
+const ADMIN_INDEX_HEADERS = { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache', 'X-Content-Type-Options': 'nosniff', 'Content-Security-Policy': CSP }
 
 function sendAdminIndex(res) {
   res.writeHead(200, ADMIN_INDEX_HEADERS)
@@ -178,7 +183,8 @@ function proxyApi(req, res) {
       headers: { ...req.headers, host: target.host },
     },
     (upstreamRes) => {
-      res.writeHead(upstreamRes.statusCode ?? 502, upstreamRes.headers)
+      const headers = { ...upstreamRes.headers, 'x-content-type-options': 'nosniff' }
+      res.writeHead(upstreamRes.statusCode ?? 502, headers)
       upstreamRes.pipe(res)
     },
   )

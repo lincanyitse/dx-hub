@@ -39,25 +39,7 @@ const canonical = new URL(Astro.url.pathname, Astro.site ?? 'http://localhost:43
     <meta property="og:description" content={metaDescription} />
     <meta property="og:type" content="website" />
     <!-- Set the theme before first paint to avoid a flash. -->
-    <script is:inline>
-      ;(function () {
-        var read = function (k) {
-          try {
-            return localStorage.getItem(k)
-          } catch (e) {
-            return null
-          }
-        }
-        var q = new URLSearchParams(location.search)
-        var theme = q.get('theme')
-        if (theme !== 'light' && theme !== 'dark') {
-          var stored = read('dxh.ui.theme')
-          theme = stored === 'light' || stored === 'dark' ? stored : null
-        }
-        if (!theme) theme = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
-        document.documentElement.setAttribute('data-theme', theme)
-      })()
-    </script>
+    <script is:inline src="/theme.js"></script>
   </head>
   <body class="min-h-screen flex flex-col">
     <a class="skip-link" href="#main">

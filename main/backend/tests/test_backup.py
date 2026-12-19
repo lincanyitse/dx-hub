@@ -169,6 +169,18 @@ async def test_restore_validation_errors(client: AsyncClient) -> None:
     bad_media["data"]["media"] = [{"stored_name": "../evil", "original_name": "x", "mime_type": "image/png", "size_bytes": 1}]
     assert (await client.post("/api/admin/backup/restore", headers=headers, json=bad_media)).status_code == 422
 
+    active_media = copy.deepcopy(backup)
+    active_media["data"]["media"] = [
+        {
+            "stored_name": "evil.html",
+            "original_name": "evil.html",
+            "mime_type": "text/html",
+            "size_bytes": 10,
+            "content_base64": "PHNjcmlwdD4=",
+        }
+    ]
+    assert (await client.post("/api/admin/backup/restore", headers=headers, json=active_media)).status_code == 422
+
 
 async def test_restore_with_media_file(client: AsyncClient, tmp_path, monkeypatch) -> None:
     from app.core.config import get_settings

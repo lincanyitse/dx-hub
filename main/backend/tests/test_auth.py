@@ -69,3 +69,44 @@ async def test_layout_preference_roundtrip(client: AsyncClient, layout: str) -> 
     assert saved.status_code == 200
     fetched = await client.get("/api/admin/preferences/layout", headers=auth(token))
     assert fetched.json()["layout"] == layout
+
+
+async def test_user_manager_cannot_escalate_to_system_admin(client: AsyncClient) -> None:
+    admin = auth(await login(client))
+    roles = (await client.get("/api/admin/roles", headers=admin)).json()["items"]
+    admin_role_id = next(r["id"] for r in roles if r["code"] == "admin")
+    editor_role_id = next(r["id"] for r in roles if r["code"] == "editor")
+
+    created_role = await client.post("/api/admin/roles", headers=admin, json={"code": "user-manager", "name": "用户管理员"})
+    role_id = created_role.json()["id"]
+    await client.put(f"/api/admin/roles/{role_id}/permissions", headers=admin, json={"permission_codes": ["user:read", "user:manage"]})
+    created_user = await client.post(
+        "/api/admin/users",
+        headers=admin,
+        json={"email": "manager@example.com", "display_name": "用户管理员", "password": "manager-pass-123", "role_ids": [role_id]},
+    )
+    manager_id = created_user.json()["id"]
+    login_res = await client.post("/api/admin/auth/login", json={"email": "manager@example.com", "password": "manager-pass-123"})
+    assert login_res.status_code == 200, login_res.text
+    manager = auth(login_res.json()["token"])
+
+    # 不能给自己或他人分配系统 admin 角色
+    assert (
+        await client.patch(f"/api/admin/users/{manager_id}", headers=manager, json={"role_ids": [role_id, admin_role_id]})
+    ).status_code == 403
+    assert (
+        await client.post(
+            "/api/admin/users",
+            headers=manager,
+            json={"email": "evil@example.com", "display_name": "E", "password": "evil-pass-123", "role_ids": [admin_role_id]},
+        )
+    ).status_code == 403
+    # 不能修改或重置系统管理员
+    assert (await client.patch("/api/admin/users/1", headers=manager, json={"display_name": "篡改"})).status_code == 403
+    assert (await client.put("/api/admin/users/1/password", headers=manager, json={"new_password": "hijacked-pass-123"})).status_code == 403
+    # 仍可正常管理普通编辑账号
+    assert (await client.patch(f"/api/admin/users/{manager_id}", headers=manager, json={"display_name": "新名字"})).status_code == 200
+
+    # 系统管理员也不能剥离或停用最后一个启用的系统管理员
+    assert (await client.patch("/api/admin/users/1", headers=admin, json={"role_ids": [editor_role_id]})).status_code == 409
+    assert (await client.patch("/api/admin/users/1", headers=admin, json={"status": "disabled"})).status_code == 409

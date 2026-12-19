@@ -12,6 +12,8 @@ from app.schemas.common import ContentStatus, EntityStatus, InquiryStatus, MenuT
 from app.schemas.system import SiteBuilderSettingsInput, SystemVarValueType, validate_var_value
 
 _MEDIA_NAME_RE = re.compile(r"^[A-Za-z0-9._-]+$")
+_MEDIA_SUFFIXES = {".png", ".jpg", ".jpeg", ".webp", ".gif", ".pdf"}
+_MEDIA_MIMES = {"image/png", "image/jpeg", "image/webp", "image/gif", "application/pdf"}
 
 
 def _ensure_aware(value: datetime) -> datetime:
@@ -174,6 +176,15 @@ class BackupMedia(BaseModel):
         if ".." in value or not _MEDIA_NAME_RE.match(value):
             raise ValueError("媒体文件名不合法")
         return value
+
+    @model_validator(mode="after")
+    def _allowed_type(self) -> BackupMedia:
+        if self.content_base64 and (
+            self.stored_name.rsplit(".", 1)[-1].lower() not in {s.lstrip(".") for s in _MEDIA_SUFFIXES}
+            or self.mime_type not in _MEDIA_MIMES
+        ):
+            raise ValueError("备份媒体仅支持 PNG/JPEG/WebP/GIF 图片与 PDF")
+        return self
 
 
 class BackupSystemVar(BaseModel):

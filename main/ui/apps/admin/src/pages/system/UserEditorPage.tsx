@@ -9,6 +9,7 @@ import { EnabledPill } from '@/components/table'
 
 export function UserEditorPage() {
   const { client, user: me } = useAuth()
+  const meIsSystemAdmin = me?.roles.some((r) => r.code === 'admin') ?? false
   const { id } = useParams()
   const navigate = useNavigate()
   const isNew = !id
@@ -193,14 +194,20 @@ export function UserEditorPage() {
               <span>角色</span>
             </div>
             <div className="card__body">
-              {roles.map((r) => (
-                <label className="perm-item" key={r.id} style={{ display: 'flex', gap: 8, marginBottom: 6 }}>
-                  <input checked={roleIds.includes(r.id)} onChange={(e) => setRoleIds(e.target.checked ? [...roleIds, r.id] : roleIds.filter((x) => x !== r.id))} type="checkbox" />
-                  <span>
-                    {r.name} <span className="hint">{r.code}</span>
-                  </span>
-                </label>
-              ))}
+              {roles
+                .filter((r) => meIsSystemAdmin || !r.is_system)
+                .map((r) => (
+                  <label className="perm-item" key={r.id} style={{ display: 'flex', gap: 8, marginBottom: 6 }}>
+                    <input
+                      checked={roleIds.includes(r.id)}
+                      onChange={(e) => setRoleIds(e.target.checked ? [...roleIds, r.id] : roleIds.filter((x) => x !== r.id))}
+                      type="checkbox"
+                    />
+                    <span>
+                      {r.name} <span className="hint">{r.code}</span>
+                    </span>
+                  </label>
+                ))}
             </div>
           </section>
 
