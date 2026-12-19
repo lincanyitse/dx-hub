@@ -3,7 +3,7 @@ import type { APIRoute } from 'astro'
 import { getPublishedResumes, publicClient } from '@/lib/client'
 import { SITE_URL } from '@/lib/env'
 
-const STATIC_PATHS = ['/', '/works/', '/blog/', '/resume/', '/contact/']
+const STATIC_PATHS = ['/', '/works/', '/blog/', '/resume/', '/contact/', '/search/']
 
 export const GET: APIRoute = async () => {
   const client = await publicClient()

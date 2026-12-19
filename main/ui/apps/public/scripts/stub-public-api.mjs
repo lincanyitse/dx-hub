@@ -121,6 +121,11 @@ const server = createServer((req, res) => {
   if (req.method === 'POST' && url.pathname === '/api/public/inquiries') {
     return send(res, 201, { id: 1, created_at: '2026-01-01T00:00:00Z' })
   }
+  if (req.method === 'POST' && url.pathname === '/api/public/pageviews') {
+    res.writeHead(204)
+    res.end()
+    return
+  }
   send(res, 404, { detail: 'not found' })
 })
 

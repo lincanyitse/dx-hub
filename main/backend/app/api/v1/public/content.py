@@ -2,15 +2,17 @@
 
 from __future__ import annotations
 
+import time
+from collections import defaultdict
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Query, Request
+from fastapi import APIRouter, Depends, Query, Request, Response
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import get_settings
 from app.core.errors import AppError
-from app.db.models import Category, DictItem, DictType, Inquiry, Post, Resume, SiteBuilderSettings, SystemVar, Tag, Work
+from app.db.models import Category, DictItem, DictType, Inquiry, PageView, Post, Resume, SiteBuilderSettings, SystemVar, Tag, Work
 from app.db.session import get_session
 from app.schemas.common import Items
 from app.schemas.content import Category as CategoryOut
@@ -25,7 +27,15 @@ from app.schemas.content import (
     WorkList,
 )
 from app.schemas.content import Tag as TagOut
-from app.schemas.system import PublicDictGroup, PublicDictItem, PublicDicts, PublicSiteInfo, PublicSystemVar, PublicSystemVars
+from app.schemas.system import (
+    PageViewCreate,
+    PublicDictGroup,
+    PublicDictItem,
+    PublicDicts,
+    PublicSiteInfo,
+    PublicSystemVar,
+    PublicSystemVars,
+)
 from app.services.notify import notify_inquiry
 from app.services.rate_limit import limit_public
 from app.services.serialize import (
@@ -228,6 +238,67 @@ async def get_site_info(request: Request, session: Session) -> PublicSiteInfo:
     row = (await session.execute(select(SiteBuilderSettings).order_by(SiteBuilderSettings.id).limit(1))).scalar_one_or_none()
     enabled = row.site_enabled if row is not None else get_settings().public_site_enabled
     return PublicSiteInfo(site_enabled=enabled)
+
+
+# ---- page views ----------------------------------------------------------
+
+_VIEW_DEDUPE_SECONDS = 60
+_view_seen: dict[tuple[str, str, str], float] = defaultdict(float)
+
+
+def _record_view_seen(ip: str, target_type: str, slug: str, now: float) -> bool:
+    """同一 IP 对同一内容 60 秒内只计一次；返回是否应记录。"""
+    key = (ip, target_type, slug)
+    if now - _view_seen.get(key, 0.0) < _VIEW_DEDUPE_SECONDS:
+        return False
+    _view_seen[key] = now
+    if len(_view_seen) > 20_000:
+        for stale in [k for k, ts in _view_seen.items() if now - ts >= _VIEW_DEDUPE_SECONDS]:
+            del _view_seen[stale]
+    return True
+
+
+def reset_view_dedupe() -> None:
+    _view_seen.clear()
+
+
+@router.post("/pageviews", operation_id="publicTrackPageView", status_code=204)
+async def track_page_view(
+    body: PageViewCreate,
+    request: Request,
+    session: Session,
+) -> Response:
+    limit_public(request)
+    ip = request.client.host if request.client else "unknown"
+    if not _record_view_seen(ip, body.target_type, body.slug, time.monotonic()):
+        return Response(status_code=204)
+    now = utc_now()
+    if body.target_type == "post":
+        post = (
+            await session.execute(select(Post).where(Post.slug == body.slug, Post.status == "published", Post.published_at <= now))
+        ).scalar_one_or_none()
+        target_id, title, path = (post.id, post.title, f"/blog/{body.slug}/") if post is not None else (None, None, None)
+    else:
+        work = (
+            await session.execute(select(Work).where(Work.slug == body.slug, Work.status == "published", Work.published_at <= now))
+        ).scalar_one_or_none()
+        target_id, title, path = (work.id, work.title, f"/works/{body.slug}/") if work is not None else (None, None, None)
+    if target_id is None or title is None or path is None:
+        # 草稿或不存在的内容静默忽略，不暴露存在性。
+        return Response(status_code=204)
+    referrer = request.headers.get("referer")
+    session.add(
+        PageView(
+            target_type=body.target_type,
+            target_id=target_id,
+            slug=body.slug,
+            title=title,
+            path=path,
+            referrer=referrer[:512] if referrer else None,
+        )
+    )
+    await session.commit()
+    return Response(status_code=204)
 
 
 # ---- inquiry -------------------------------------------------------------

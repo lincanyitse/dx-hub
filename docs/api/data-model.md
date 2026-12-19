@@ -290,6 +290,22 @@ ResumeLanguage zh-CN | en
 
 API 启动时自动执行 `install-reference-data`（幂等安装权限/角色/菜单/字典/系统变量，不写演示内容）；`GET /api/public/site-info` 返回 `{site_enabled}` 供前端容器决定是否执行启动构建。
 
+### page_views
+
+公开站文章/作品的浏览事件，仅用于后台仪表盘统计（不进入备份导出/恢复）。
+
+| 列 | 类型 | 说明 |
+| --- | --- | --- |
+| id | int identity | PK |
+| target_type | varchar(16) | `post` / `work` |
+| target_id | int | 内容 id（不设外键，内容删除后保留统计） |
+| slug / title | varchar | 内容快照，便于展示 |
+| path | varchar(255) | 公开路径，如 `/blog/why-astro/` |
+| referrer | varchar(512) | 来源页（截断，可空） |
+| created_at | timestamptz | 记录时间（UTC 按日聚合） |
+
+索引：`(target_type, target_id, created_at)`、`(created_at)`。`POST /api/public/pageviews` 仅记录已发布内容，同 IP 同内容 60 秒内去重；草稿/不存在的内容静默忽略（204）。写入统计不修改内容行，也不触发公开站重建。
+
 ### operation_logs
 
 | 列 | 类型 | 约束 |

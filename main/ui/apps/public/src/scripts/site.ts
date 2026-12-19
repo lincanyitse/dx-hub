@@ -1,6 +1,30 @@
-// Public site interactions: theme toggle, mobile nav, list filtering.
+// Public site interactions: theme toggle, mobile nav, list filtering, page view tracking.
 
 import { nextTheme, THEME_KEY, type Theme } from '@dx-hub/shared'
+
+function trackPageView() {
+  const el = document.querySelector<HTMLElement>('[data-track-view]')
+  if (!el) return
+  const type = el.dataset.trackType
+  const slug = el.dataset.trackSlug
+  if (!type || !slug || (type !== 'post' && type !== 'work')) return
+  try {
+    const key = `dxh.viewed.${type}.${slug}`
+    if (sessionStorage.getItem(key)) return
+    sessionStorage.setItem(key, '1')
+  } catch {
+    /* storage unavailable */
+  }
+  const payload = JSON.stringify({ target_type: type, slug })
+  void fetch('/api/public/pageviews', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: payload,
+    keepalive: true,
+  }).catch(() => {
+    /* 统计失败不影响浏览 */
+  })
+}
 
 function setTheme(next: Theme) {
   document.documentElement.setAttribute('data-theme', next)
@@ -71,3 +95,17 @@ function applyFilter(chip: HTMLElement) {
   const empty = document.querySelector<HTMLElement>('[data-filter-empty]')
   if (empty) empty.hidden = visible > 0
 }
+
+function initTracking() {
+  if (document.visibilityState === 'visible') trackPageView()
+  else
+    document.addEventListener(
+      'visibilitychange',
+      () => {
+        if (document.visibilityState === 'visible') trackPageView()
+      },
+      { once: true },
+    )
+}
+
+if (typeof document !== 'undefined') initTracking()

@@ -3,6 +3,7 @@ import type {
   Category,
   InquiryCreate,
   InquiryCreated,
+  PageViewCreate,
   PostList,
   PublicDicts,
   PublicPostDetail,
@@ -39,6 +40,7 @@ export function createHttpPublicClient(options: PublicClientOptions): PublicClie
     listDicts: () => request<PublicDicts>('/api/public/dicts'),
     getSystemVars: () => request<PublicSystemVars>('/api/public/system-vars'),
     getSiteInfo: () => request<PublicSiteInfo>('/api/public/site-info'),
+    trackPageView: (body: PageViewCreate) => request<void>('/api/public/pageviews', { method: 'POST', body }),
     submitInquiry: (body: InquiryCreate) => request<InquiryCreated>('/api/public/inquiries', { method: 'POST', body }),
   }
 }

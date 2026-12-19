@@ -920,6 +920,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/public/pageviews": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 记录公开站内容浏览事件 */
+        post: operations["publicTrackPageView"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/public/inquiries": {
         parameters: {
             query?: never;
@@ -1647,6 +1664,11 @@ export interface components {
         PublicSiteInfo: {
             site_enabled: boolean;
         };
+        PageViewCreate: {
+            /** @enum {string} */
+            target_type: "post" | "work";
+            slug: string;
+        };
         SiteBuilderSettings: {
             /**
              * @description 是否启用公开站（关闭时调度与手动重建均不执行，公开路径显示占位页）
@@ -1743,6 +1765,24 @@ export interface components {
             counts: components["schemas"]["DashboardCounts"];
             recent_inquiries: components["schemas"]["DashboardRecentInquiry"][];
             recent_logs: components["schemas"]["DashboardRecentLog"][];
+            views: components["schemas"]["DashboardViews"];
+            top_posts: components["schemas"]["TopContent"][];
+            top_works: components["schemas"]["TopContent"][];
+            daily_views: components["schemas"]["DailyViews"][];
+        };
+        DashboardViews: {
+            today: number;
+            last_7_days: number;
+            total: number;
+        };
+        TopContent: {
+            slug: string;
+            title: string;
+            views: number;
+        };
+        DailyViews: {
+            date: string;
+            count: number;
         };
         /** @description 仅含当前用户可见且未隐藏的菜单 */
         NavigationTree: components["schemas"]["MenuTree"];
@@ -3854,6 +3894,30 @@ export interface operations {
                     };
                 };
             };
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    publicTrackPageView: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PageViewCreate"];
+            };
+        };
+        responses: {
+            /** @description 已记录（同 IP 同内容 60 秒内去重；未发布或不存在的内容静默忽略） */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            422: components["responses"]["ValidationError"];
             429: components["responses"]["TooManyRequests"];
         };
     };

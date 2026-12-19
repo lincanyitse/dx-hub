@@ -112,6 +112,7 @@ async function main() {
     ['/resume/', '林澈'],
     ['/resumes/english/', 'Che Lin'],
     ['/contact/', '聊聊你的项目'],
+    ['/search/', '搜索'],
     ['/404/', '这一页不在架子上'],
   ]
 
@@ -230,9 +231,19 @@ async function main() {
     check(`${path} 可访问`, res.ok && text.includes(marker), `HTTP ${res.status}`)
   }
 
+  // 搜索：输入关键词命中静态索引
+  await goto(client, '/search/?q=astro')
+  await new Promise((r) => setTimeout(r, 600))
+  const searchResults = await evaluate(client, `[...document.querySelectorAll('[data-search-results] a')].map((a) => a.getAttribute('href'))`)
+  check('搜索 astro 命中文章/作品', searchResults.length > 0, JSON.stringify(searchResults))
+  await goto(client, '/search/?q=__no_such_term__')
+  await new Promise((r) => setTimeout(r, 600))
+  const searchStatus = await evaluate(client, `document.querySelector('[data-search-status]')?.textContent?.trim() ?? ''`)
+  check('无结果时显示提示', searchStatus.includes('没有找到'), searchStatus)
+
   // 375px 无横向溢出 + 抽屉
   await client.send('Emulation.setDeviceMetricsOverride', { width: 375, height: 812, deviceScaleFactor: 2, mobile: true })
-  for (const path of ['/', '/works/', '/blog/', '/works/self-serve-publisher/', '/blog/why-astro/', '/resume/', '/contact/', '/404/']) {
+  for (const path of ['/', '/works/', '/blog/', '/works/self-serve-publisher/', '/blog/why-astro/', '/resume/', '/contact/', '/search/', '/404/']) {
     await goto(client, path)
     const overflow = await evaluate(client, `document.documentElement.scrollWidth > document.documentElement.clientWidth`)
     check(`375px ${path} 无横向溢出`, !overflow)

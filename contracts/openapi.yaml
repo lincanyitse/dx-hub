@@ -1675,6 +1675,26 @@ paths:
         '429':
           $ref: '#/components/responses/TooManyRequests'
 
+  /api/public/pageviews:
+    post:
+      tags: [Public]
+      operationId: publicTrackPageView
+      summary: 记录公开站内容浏览事件
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PageViewCreate'
+      responses:
+        '204':
+          description: 已记录（同 IP 同内容 60 秒内去重；未发布或不存在的内容静默忽略）
+        '422':
+          $ref: '#/components/responses/ValidationError'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+
   /api/public/inquiries:
     post:
       tags: [Public]
@@ -3491,6 +3511,18 @@ components:
         site_enabled:
           type: boolean
 
+    PageViewCreate:
+      type: object
+      required: [target_type, slug]
+      properties:
+        target_type:
+          type: string
+          enum: [post, work]
+        slug:
+          type: string
+          minLength: 1
+          maxLength: 80
+
     SiteBuilderSettings:
       type: object
       required:
@@ -3687,7 +3719,7 @@ components:
 
     DashboardSummary:
       type: object
-      required: [counts, recent_inquiries, recent_logs]
+      required: [counts, recent_inquiries, recent_logs, views, top_posts, top_works, daily_views]
       properties:
         counts:
           $ref: '#/components/schemas/DashboardCounts'
@@ -3699,6 +3731,51 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/DashboardRecentLog'
+        views:
+          $ref: '#/components/schemas/DashboardViews'
+        top_posts:
+          type: array
+          items:
+            $ref: '#/components/schemas/TopContent'
+        top_works:
+          type: array
+          items:
+            $ref: '#/components/schemas/TopContent'
+        daily_views:
+          type: array
+          items:
+            $ref: '#/components/schemas/DailyViews'
+
+    DashboardViews:
+      type: object
+      required: [today, last_7_days, total]
+      properties:
+        today:
+          type: integer
+        last_7_days:
+          type: integer
+        total:
+          type: integer
+
+    TopContent:
+      type: object
+      required: [slug, title, views]
+      properties:
+        slug:
+          type: string
+        title:
+          type: string
+        views:
+          type: integer
+
+    DailyViews:
+      type: object
+      required: [date, count]
+      properties:
+        date:
+          type: string
+        count:
+          type: integer
 
     NavigationTree:
       $ref: '#/components/schemas/MenuTree'

@@ -41,6 +41,95 @@ export function DashboardPage() {
         ))}
       </div>
 
+      <section className="card" style={{ marginTop: 24 }}>
+        <div className="card__head">
+          <h2>浏览统计</h2>
+        </div>
+        <div className="card__body">
+          <div style={{ display: 'grid', gap: 16, gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))' }}>
+            {[
+              { label: '今日浏览', value: data.views.today },
+              { label: '近 7 日浏览', value: data.views.last_7_days },
+              { label: '累计浏览', value: data.views.total },
+            ].map((v) => (
+              <div key={v.label}>
+                <span className="muted" style={{ fontSize: 13 }}>
+                  {v.label}
+                </span>
+                <strong style={{ display: 'block', fontSize: 26, marginTop: 4 }}>{v.value}</strong>
+              </div>
+            ))}
+          </div>
+
+          <div style={{ marginTop: 20 }}>
+            <div className="muted" style={{ fontSize: 13, marginBottom: 8 }}>
+              近 7 日趋势
+            </div>
+            {(() => {
+              const max = Math.max(1, ...data.daily_views.map((d) => d.count))
+              return (
+                <div style={{ display: 'flex', alignItems: 'flex-end', gap: 12, height: 120 }} aria-label="近 7 日浏览趋势">
+                  {data.daily_views.map((d) => (
+                    <div
+                      key={d.date}
+                      style={{ display: 'flex', flex: 1, flexDirection: 'column', alignItems: 'center', gap: 6, height: '100%', justifyContent: 'flex-end' }}
+                      title={`${d.date}：${d.count} 次浏览`}
+                    >
+                      <span className="muted" style={{ fontSize: 11 }}>
+                        {d.count}
+                      </span>
+                      <div
+                        style={{
+                          width: '100%',
+                          minHeight: d.count > 0 ? 4 : 1,
+                          height: `${(d.count / max) * 80}%`,
+                          background: d.count > 0 ? 'var(--accent)' : 'var(--line)',
+                          borderRadius: 3,
+                        }}
+                      />
+                      <span className="muted" style={{ fontSize: 11 }}>
+                        {d.date.slice(5)}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              )
+            })()}
+          </div>
+
+          <div style={{ display: 'grid', gap: 16, gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', marginTop: 20 }}>
+            {[
+              { title: '热门文章', items: data.top_posts, base: '/blog/' },
+              { title: '热门作品', items: data.top_works, base: '/works/' },
+            ].map((group) => (
+              <div key={group.title}>
+                <div className="muted" style={{ fontSize: 13, marginBottom: 6 }}>
+                  {group.title}（近 7 日）
+                </div>
+                {group.items.length === 0 ? (
+                  <p className="muted" style={{ margin: 0, fontSize: 13 }}>
+                    暂无浏览数据。
+                  </p>
+                ) : (
+                  <ol style={{ listStyle: 'none', margin: 0, padding: 0 }}>
+                    {group.items.map((item) => (
+                      <li key={item.slug} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '8px 0', borderBottom: '1px solid var(--line)' }}>
+                        <Link style={{ flex: 1 }} to={group.base + item.slug}>
+                          {item.title}
+                        </Link>
+                        <span className="muted" style={{ fontSize: 12 }}>
+                          {item.views} 次
+                        </span>
+                      </li>
+                    ))}
+                  </ol>
+                )}
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
       <SiteBuildCard />
 
       <div style={{ display: 'grid', gap: 16, gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', marginTop: 24 }}>

@@ -269,6 +269,13 @@ export function createMockClient(options: ClientOptions): AdminClient {
           .sort((a, b) => b.created_at.localeCompare(a.created_at))
           .slice(0, 5)
           .map((log) => ({ id: log.id, user_email: log.user_email, action: log.action, summary: log.summary, created_at: log.created_at })),
+        views: { today: 3, last_7_days: 18, total: 42 },
+        top_posts: [
+          { slug: 'why-astro', title: '为什么我把静态站换成了 Astro', views: 7 },
+          { slug: 'api-contract-habits', title: '接口契约先行的三个小习惯', views: 5 },
+        ],
+        top_works: [{ slug: 'self-serve-publisher', title: '内容团队的自助发布台', views: 4 }],
+        daily_views: [2, 4, 1, 3, 2, 3, 3].map((count, i) => ({ date: `2026-12-${String(13 + i).padStart(2, '0')}`, count })),
       })
     },
 

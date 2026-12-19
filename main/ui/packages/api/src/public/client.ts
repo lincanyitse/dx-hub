@@ -3,6 +3,7 @@ import type {
   Category,
   InquiryCreate,
   InquiryCreated,
+  PageViewCreate,
   PostList,
   PublicDicts,
   PublicPostDetail,
@@ -35,6 +36,7 @@ export interface PublicClient {
   listDicts(): Promise<PublicDicts>
   getSystemVars(): Promise<PublicSystemVars>
   getSiteInfo(): Promise<PublicSiteInfo>
+  trackPageView(body: PageViewCreate): Promise<void>
   submitInquiry(body: InquiryCreate): Promise<InquiryCreated>
 }
 

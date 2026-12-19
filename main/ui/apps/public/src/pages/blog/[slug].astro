@@ -19,7 +19,7 @@ const { html, toc } = renderMarkdown(post.body_md)
 ---
 
 <BaseLayout description={post.seo_description ?? undefined} title={post.title}>
-  <div class="dx-wrap">
+  <div class="dx-wrap" data-track-view data-track-type="post" data-track-slug={post.slug} data-track-title={post.title}>
     <p class="my-[1em] pt-10">
       <a class="no-underline hover:text-accent" href="/blog/">
         {t('blog.back')}

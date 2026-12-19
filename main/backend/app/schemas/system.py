@@ -310,10 +310,36 @@ class DashboardRecentLog(BaseModel):
     created_at: datetime
 
 
+class DashboardViews(BaseModel):
+    today: int
+    last_7_days: int
+    total: int
+
+
+class TopContent(BaseModel):
+    slug: str
+    title: str
+    views: int
+
+
+class DailyViews(BaseModel):
+    date: str
+    count: int
+
+
+class PageViewCreate(BaseModel):
+    target_type: Literal["post", "work"]
+    slug: str = Field(min_length=1, max_length=80)
+
+
 class DashboardSummary(BaseModel):
     counts: DashboardCounts
     recent_inquiries: list[DashboardRecentInquiry]
     recent_logs: list[DashboardRecentLog]
+    views: DashboardViews
+    top_posts: list[TopContent]
+    top_works: list[TopContent]
+    daily_views: list[DailyViews]
 
 
 class OperationLog(BaseModel):

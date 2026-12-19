@@ -1,0 +1,42 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro'
+import { getVars } from '@/lib/client'
+
+const { t } = await getVars()
+---
+
+<BaseLayout title={t('search.title')}>
+  <div class="dx-wrap">
+    <div class="pt-16 pb-10 border-b border-line">
+      <h1 class="font-display text-title mt-3">{t('search.title')}</h1>
+      <div class="mt-5 max-w-[560px]">
+        <input aria-label={t('search.title')} autocomplete="off" class="dx-input" data-search-input placeholder={t('search.placeholder')} type="search" />
+      </div>
+      <div class="mt-3 text-[0.875rem] text-ink-muted" data-search-status role="status" aria-live="polite"></div>
+      <span data-search-text="empty" hidden>
+        {t('search.empty')}
+      </span>
+      <span data-search-text="hint" hidden>
+        {t('search.hint')}
+      </span>
+      <span data-search-text="count" hidden>
+        {t('search.count')}
+      </span>
+      <span data-search-text="error" hidden>
+        {t('search.error')}
+      </span>
+      <span data-search-text="type_post" hidden>
+        {t('search.type_post')}
+      </span>
+      <span data-search-text="type_work" hidden>
+        {t('search.type_work')}
+      </span>
+    </div>
+
+    <div class="max-w-[720px] pb-10" data-search-results></div>
+  </div>
+</BaseLayout>
+
+<script>
+  import '@/scripts/search'
+</script>

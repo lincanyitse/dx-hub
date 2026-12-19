@@ -144,6 +144,10 @@ export function createMockPublicClient(): PublicClient {
       return { site_enabled: MOCK_SITE_SETTINGS.site_enabled }
     },
 
+    async trackPageView() {
+      // mock 模式不记录浏览统计。
+    },
+
     async submitInquiry(body: InquiryCreate) {
       const issues = validateInquiry(body)
       if (issues.length) throw new ApiError(422, '请求校验失败', issues)

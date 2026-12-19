@@ -349,6 +349,24 @@ class SiteBuilderSettings(Base):
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
 
 
+class PageView(Base):
+    __tablename__ = "page_views"
+    __table_args__ = (
+        CheckConstraint("target_type IN ('post','work')", name="page_views_target_type_check"),
+        Index("ix_page_views_target_created", "target_type", "target_id", "created_at"),
+        Index("ix_page_views_created", "created_at"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    target_type: Mapped[str] = mapped_column(String(16))
+    target_id: Mapped[int] = mapped_column(Integer)
+    slug: Mapped[str] = mapped_column(String(80))
+    title: Mapped[str] = mapped_column(String(200))
+    path: Mapped[str] = mapped_column(String(255))
+    referrer: Mapped[str | None] = mapped_column(String(512))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
 class SiteBuildRun(Base):
     __tablename__ = "site_build_runs"
     __table_args__ = (
