@@ -1167,7 +1167,7 @@ export interface components {
             email: string;
             display_name: string;
             password: string;
-            /** @description 可选：初始化时设置站点名称（site.name） */
+            /** @description 可选：初始化时设置站点名称（同时写入 site.name 与 admin.brand_name） */
             site_name?: string | null;
             /**
              * Format: email
@@ -1199,6 +1199,7 @@ export interface components {
             title: string;
             summary?: string | null;
             year?: number | null;
+            cover_url?: string | null;
             status: components["schemas"]["ContentStatus"];
             sort_order: number;
             /** Format: date-time */
@@ -1211,7 +1212,6 @@ export interface components {
         };
         WorkDetail: components["schemas"]["WorkSummary"] & {
             body_md: string | null;
-            cover_url?: string | null;
             role?: string | null;
             tech_stack: string[];
             period?: string | null;

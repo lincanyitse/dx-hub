@@ -157,6 +157,7 @@ export function createMockClient(options: ClientOptions): AdminClient {
     title: w.title,
     summary: w.summary,
     year: w.year,
+    cover_url: w.cover_url,
     status: w.status,
     sort_order: w.sort_order,
     published_at: w.published_at,

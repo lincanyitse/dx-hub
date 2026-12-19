@@ -35,6 +35,7 @@ def work_summary(w: Work) -> WorkSummaryOut:
         title=w.title,
         summary=w.summary,
         year=w.year,
+        cover_url=w.cover_url,
         status=w.status,
         sort_order=w.sort_order,
         tags=[tag_out(t) for t in w.tags],
@@ -48,7 +49,6 @@ def work_detail(w: Work) -> WorkDetailOut:
     return WorkDetailOut(
         **work_summary(w).model_dump(),
         body_md=w.body_md,
-        cover_url=w.cover_url,
         role=w.role,
         tech_stack=list(w.tech_stack or []),
         period=w.period,

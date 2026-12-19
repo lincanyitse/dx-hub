@@ -1,0 +1,21 @@
+---
+interface Props {
+  src?: string | null
+  alt: string
+  ratio?: '16/10' | '21/9'
+  placeholder: string
+  eager?: boolean
+  class?: string
+}
+
+const { src, alt, ratio = '16/10', placeholder, eager = false, class: className = '' } = Astro.props
+const aspect = ratio === '21/9' ? 'aspect-[21/9]' : 'aspect-[16/10]'
+---
+
+<div class={`${aspect} bg-accent-soft border border-line overflow-hidden ${className}`}>
+  {src ? (
+    <img alt={alt} class="block h-full w-full object-cover" decoding="async" fetchpriority={eager ? 'high' : undefined} loading={eager ? 'eager' : 'lazy'} src={src} />
+  ) : (
+    <div class="grid h-full place-items-center text-ink-muted text-[0.8125rem] tracking-[0.08em] uppercase">{placeholder}</div>
+  )}
+</div>

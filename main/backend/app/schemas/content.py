@@ -48,6 +48,7 @@ class WorkSummary(BaseModel):
     title: str
     summary: str | None = None
     year: int | None = None
+    cover_url: str | None = None
     status: ContentStatus
     sort_order: int
     tags: list[Tag]
@@ -58,7 +59,6 @@ class WorkSummary(BaseModel):
 
 class WorkDetail(WorkSummary):
     body_md: str | None
-    cover_url: str | None = None
     role: str | None = None
     tech_stack: list[str]
     period: str | None = None

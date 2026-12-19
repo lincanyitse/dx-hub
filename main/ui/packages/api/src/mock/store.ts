@@ -50,7 +50,6 @@ function seed(): Store {
       : {
           ...clone(w),
           body_md: null,
-          cover_url: null,
           role: null,
           tech_stack: [] as string[],
           period: null,

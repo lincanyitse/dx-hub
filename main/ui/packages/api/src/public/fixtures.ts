@@ -22,7 +22,7 @@ function workDetail(slug: string, body?: string): PublicWorkDetail {
   return {
     ...summary,
     body_md: body ?? same?.body_md ?? null,
-    cover_url: same?.cover_url ?? null,
+    cover_url: same?.cover_url ?? summary.cover_url ?? null,
     role: same?.role ?? '独立开发',
     tech_stack: same?.tech_stack ?? summary.tags.map((t) => t.name),
     period: same?.period ?? `${summary.year ?? ''} 年`,

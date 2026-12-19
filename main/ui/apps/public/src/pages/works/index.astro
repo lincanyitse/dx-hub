@@ -1,5 +1,6 @@
 ---
 import FilterChips from '@/components/FilterChips.astro'
+import WorkCover from '@/components/WorkCover.astro'
 import BaseLayout from '@/layouts/BaseLayout.astro'
 import { getVars, publicClient } from '@/lib/client'
 
@@ -22,11 +23,9 @@ const chips = tags.filter((t) => usedTagSlugs.has(t.slug))
     <FilterChips label={t('works.filter_label')} chips={chips.map((t) => ({ value: t.slug, label: t.name }))} />
 
     <div class="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-10 py-10" data-filter-list>
-      {works.items.map((w) => (
+      {works.items.map((w, i) => (
         <a class="group no-underline flex flex-col gap-3.5" href={`/works/${w.slug}/`} data-tags={w.tags.map((t) => t.slug).join(' ')}>
-          <div class="aspect-[16/10] bg-accent-soft border border-line grid place-items-center text-ink-muted text-[0.8125rem] tracking-[0.08em] uppercase">
-            {t('works.cover_placeholder')}
-          </div>
+          <WorkCover src={w.cover_url} alt={w.title} placeholder={t('works.cover_placeholder')} eager={i < 2} />
           <h2 class="font-display text-[1.375rem] leading-tight font-medium m-0 group-hover:text-accent">{w.title}</h2>
           <p class="text-[0.8125rem] text-ink-muted m-0">
             {w.year ?? '—'} · {w.tags.map((t) => t.name).join(' · ')}

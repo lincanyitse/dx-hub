@@ -14,6 +14,7 @@ const WORK = {
   title: 'STUB 作品标题',
   summary: '来自 stub-public-api 的数据。',
   year: 2026,
+  cover_url: null,
   status: 'published',
   sort_order: 1,
   published_at: '2026-01-01T00:00:00Z',
