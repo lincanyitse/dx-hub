@@ -34,5 +34,7 @@
     }
     layout = storedLayout === 'sidebar' || storedLayout === 'topnav' ? storedLayout : null
   }
-  document.documentElement.setAttribute('data-layout', layout || document.documentElement.getAttribute('data-default-layout') || 'sidebar')
+  var defaultLayout = document.documentElement.getAttribute('data-default-layout')
+  if (defaultLayout !== 'sidebar' && defaultLayout !== 'topnav') defaultLayout = 'sidebar'
+  document.documentElement.setAttribute('data-layout', layout || defaultLayout)
 })()
