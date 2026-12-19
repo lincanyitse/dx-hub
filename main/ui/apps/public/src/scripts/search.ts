@@ -149,4 +149,4 @@ async function main() {
   if (!input.value) input.focus()
 }
 
-if (document.querySelector('[data-search-input]')) void main()
+if (typeof document !== 'undefined' && document.querySelector('[data-search-input]')) void main()
