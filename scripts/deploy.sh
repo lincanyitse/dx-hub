@@ -41,10 +41,14 @@ while [[ $# -gt 0 ]]; do
     --wait) WAIT_CI=true; shift ;;
     --rollback) ROLLBACK=true; shift ;;
     --prune) PRUNE=true; shift ;;
-    --domain|--url|--bind|--owner-email|--traefik-network|--port|--postgres-image)
+    --domain|--url|--bind|--owner-email|--traefik-network|--traefik-entrypoint|--traefik-certresolver|--port|--postgres-image|--ref)
       PASS_ARGS+=("$1" "$2"); shift 2 ;;
-    --traefik|--http)
+    --traefik|--http|--non-interactive)
       PASS_ARGS+=("$1"); shift ;;
+    --)
+      shift
+      PASS_ARGS+=("$@")
+      break ;;
     -h|--help) usage; exit 0 ;;
     -*)
       echo "未知参数: $1" >&2; usage >&2; exit 2 ;;
