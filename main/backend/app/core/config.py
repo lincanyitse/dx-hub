@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from functools import lru_cache
 from pathlib import Path
+from typing import Literal
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -50,6 +51,17 @@ class Settings(BaseSettings):
     admin_path: str = "/admin/"
     upload_dir: str = ""
     max_upload_mb: int = 10
+    # 新上传媒体的默认存储后端；历史资产按 media.storage 各自解析。
+    storage_backend: Literal["local", "s3"] = "local"
+    s3_endpoint: str = ""
+    s3_bucket: str = ""
+    s3_region: str = "auto"
+    s3_access_key: str = ""
+    s3_secret_key: str = ""
+    s3_prefix: str = "uploads"
+    # 公开访问基址（CDN 或桶公开域名）；留空按 endpoint/bucket 推导。SSG 要求对象可长期公开读取。
+    s3_public_url: str = ""
+    s3_force_path_style: bool = False
     # 公开站构建器；留空表示未配置，手动重建返回 enabled=false。
     site_builder_url: str = ""
     site_builder_token: str = ""

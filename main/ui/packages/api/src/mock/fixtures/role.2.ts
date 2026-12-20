@@ -9,7 +9,7 @@ export const role2 = {
   is_system: false,
   status: 'enabled',
   user_count: 2,
-  permission_count: 12,
+  permission_count: 14,
   created_at: '2025-03-02T10:00:00Z',
   permission_codes: [
     'dashboard:read',
@@ -24,5 +24,7 @@ export const role2 = {
     'resume:write',
     'inquiry:read',
     'inquiry:update',
+    'media:read',
+    'media:write',
   ],
 } satisfies RoleDetail

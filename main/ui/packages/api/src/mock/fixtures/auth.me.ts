@@ -36,10 +36,13 @@ export const authMe = {
     'dict:read',
     'dict:manage',
     'log:read',
+    'media:read',
     'media:write',
     'site:read',
     'site:rebuild',
     'backup:read',
     'backup:restore',
+    'sysvar:read',
+    'sysvar:manage',
   ],
 } satisfies CurrentUser

@@ -4,6 +4,7 @@ import {
   type ClientOptions,
   type InquiryListQuery,
   type LogListQuery,
+  type MediaListQuery,
   type PostListQuery,
   type SiteBuildListQuery,
   type SystemVarListQuery,
@@ -28,6 +29,8 @@ import type {
   LoginRequest,
   LoginResponse,
   MediaAsset,
+  MediaAssetList,
+  MediaDetail,
   MenuNode,
   MenuTree,
   NavigationTree,
@@ -71,6 +74,11 @@ export function createHttpClient(options: ClientOptions): AdminClient {
     navigation: () => request<NavigationTree>('/api/admin/navigation'),
     listPermissions: () => items<Permission>('/api/admin/permissions'),
 
+    listMedia: (query: MediaListQuery = {}) =>
+      request<MediaAssetList>('/api/admin/media', {
+        query: { page: query.page, size: query.size, q: query.q, kind: query.kind },
+      }),
+    getMedia: (id) => request<MediaDetail>(`/api/admin/media/${id}`),
     uploadMedia: async (file) => {
       const form = new FormData()
       form.append('file', file)

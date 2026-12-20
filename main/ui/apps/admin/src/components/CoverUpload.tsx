@@ -3,11 +3,13 @@ import { useRef, useState } from 'react'
 import { ApiError } from '@dx-hub/api'
 
 import { useAuth } from '@/auth/useAuth'
+import { MediaPickerDialog } from '@/components/MediaPickerDialog'
 
 export function CoverUpload({ value, onChange }: { value: string; onChange: (url: string) => void }) {
   const { client } = useAuth()
   const input = useRef<HTMLInputElement>(null)
   const [busy, setBusy] = useState(false)
+  const [picking, setPicking] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
   async function pick(file: File | undefined) {
@@ -33,6 +35,9 @@ export function CoverUpload({ value, onChange }: { value: string; onChange: (url
         <button className="btn" disabled={busy} onClick={() => input.current?.click()} type="button">
           {busy ? '上传中…' : '上传'}
         </button>
+        <button className="btn" onClick={() => setPicking(true)} type="button">
+          媒体库
+        </button>
       </div>
       <input accept="image/png,image/jpeg,image/webp,image/gif" hidden onChange={(e) => void pick(e.target.files?.[0])} ref={input} type="file" />
       {error ? (
@@ -41,6 +46,16 @@ export function CoverUpload({ value, onChange }: { value: string; onChange: (url
         </span>
       ) : null}
       {value ? <img alt="封面预览" src={value} style={{ maxHeight: 96, marginTop: 8, objectFit: 'cover', width: '100%' }} /> : null}
+      <MediaPickerDialog
+        kind="image"
+        onClose={() => setPicking(false)}
+        onSelect={(asset) => {
+          onChange(asset.url)
+          setPicking(false)
+        }}
+        open={picking}
+        title="选择封面图"
+      />
     </div>
   )
 }

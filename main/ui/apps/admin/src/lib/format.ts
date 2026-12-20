@@ -1,1 +1,1 @@
-export { fmtDate, fmtDateTime, isoToLocalInput, localInputToIso } from '@dx-hub/shared'
+export { fmtBytes, fmtDate, fmtDateTime, isoToLocalInput, localInputToIso } from '@dx-hub/shared'

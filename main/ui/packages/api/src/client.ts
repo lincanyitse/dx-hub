@@ -18,6 +18,8 @@ import type {
   LoginRequest,
   LoginResponse,
   MediaAsset,
+  MediaAssetList,
+  MediaDetail,
   MenuInput,
   MenuNode,
   MenuTree,
@@ -83,6 +85,13 @@ export interface InquiryListQuery {
   q?: string
 }
 
+export interface MediaListQuery {
+  page?: number
+  size?: number
+  q?: string
+  kind?: 'image' | 'pdf'
+}
+
 export interface AdminClient {
   initStatus(): Promise<InitStatus>
   init(body: InitRequest): Promise<LoginResponse>
@@ -101,6 +110,8 @@ export interface AdminClient {
   navigation(): Promise<NavigationTree>
   listPermissions(): Promise<Permission[]>
 
+  listMedia(query?: MediaListQuery): Promise<MediaAssetList>
+  getMedia(id: number): Promise<MediaDetail>
   uploadMedia(file: File): Promise<MediaAsset>
   deleteMedia(id: number): Promise<void>
 

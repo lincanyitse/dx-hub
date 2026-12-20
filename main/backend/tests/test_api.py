@@ -3,6 +3,7 @@ from __future__ import annotations
 from datetime import UTC, datetime, timedelta
 
 from httpx import AsyncClient
+from sqlalchemy import select
 
 from tests.conftest import auth, login
 
@@ -325,19 +326,37 @@ async def test_inquiry_notification_respects_smtp_config(client: AsyncClient, mo
     assert "已收到" in sent[1][1]
 
 
-async def test_media_upload_and_delete(client: AsyncClient, tmp_path, monkeypatch) -> None:
+async def test_media_upload_and_delete(client: AsyncClient, db_session, tmp_path, monkeypatch) -> None:
     from app.core.config import get_settings
+    from app.core.security import hash_password
+    from app.db.models import AdminUser, Role
 
     settings = get_settings()
     monkeypatch.setattr(settings, "upload_dir", str(tmp_path))
 
-    editor = await login(client, "editor@example.com")
+    viewer_role = (await db_session.execute(select(Role).where(Role.code == "viewer"))).scalar_one()
+    db_session.add(
+        AdminUser(email="viewer@example.com", display_name="只读", password_hash=hash_password("dxhub-dev-2026"), roles=[viewer_role])
+    )
+    await db_session.flush()
+
+    viewer = await login(client, "viewer@example.com")
+    assert (await client.get("/api/admin/media", headers=auth(viewer))).status_code == 403
     denied = await client.post(
         "/api/admin/media",
-        headers=auth(editor),
+        headers=auth(viewer),
         files={"file": ("a.png", b"\x89PNG", "image/png")},
     )
-    assert denied.status_code == 403  # editor 没有 media:write
+    assert denied.status_code == 403  # viewer 没有 media:read / media:write
+
+    editor = auth(await login(client, "editor@example.com"))
+    assert (await client.get("/api/admin/media", headers=editor)).status_code == 200
+    editor_upload = await client.post(
+        "/api/admin/media",
+        headers=editor,
+        files={"file": ("editor.png", b"\x89PNG", "image/png")},
+    )
+    assert editor_upload.status_code == 201, editor_upload.text
 
     admin = await login(client)
     uploaded = await client.post(
@@ -349,7 +368,7 @@ async def test_media_upload_and_delete(client: AsyncClient, tmp_path, monkeypatc
     asset = uploaded.json()
     assert asset["mime_type"] == "image/png"
     assert asset["url"].endswith(f"/uploads/{asset['url'].rsplit('/', 1)[-1]}")
-    assert len(list(tmp_path.iterdir())) == 1
+    assert len(list(tmp_path.iterdir())) == 2
 
     rejected = await client.post(
         "/api/admin/media",
@@ -360,7 +379,7 @@ async def test_media_upload_and_delete(client: AsyncClient, tmp_path, monkeypatc
 
     deleted = await client.delete(f"/api/admin/media/{asset['id']}", headers=auth(admin))
     assert deleted.status_code == 204
-    assert list(tmp_path.iterdir()) == []
+    assert len(list(tmp_path.iterdir())) == 1
     assert (await client.delete(f"/api/admin/media/{asset['id']}", headers=auth(admin))).status_code == 404
 
 

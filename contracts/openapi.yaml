@@ -1718,6 +1718,39 @@ paths:
           $ref: '#/components/responses/ValidationError'
 
   /api/admin/media:
+    get:
+      tags: [Media]
+      operationId: adminListMedia
+      summary: 媒体分页列表
+      x-required-permissions: [media:read]
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Size'
+        - name: q
+          in: query
+          required: false
+          schema:
+            type: string
+            maxLength: 100
+          description: 按原始文件名搜索
+        - name: kind
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [image, pdf]
+          description: 按媒体类型筛选
+      responses:
+        '200':
+          description: 媒体分页
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MediaAssetList'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
     post:
       tags: [Media]
       operationId: adminUploadMedia
@@ -1744,6 +1777,26 @@ paths:
           $ref: '#/components/responses/ValidationError'
 
   /api/admin/media/{id}:
+    get:
+      tags: [Media]
+      operationId: adminGetMedia
+      summary: 媒体详情与内容引用
+      x-required-permissions: [media:read]
+      parameters:
+        - $ref: '#/components/parameters/IdPath'
+      responses:
+        '200':
+          description: 媒体详情
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MediaDetail'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
     delete:
       tags: [Media]
       operationId: adminDeleteMedia
@@ -2694,19 +2747,61 @@ components:
 
     MediaAsset:
       type: object
-      required: [id, url, mime_type, size_bytes, created_at]
+      required: [id, url, original_name, mime_type, size_bytes, storage, created_at]
       properties:
         id:
           type: integer
         url:
           type: string
+        original_name:
+          type: string
         mime_type:
           type: string
         size_bytes:
           type: integer
+        storage:
+          type: string
+          enum: [local, s3]
         created_at:
           type: string
           format: date-time
+
+    MediaAssetList:
+      allOf:
+        - $ref: '#/components/schemas/PageMeta'
+        - type: object
+          required: [items, default_storage]
+          properties:
+            items:
+              type: array
+              items:
+                $ref: '#/components/schemas/MediaAsset'
+            default_storage:
+              type: string
+              enum: [local, s3]
+
+    MediaReference:
+      type: object
+      required: [target_type, id, title]
+      properties:
+        target_type:
+          type: string
+          enum: [post, work, resume]
+        id:
+          type: integer
+        title:
+          type: string
+
+    MediaDetail:
+      allOf:
+        - $ref: '#/components/schemas/MediaAsset'
+        - type: object
+          required: [references]
+          properties:
+            references:
+              type: array
+              items:
+                $ref: '#/components/schemas/MediaReference'
 
     TagInput:
       type: object
@@ -3005,6 +3100,7 @@ components:
         - site:rebuild
         - backup:read
         - backup:restore
+        - media:read
         - media:write
         - sysvar:read
         - sysvar:manage

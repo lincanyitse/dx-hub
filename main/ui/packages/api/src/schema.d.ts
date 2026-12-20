@@ -961,7 +961,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /** 媒体分页列表 */
+        get: operations["adminListMedia"];
         put?: never;
         /** 上传图片或 PDF（multipart） */
         post: operations["adminUploadMedia"];
@@ -978,7 +979,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /** 媒体详情与内容引用 */
+        get: operations["adminGetMedia"];
         put?: never;
         post?: never;
         /** 删除媒体 */
@@ -1351,10 +1353,27 @@ export interface components {
         MediaAsset: {
             id: number;
             url: string;
+            original_name: string;
             mime_type: string;
             size_bytes: number;
+            /** @enum {string} */
+            storage: "local" | "s3";
             /** Format: date-time */
             created_at: string;
+        };
+        MediaAssetList: components["schemas"]["PageMeta"] & {
+            items: components["schemas"]["MediaAsset"][];
+            /** @enum {string} */
+            default_storage: "local" | "s3";
+        };
+        MediaReference: {
+            /** @enum {string} */
+            target_type: "post" | "work" | "resume";
+            id: number;
+            title: string;
+        };
+        MediaDetail: components["schemas"]["MediaAsset"] & {
+            references: components["schemas"]["MediaReference"][];
         };
         TagInput: {
             slug: components["schemas"]["Slug"];
@@ -1470,7 +1489,7 @@ export interface components {
         /** @enum {string} */
         EntityStatus: "enabled" | "disabled";
         /** @enum {string} */
-        PermissionCode: "dashboard:read" | "work:read" | "work:write" | "post:read" | "post:write" | "post:publish" | "taxonomy:read" | "taxonomy:write" | "resume:read" | "resume:write" | "inquiry:read" | "inquiry:update" | "user:read" | "user:manage" | "role:read" | "role:manage" | "menu:read" | "menu:manage" | "dict:read" | "dict:manage" | "log:read" | "site:read" | "site:rebuild" | "backup:read" | "backup:restore" | "media:write" | "sysvar:read" | "sysvar:manage";
+        PermissionCode: "dashboard:read" | "work:read" | "work:write" | "post:read" | "post:write" | "post:publish" | "taxonomy:read" | "taxonomy:write" | "resume:read" | "resume:write" | "inquiry:read" | "inquiry:update" | "user:read" | "user:manage" | "role:read" | "role:manage" | "menu:read" | "menu:manage" | "dict:read" | "dict:manage" | "log:read" | "site:read" | "site:rebuild" | "backup:read" | "backup:restore" | "media:read" | "media:write" | "sysvar:read" | "sysvar:manage";
         /** @enum {string} */
         LogAction: "auth.login" | "auth.init" | "work.create" | "work.update" | "work.delete" | "post.create" | "post.update" | "post.delete" | "post.publish" | "post.import" | "category.create" | "category.update" | "category.delete" | "tag.create" | "tag.update" | "tag.delete" | "resume.create" | "resume.update" | "resume.delete" | "resume.set_default" | "inquiry.update_status" | "inquiry.add_note" | "user.create" | "user.update" | "user.reset_password" | "user.change_status" | "role.create" | "role.update" | "role.delete" | "role.set_permissions" | "menu.create" | "menu.update" | "menu.delete" | "dict_type.create" | "dict_type.update" | "dict_type.delete" | "dict_item.create" | "dict_item.update" | "dict_item.delete" | "media.create" | "media.delete" | "site.rebuild" | "site.update_settings" | "backup.restore" | "sysvar.create" | "sysvar.update" | "sysvar.delete";
         RoleRef: {
@@ -3946,6 +3965,37 @@ export interface operations {
             422: components["responses"]["ValidationError"];
         };
     };
+    adminListMedia: {
+        parameters: {
+            query?: {
+                /** @description 页码，从 1 开始 */
+                page?: components["parameters"]["Page"];
+                /** @description 每页条数 */
+                size?: components["parameters"]["Size"];
+                /** @description 按原始文件名搜索 */
+                q?: string;
+                /** @description 按媒体类型筛选 */
+                kind?: "image" | "pdf";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 媒体分页 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MediaAssetList"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
     adminUploadMedia: {
         parameters: {
             query?: never;
@@ -3971,6 +4021,31 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             422: components["responses"]["ValidationError"];
+        };
+    };
+    adminGetMedia: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["IdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 媒体详情 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MediaDetail"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
         };
     };
     adminDeleteMedia: {

@@ -210,7 +210,7 @@ ResumeLanguage zh-CN | en
 | group_name | text | NOT NULL |
 | sort_order | integer | NOT NULL DEFAULT 0 |
 
-共 21 条，分组为 dashboard(1) / content(7) / resume(2) / inquiry(2) / system(9)。
+共 29 条，分组为 dashboard(1) / content(7) / resume(2) / inquiry(2) / system(17)。
 
 ### role_permissions
 
@@ -306,6 +306,22 @@ API 启动时自动执行 `install-reference-data`（幂等安装权限/角色/�
 
 索引：`(target_type, target_id, created_at)`、`(created_at)`。`POST /api/public/pageviews` 仅记录已发布内容，同 IP 同内容 60 秒内去重；草稿/不存在的内容静默忽略（204）。写入统计不修改内容行，也不触发公开站重建。
 
+### media
+
+后台媒体库（「内容 → 媒体库」），支持本地磁盘与 S3 兼容对象存储。
+
+| 列 | 类型 | 说明 |
+| --- | --- | --- |
+| id | int identity | PK |
+| stored_name | varchar(80) | UNIQUE，随机 32 位 hex + 白名单后缀（PNG/JPEG/WebP/GIF/PDF） |
+| original_name | varchar(255) | 上传时的原始文件名 |
+| mime_type | varchar(80) | MIME 类型 |
+| size_bytes | int | 字节数（上限 `MAX_UPLOAD_MB`，默认 10MB） |
+| storage | varchar(16) | `local` / `s3`，记录该文件实际存储后端（存量行默认 `local`） |
+| created_at | timestamptz | 上传时间 |
+
+URL 按 `storage` 动态解析：历史 `local` 资产在切换 `STORAGE_BACKEND=s3` 后仍指向 `/uploads/<stored_name>`，S3 资产按 `S3_PUBLIC_URL`（或 endpoint/bucket）拼接公开链接；公开站 SSG 要求对象可长期公开读取。备份导出/恢复通过存储抽象读取与写入媒体内容（含 S3），`GET /api/admin/media/{id}` 会扫描文章/作品封面与正文、简历 PDF 返回引用列表。
+
 ### operation_logs
 
 | 列 | 类型 | 约束 |
@@ -327,7 +343,7 @@ API 启动时自动执行 `install-reference-data`（幂等安装权限/角色/�
 
 - 多角色权限取**并集**，只合并 `status = enabled` 的角色。
 - `*:manage` 隐含对应的 `*:read`（鉴权时 manage 满足 read 检查）。
-- 系统角色（`is_system`）运行时拥有全部 21 个权限码。
+- 系统角色（`is_system`）运行时拥有全部 29 个权限码。
 - 用户 `disabled`：登录返回 401；已登录后调用管理接口返回 401。
 - 删除/禁用保护：不能禁用自己，不能禁用最后一个启用的管理员。
 

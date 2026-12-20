@@ -1,11 +1,13 @@
-import { useEffect, useMemo, useState, type FormEvent } from 'react'
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 
-import { ApiError, type Category, type PostCreate, type PostDetail, type PostUpdate, type Tag } from '@dx-hub/api'
+import { ApiError, type Category, type MediaAsset, type PostCreate, type PostDetail, type PostUpdate, type Tag } from '@dx-hub/api'
 
-import { MenuAction } from '@/auth/guards'
+import { Can, MenuAction } from '@/auth/guards'
 import { useAuth } from '@/auth/useAuth'
 import { ConfirmDialog } from '@/components/ConfirmDialog'
+import { mediaMarkdown } from '@/components/media'
+import { MediaPickerDialog } from '@/components/MediaPickerDialog'
 import { PostPreview } from '@/components/PostPreview'
 import { isoToLocalInput, localInputToIso } from '@/lib/format'
 
@@ -65,6 +67,8 @@ export function PostEditorPage() {
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({})
   const [confirmDelete, setConfirmDelete] = useState(false)
   const [previewing, setPreviewing] = useState(false)
+  const [pickingMedia, setPickingMedia] = useState(false)
+  const bodyRef = useRef<HTMLTextAreaElement>(null)
 
   useEffect(() => {
     if (!client) return
@@ -101,6 +105,25 @@ export function PostEditorPage() {
   const set = <K extends keyof FormState>(key: K, value: FormState[K]) => {
     setForm((f) => ({ ...f, [key]: value }))
     setSaved(false)
+  }
+
+  const insertMedia = (asset: MediaAsset) => {
+    const snippet = mediaMarkdown(asset)
+    const el = bodyRef.current
+    const start = el?.selectionStart ?? form.body_md.length
+    const end = el?.selectionEnd ?? form.body_md.length
+    const before = form.body_md.slice(0, start)
+    const after = form.body_md.slice(end)
+    const prefix = before && !before.endsWith('\n') ? '\n\n' : ''
+    const suffix = after && !after.startsWith('\n') ? '\n\n' : ''
+    const inserted = `${prefix}${snippet}${suffix}`
+    const nextPos = start + inserted.length
+    set('body_md', before + inserted + after)
+    setPickingMedia(false)
+    requestAnimationFrame(() => {
+      el?.focus()
+      el?.setSelectionRange(nextPos, nextPos)
+    })
   }
 
   const counts = useMemo(() => ({ title: form.seo_title.length, desc: form.seo_description.length }), [form.seo_title, form.seo_description])
@@ -226,8 +249,21 @@ export function PostEditorPage() {
               </div>
             </div>
             <div className="field">
-              <label htmlFor="body">正文（Markdown）</label>
-              <textarea id="body" onChange={(e) => set('body_md', e.target.value)} style={{ minHeight: 320, fontFamily: 'var(--font-mono, monospace)' }} value={form.body_md} />
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+                <label htmlFor="body">正文（Markdown）</label>
+                <Can code="media:read">
+                  <button className="btn" onClick={() => setPickingMedia(true)} type="button">
+                    插入媒体
+                  </button>
+                </Can>
+              </div>
+              <textarea
+                id="body"
+                onChange={(e) => set('body_md', e.target.value)}
+                ref={bodyRef}
+                style={{ minHeight: 320, fontFamily: 'var(--font-mono, monospace)' }}
+                value={form.body_md}
+              />
             </div>
           </div>
         </section>
@@ -311,6 +347,7 @@ export function PostEditorPage() {
       />
 
       <ConfirmDialog busy={busy} message="删除后无法恢复。" onCancel={() => setConfirmDelete(false)} onConfirm={() => void remove()} open={confirmDelete} title="删除这篇文章？" />
+      <MediaPickerDialog onClose={() => setPickingMedia(false)} onSelect={insertMedia} open={pickingMedia} title="插入媒体到正文" />
     </form>
   )
 }

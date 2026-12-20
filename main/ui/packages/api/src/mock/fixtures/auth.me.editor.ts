@@ -27,5 +27,7 @@ export const authMeEditor = {
     'resume:write',
     'inquiry:read',
     'inquiry:update',
+    'media:read',
+    'media:write',
   ],
 } satisfies CurrentUser

@@ -29,7 +29,8 @@ PERMISSION_CODES: dict[str, tuple[str, str, str, int]] = {
     "site:rebuild": ("重建公开站", "system", "系统", 51),
     "backup:read": ("导出备份", "system", "系统", 52),
     "backup:restore": ("导入备份", "system", "系统", 53),
-    "media:write": ("上传媒体", "system", "系统", 49),
+    "media:read": ("查看媒体库", "system", "系统", 56),
+    "media:write": ("维护媒体", "system", "系统", 49),
     "sysvar:read": ("查看系统变量", "system", "系统", 54),
     "sysvar:manage": ("维护系统变量", "system", "系统", 55),
 }
@@ -49,6 +50,8 @@ EDITOR_PERMISSION_CODES = (
     "inquiry:read",
     "inquiry:update",
     "dashboard:read",
+    "media:read",
+    "media:write",
 )
 
 VIEWER_PERMISSION_CODES = ("dashboard:read", "work:read", "post:read", "inquiry:read")

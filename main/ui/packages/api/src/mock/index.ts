@@ -4,6 +4,7 @@ import {
   type ClientOptions,
   type InquiryListQuery,
   type LogListQuery,
+  type MediaListQuery,
   type PostListQuery,
   type SiteBuildListQuery,
   type SystemVarListQuery,
@@ -18,6 +19,8 @@ import type {
   InquiryNote,
   LoginRequest,
   LoginResponse,
+  MediaAsset,
+  MediaReference,
   MenuInput,
   NavigationTree,
   OperationLog,
@@ -44,6 +47,7 @@ import { authLoginEditor } from './fixtures/auth.login.editor'
 import { authMe } from './fixtures/auth.me'
 import { authMeEditor } from './fixtures/auth.me.editor'
 import { logsList } from './fixtures/logs.list'
+import { mediaList } from './fixtures/media.list'
 import { MOCK_BRAND, MOCK_SITE_SETTINGS } from './runtime'
 import { loadStore, persist, staticData } from './store'
 import { page } from './util'
@@ -94,7 +98,8 @@ export function createMockClient(options: ClientOptions): AdminClient {
   let currentUser: CurrentUser | null = restored ? clone(restored.includes('editor') ? authMeEditor : authMe) : null
 
   const store = loadStore()
-  let mediaSeq = 100
+  const mediaItems: MediaAsset[] = clone(mediaList)
+  let mediaSeq = Math.max(...mediaItems.map((m) => m.id))
   // 初始化标记只存在当前浏览器；首个管理员创建后即视为已初始化。
   let initialized = sessionStorage.getItem('dxh.mock.initialized') === '1'
   const logs: OperationLog[] = clone(logsList.items)
@@ -234,20 +239,50 @@ export function createMockClient(options: ClientOptions): AdminClient {
       return delay(staticData.permissions())
     },
 
+    async listMedia(query: MediaListQuery = {}) {
+      requirePerm('media:read')
+      const list = mediaItems
+        .filter((m) => (query.kind === 'image' ? m.mime_type.startsWith('image/') : query.kind === 'pdf' ? m.mime_type === 'application/pdf' : true))
+        .filter((m) => (!query.q ? true : m.original_name.toLowerCase().includes(query.q.toLowerCase())))
+        .sort((a, b) => b.created_at.localeCompare(a.created_at) || b.id - a.id)
+      return delay({ ...page(list, query.page, query.size), default_storage: 'local' as const })
+    },
+
+    async getMedia(id) {
+      requirePerm('media:read')
+      const asset = mediaItems.find((m) => m.id === id)
+      if (!asset) throw new ApiError(404, '媒体不存在')
+      const needle = `/${asset.url.split('/').pop() ?? ''}`
+      const references: MediaReference[] = [
+        ...store.posts.filter((p) => p.cover_url?.includes(needle) || p.body_md?.includes(needle)).map((p) => ({ target_type: 'post' as const, id: p.id, title: p.title })),
+        ...store.works.filter((w) => w.cover_url?.includes(needle) || w.body_md?.includes(needle)).map((w) => ({ target_type: 'work' as const, id: w.id, title: w.title })),
+        ...store.resumes.filter((r) => r.pdf_url?.includes(needle)).map((r) => ({ target_type: 'resume' as const, id: r.id, title: r.full_name })),
+      ]
+      return delay({ ...asset, references })
+    },
+
     async uploadMedia(file) {
       requirePerm('media:write')
-      const asset = {
+      const asset: MediaAsset = {
         id: ++mediaSeq,
         url: URL.createObjectURL(file),
+        original_name: file.name,
         mime_type: file.type || 'application/octet-stream',
         size_bytes: file.size,
+        storage: 'local',
         created_at: now(),
       }
+      mediaItems.unshift(asset)
+      log('media.create', 'media', String(asset.id), `上传媒体 ${asset.original_name}`)
       return delay(asset)
     },
 
-    async deleteMedia(_id) {
+    async deleteMedia(id) {
       requirePerm('media:write')
+      const idx = mediaItems.findIndex((m) => m.id === id)
+      if (idx < 0) throw new ApiError(404, '媒体不存在')
+      const [removed] = mediaItems.splice(idx, 1)
+      log('media.delete', 'media', String(id), `删除媒体 ${removed.original_name}`)
       return delay(undefined)
     },
 

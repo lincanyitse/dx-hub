@@ -8,6 +8,7 @@ import { InitPage } from '@/pages/InitPage'
 import { InquiriesListPage } from '@/pages/inquiries/InquiriesListPage'
 import { InquiryDetailPage } from '@/pages/inquiries/InquiryDetailPage'
 import { LoginPage } from '@/pages/login/LoginPage'
+import { MediaLibraryPage } from '@/pages/media/MediaLibraryPage'
 import { NotFoundPage } from '@/pages/NotFoundPage'
 import { PostEditorPage } from '@/pages/posts/PostEditorPage'
 import { PostsListPage } from '@/pages/posts/PostsListPage'
@@ -109,6 +110,15 @@ export const router = createBrowserRouter(
               element: (
                 <RequirePermission codes={['post:read']}>
                   <PostEditorPage />
+                </RequirePermission>
+              ),
+            },
+
+            {
+              path: '/media',
+              element: (
+                <RequirePermission codes={['media:read']}>
+                  <MediaLibraryPage />
                 </RequirePermission>
               ),
             },

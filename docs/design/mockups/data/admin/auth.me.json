@@ -32,6 +32,14 @@
     "menu:manage",
     "dict:read",
     "dict:manage",
-    "log:read"
+    "log:read",
+    "media:read",
+    "media:write",
+    "site:read",
+    "site:rebuild",
+    "backup:read",
+    "backup:restore",
+    "sysvar:read",
+    "sysvar:manage"
   ]
 }

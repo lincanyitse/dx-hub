@@ -5,6 +5,7 @@ description = "dx-hub HTTP API"
 requires-python = ">=3.12"
 dependencies = [
   "alembic>=1.16.5",
+  "boto3>=1.35.0",
   "email-validator>=2.3.0",
   "fastapi>=0.121.0",
   "httpx>=0.28.1",
@@ -20,6 +21,7 @@ dependencies = [
 
 [dependency-groups]
 dev = [
+  "boto3-stubs[s3]>=1.35.0",
   "mypy>=1.18.2",
   "pixeltable-pgserver>=0.7.0",
   "pytest>=8.4.2",

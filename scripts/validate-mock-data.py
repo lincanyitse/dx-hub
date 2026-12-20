@@ -74,6 +74,7 @@ PAGE_PERMS = {
     "dashboard.html": ["dashboard:read"],
     "works.html": ["work:read"],
     "blog.html": ["post:read"],
+    "media.html": ["media:read"],
     "inquiries.html": ["inquiry:read"],
     "resume-list.html": ["resume:read"],
     "users.html": ["user:read"],
@@ -183,8 +184,8 @@ def main():
         errors.append("admin 角色权限应为全部权限码")
     editor_role = loaded.get("admin/role.2", {})
     editor_codes = set(editor_role.get("permission_codes", []))
-    if len(editor_codes) != 12:
-        errors.append(f"editor 角色应有 12 条权限，实际 {len(editor_codes)}")
+    if len(editor_codes) != 14:
+        errors.append(f"editor 角色应有 14 条权限，实际 {len(editor_codes)}")
     if any(c.startswith(("user:", "role:", "menu:", "dict:", "log:")) for c in editor_codes):
         errors.append("editor 角色不应包含 system 组权限")
 

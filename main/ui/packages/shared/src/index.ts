@@ -26,6 +26,13 @@ export function yearOf(iso: string | null | undefined): number | null {
   return toDate(iso)?.getFullYear() ?? null
 }
 
+export function fmtBytes(bytes: number): string {
+  if (!Number.isFinite(bytes) || bytes < 0) return '—'
+  if (bytes < 1024) return `${bytes} B`
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`
+}
+
 /** datetime-local input value -> RFC3339, empty -> null */
 export function localInputToIso(value: string): string | null {
   if (!value) return null

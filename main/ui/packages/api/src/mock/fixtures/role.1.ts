@@ -9,7 +9,7 @@ export const role1 = {
   is_system: true,
   status: 'enabled',
   user_count: 1,
-  permission_count: 21,
+  permission_count: 29,
   created_at: '2025-01-05T00:00:00Z',
   permission_codes: [
     'dashboard:read',
@@ -33,6 +33,7 @@ export const role1 = {
     'dict:read',
     'dict:manage',
     'log:read',
+    'media:read',
     'media:write',
     'site:read',
     'site:rebuild',

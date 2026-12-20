@@ -198,9 +198,26 @@ class PublicSiteInfo(BaseModel):
 class MediaAsset(BaseModel):
     id: int
     url: str
+    original_name: str
     mime_type: str
     size_bytes: int
+    storage: Literal["local", "s3"]
     created_at: datetime
+
+
+class MediaAssetList(Page[MediaAsset]):
+    # 当前默认上传后端，供后台页头展示。
+    default_storage: Literal["local", "s3"]
+
+
+class MediaReference(BaseModel):
+    target_type: Literal["post", "work", "resume"]
+    id: int
+    title: str
+
+
+class MediaDetail(MediaAsset):
+    references: list[MediaReference]
 
 
 class SiteBuildStatus(BaseModel):

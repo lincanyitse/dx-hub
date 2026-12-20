@@ -23,6 +23,8 @@
     "resume:read",
     "resume:write",
     "inquiry:read",
-    "inquiry:update"
+    "inquiry:update",
+    "media:read",
+    "media:write"
   ]
 }

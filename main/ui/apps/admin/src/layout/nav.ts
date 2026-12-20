@@ -17,6 +17,7 @@ const ROUTES: Record<string, string> = {
   'dashboard.html': '/',
   'works.html': '/works',
   'blog.html': '/posts',
+  'media.html': '/media',
   'inquiries.html': '/inquiries',
   'resume-list.html': '/resumes',
   'users.html': '/system/users',

@@ -151,8 +151,15 @@ export const permissionsList = {
       sort_order: 9,
     },
     {
+      code: 'media:read',
+      name: '查看媒体库',
+      group_code: 'system',
+      group_name: '系统',
+      sort_order: 10,
+    },
+    {
       code: 'media:write',
-      name: '上传媒体',
+      name: '维护媒体',
       group_code: 'system',
       group_name: '系统',
       sort_order: 10,
