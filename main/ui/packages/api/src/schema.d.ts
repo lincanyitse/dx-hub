@@ -937,6 +937,64 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/public/media/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * 私有媒体实时签名跳转
+         * @description 私有 S3 媒体返回 302 跳转到短效预签名 URL；本地媒体 302 到 /uploads/。
+         */
+        get: operations["publicGetMediaRedirect"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/storage/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 获取存储设置（密钥脱敏） */
+        get: operations["adminGetStorageSettings"];
+        /**
+         * 保存存储设置
+         * @description secret_key 留空或传掩码表示不修改；rewrite_links=true 时把旧公开媒体链接替换为站内签名跳转地址。
+         */
+        put: operations["adminUpdateStorageSettings"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/storage/test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 测试 S3 连接与读写权限 */
+        post: operations["adminTestStorage"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/public/inquiries": {
         parameters: {
             query?: never;
@@ -1365,6 +1423,60 @@ export interface components {
             items: components["schemas"]["MediaAsset"][];
             /** @enum {string} */
             default_storage: "local" | "s3";
+            /** @enum {string} */
+            access_policy: "public" | "private";
+        };
+        StorageSettingsInput: {
+            /** @enum {string} */
+            backend: "local" | "s3";
+            /** @default 10 */
+            max_upload_mb: number;
+            s3_endpoint?: string;
+            s3_bucket?: string;
+            /** @default auto */
+            s3_region: string;
+            s3_access_key?: string;
+            /** @description 留空或传 ******** 表示保持原密钥不变 */
+            s3_secret_key?: string;
+            /** @default uploads */
+            s3_prefix: string;
+            s3_public_url?: string;
+            /** @default false */
+            s3_force_path_style: boolean;
+            /**
+             * @default public
+             * @enum {string}
+             */
+            access_policy: "public" | "private";
+            /** @default 300 */
+            presign_ttl_seconds: number;
+            /** @default false */
+            rewrite_links: boolean;
+        };
+        StorageSettingsOut: {
+            /** @enum {string} */
+            backend: "local" | "s3";
+            max_upload_mb: number;
+            s3_endpoint: string;
+            s3_bucket: string;
+            s3_region: string;
+            s3_access_key: string;
+            /** @description 已设置时固定返回 ******** */
+            s3_secret_key: string;
+            s3_prefix: string;
+            s3_public_url: string;
+            s3_force_path_style: boolean;
+            /** @enum {string} */
+            access_policy: "public" | "private";
+            presign_ttl_seconds: number;
+            s3_configured: boolean;
+            /** Format: date-time */
+            updated_at: string;
+        };
+        StorageTestResult: {
+            ok: boolean;
+            message: string;
+            latency_ms: number;
         };
         MediaReference: {
             /** @enum {string} */
@@ -1489,9 +1601,9 @@ export interface components {
         /** @enum {string} */
         EntityStatus: "enabled" | "disabled";
         /** @enum {string} */
-        PermissionCode: "dashboard:read" | "work:read" | "work:write" | "post:read" | "post:write" | "post:publish" | "taxonomy:read" | "taxonomy:write" | "resume:read" | "resume:write" | "inquiry:read" | "inquiry:update" | "user:read" | "user:manage" | "role:read" | "role:manage" | "menu:read" | "menu:manage" | "dict:read" | "dict:manage" | "log:read" | "site:read" | "site:rebuild" | "backup:read" | "backup:restore" | "media:read" | "media:write" | "sysvar:read" | "sysvar:manage";
+        PermissionCode: "dashboard:read" | "work:read" | "work:write" | "post:read" | "post:write" | "post:publish" | "taxonomy:read" | "taxonomy:write" | "resume:read" | "resume:write" | "inquiry:read" | "inquiry:update" | "user:read" | "user:manage" | "role:read" | "role:manage" | "menu:read" | "menu:manage" | "dict:read" | "dict:manage" | "log:read" | "site:read" | "site:rebuild" | "backup:read" | "backup:restore" | "media:read" | "media:write" | "sysvar:read" | "sysvar:manage" | "storage:read" | "storage:manage";
         /** @enum {string} */
-        LogAction: "auth.login" | "auth.init" | "work.create" | "work.update" | "work.delete" | "post.create" | "post.update" | "post.delete" | "post.publish" | "post.import" | "category.create" | "category.update" | "category.delete" | "tag.create" | "tag.update" | "tag.delete" | "resume.create" | "resume.update" | "resume.delete" | "resume.set_default" | "inquiry.update_status" | "inquiry.add_note" | "user.create" | "user.update" | "user.reset_password" | "user.change_status" | "role.create" | "role.update" | "role.delete" | "role.set_permissions" | "menu.create" | "menu.update" | "menu.delete" | "dict_type.create" | "dict_type.update" | "dict_type.delete" | "dict_item.create" | "dict_item.update" | "dict_item.delete" | "media.create" | "media.delete" | "site.rebuild" | "site.update_settings" | "backup.restore" | "sysvar.create" | "sysvar.update" | "sysvar.delete";
+        LogAction: "auth.login" | "auth.init" | "work.create" | "work.update" | "work.delete" | "post.create" | "post.update" | "post.delete" | "post.publish" | "post.import" | "category.create" | "category.update" | "category.delete" | "tag.create" | "tag.update" | "tag.delete" | "resume.create" | "resume.update" | "resume.delete" | "resume.set_default" | "inquiry.update_status" | "inquiry.add_note" | "user.create" | "user.update" | "user.reset_password" | "user.change_status" | "role.create" | "role.update" | "role.delete" | "role.set_permissions" | "menu.create" | "menu.update" | "menu.delete" | "dict_type.create" | "dict_type.update" | "dict_type.delete" | "dict_item.create" | "dict_item.update" | "dict_item.delete" | "media.create" | "media.delete" | "site.rebuild" | "site.update_settings" | "backup.restore" | "sysvar.create" | "sysvar.update" | "sysvar.delete" | "storage.update" | "storage.test";
         RoleRef: {
             id: number;
             code: string;
@@ -3938,6 +4050,105 @@ export interface operations {
             };
             422: components["responses"]["ValidationError"];
             429: components["responses"]["TooManyRequests"];
+        };
+    };
+    publicGetMediaRedirect: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["IdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 跳转到实际文件地址 */
+            302: {
+                headers: {
+                    Location?: string;
+                    "Cache-Control"?: string;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            404: components["responses"]["NotFound"];
+        };
+    };
+    adminGetStorageSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 存储设置 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StorageSettingsOut"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    adminUpdateStorageSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StorageSettingsInput"];
+            };
+        };
+        responses: {
+            /** @description 已保存 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StorageSettingsOut"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    adminTestStorage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StorageSettingsInput"];
+            };
+        };
+        responses: {
+            /** @description 测试结果 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StorageTestResult"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["ValidationError"];
         };
     };
     publicCreateInquiry: {

@@ -350,6 +350,30 @@ class SiteBuilderSettings(Base):
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
 
 
+class StorageSettings(TimestampMixin, Base):
+    __tablename__ = "storage_settings"
+    __table_args__ = (
+        CheckConstraint("backend IN ('local','s3')", name="storage_settings_backend_check"),
+        CheckConstraint("access_policy IN ('public','private')", name="storage_settings_policy_check"),
+        CheckConstraint("max_upload_mb BETWEEN 1 AND 1024", name="storage_settings_max_upload_check"),
+        CheckConstraint("presign_ttl_seconds BETWEEN 60 AND 3600", name="storage_settings_presign_ttl_check"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    backend: Mapped[str] = mapped_column(String(16), default="local", server_default=text("'local'"))
+    max_upload_mb: Mapped[int] = mapped_column(Integer, default=10, server_default=text("10"))
+    s3_endpoint: Mapped[str] = mapped_column(String(255), default="", server_default=text("''"))
+    s3_bucket: Mapped[str] = mapped_column(String(128), default="", server_default=text("''"))
+    s3_region: Mapped[str] = mapped_column(String(64), default="auto", server_default=text("'auto'"))
+    s3_access_key: Mapped[str] = mapped_column(String(255), default="", server_default=text("''"))
+    s3_secret_key: Mapped[str] = mapped_column(String(255), default="", server_default=text("''"))
+    s3_prefix: Mapped[str] = mapped_column(String(128), default="uploads", server_default=text("'uploads'"))
+    s3_public_url: Mapped[str] = mapped_column(String(512), default="", server_default=text("''"))
+    s3_force_path_style: Mapped[bool] = mapped_column(Boolean, default=False, server_default=text("false"))
+    access_policy: Mapped[str] = mapped_column(String(16), default="public", server_default=text("'public'"))
+    presign_ttl_seconds: Mapped[int] = mapped_column(Integer, default=300, server_default=text("300"))
+
+
 class PageView(Base):
     __tablename__ = "page_views"
     __table_args__ = (

@@ -7,12 +7,13 @@ from collections import defaultdict
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Query, Request, Response
+from fastapi.responses import RedirectResponse
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.config import get_settings
+from app.core.config import Settings, get_settings
 from app.core.errors import AppError
-from app.db.models import Category, DictItem, DictType, Inquiry, PageView, Post, Resume, SiteBuilderSettings, SystemVar, Tag, Work
+from app.db.models import Category, DictItem, DictType, Inquiry, Media, PageView, Post, Resume, SiteBuilderSettings, SystemVar, Tag, Work
 from app.db.session import get_session
 from app.schemas.common import Items
 from app.schemas.content import Category as CategoryOut
@@ -48,6 +49,7 @@ from app.services.serialize import (
     work_detail,
     work_summary,
 )
+from app.services.storage import resolve_storage_config, s3_private_redirect
 
 router = APIRouter(prefix="/public", tags=["Public"])
 
@@ -299,6 +301,26 @@ async def track_page_view(
     )
     await session.commit()
     return Response(status_code=204)
+
+
+# ---- media redirect ------------------------------------------------------
+
+
+@router.get("/media/{id}", operation_id="publicGetMediaRedirect", status_code=302)
+async def get_media_redirect(
+    id: int,
+    session: Session,
+    settings: Settings = Depends(get_settings),
+) -> RedirectResponse:
+    """私有 S3 媒体实时签发短效预签名 URL 并 302 跳转；签名纯本地计算，不套用询盘限流。"""
+    asset = await session.get(Media, id)
+    if asset is None:
+        raise AppError(404, "媒体不存在")
+    if asset.storage == "s3":
+        config = await resolve_storage_config(session, settings)
+        url, cache_control = s3_private_redirect(config, asset.stored_name)
+        return RedirectResponse(url=url, status_code=302, headers={"Cache-Control": cache_control})
+    return RedirectResponse(url=f"/uploads/{asset.stored_name}", status_code=302)
 
 
 # ---- inquiry -------------------------------------------------------------

@@ -40,6 +40,8 @@
     "backup:read",
     "backup:restore",
     "sysvar:read",
-    "sysvar:manage"
+    "sysvar:manage",
+    "storage:read",
+    "storage:manage"
   ]
 }

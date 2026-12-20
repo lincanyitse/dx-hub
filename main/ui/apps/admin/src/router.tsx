@@ -22,6 +22,7 @@ import { MenusPage } from '@/pages/system/MenusPage'
 import { RoleEditorPage } from '@/pages/system/RoleEditorPage'
 import { RolesListPage } from '@/pages/system/RolesListPage'
 import { SitePage } from '@/pages/system/SitePage'
+import { StoragePage } from '@/pages/system/StoragePage'
 import { SystemVarsPage } from '@/pages/system/SystemVarsPage'
 import { UserEditorPage } from '@/pages/system/UserEditorPage'
 import { UsersListPage } from '@/pages/system/UsersListPage'
@@ -266,6 +267,14 @@ export const router = createBrowserRouter(
               element: (
                 <RequirePermission codes={['sysvar:read']}>
                   <SystemVarsPage />
+                </RequirePermission>
+              ),
+            },
+            {
+              path: '/system/storage',
+              element: (
+                <RequirePermission codes={['storage:read']}>
+                  <StoragePage />
                 </RequirePermission>
               ),
             },

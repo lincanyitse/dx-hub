@@ -132,6 +132,8 @@ LOG_ACTIONS = (
     "sysvar.create",
     "sysvar.update",
     "sysvar.delete",
+    "storage.update",
+    "storage.test",
 )
 
 PermissionCode = Literal[ALL_PERMISSION_CODES]  # type: ignore[valid-type]

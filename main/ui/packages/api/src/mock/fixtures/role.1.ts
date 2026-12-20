@@ -9,7 +9,7 @@ export const role1 = {
   is_system: true,
   status: 'enabled',
   user_count: 1,
-  permission_count: 29,
+  permission_count: 31,
   created_at: '2025-01-05T00:00:00Z',
   permission_codes: [
     'dashboard:read',
@@ -41,5 +41,7 @@ export const role1 = {
     'backup:restore',
     'sysvar:read',
     'sysvar:manage',
+    'storage:read',
+    'storage:manage',
   ],
 } satisfies RoleDetail

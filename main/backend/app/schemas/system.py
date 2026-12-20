@@ -206,8 +206,9 @@ class MediaAsset(BaseModel):
 
 
 class MediaAssetList(Page[MediaAsset]):
-    # 当前默认上传后端，供后台页头展示。
+    # 当前默认上传后端与访问策略，供后台页头展示。
     default_storage: Literal["local", "s3"]
+    access_policy: Literal["public", "private"]
 
 
 class MediaReference(BaseModel):
@@ -218,6 +219,76 @@ class MediaReference(BaseModel):
 
 class MediaDetail(MediaAsset):
     references: list[MediaReference]
+
+
+SECRET_MASK = "********"
+
+
+class StorageSettingsInput(BaseModel):
+    backend: Literal["local", "s3"] = "local"
+    max_upload_mb: int = Field(default=10, ge=1, le=1024)
+    s3_endpoint: str = Field(default="", max_length=255)
+    s3_bucket: str = Field(default="", max_length=128)
+    s3_region: str = Field(default="auto", max_length=64)
+    s3_access_key: str = Field(default="", max_length=255)
+    s3_secret_key: str = Field(default="", max_length=255)
+    s3_prefix: str = Field(default="uploads", max_length=128)
+    s3_public_url: str = Field(default="", max_length=512)
+    s3_force_path_style: bool = False
+    access_policy: Literal["public", "private"] = "public"
+    presign_ttl_seconds: int = Field(default=300, ge=60, le=3600)
+    # 从公开切换到私有时，是否把正文/封面里的旧公开链接替换为站内签名跳转地址。
+    rewrite_links: bool = False
+
+    @field_validator("s3_endpoint", "s3_bucket", "s3_region", "s3_access_key", "s3_prefix", "s3_public_url")
+    @classmethod
+    def _strip(cls, value: str) -> str:
+        return value.strip()
+
+    @field_validator("s3_prefix")
+    @classmethod
+    def _clean_prefix(cls, value: str) -> str:
+        cleaned = value.strip("/")
+        if ".." in cleaned:
+            raise ValueError("路径前缀不合法")
+        return cleaned
+
+    @field_validator("s3_endpoint", "s3_public_url")
+    @classmethod
+    def _valid_url(cls, value: str) -> str:
+        if value and not value.startswith(("http://", "https://")):
+            raise ValueError("需以 http:// 或 https:// 开头")
+        return value.rstrip("/")
+
+    @model_validator(mode="after")
+    def _check_s3_required(self) -> StorageSettingsInput:
+        if self.backend == "s3" and (not self.s3_bucket or not self.s3_access_key):
+            raise ValueError("使用 S3 存储时必须填写 Bucket 与 AccessKey")
+        return self
+
+
+class StorageSettingsOut(BaseModel):
+    backend: Literal["local", "s3"]
+    max_upload_mb: int
+    s3_endpoint: str
+    s3_bucket: str
+    s3_region: str
+    s3_access_key: str
+    # 只返回掩码，绝不输出明文密钥。
+    s3_secret_key: str
+    s3_prefix: str
+    s3_public_url: str
+    s3_force_path_style: bool
+    access_policy: Literal["public", "private"]
+    presign_ttl_seconds: int
+    s3_configured: bool
+    updated_at: datetime
+
+
+class StorageTestResult(BaseModel):
+    ok: bool
+    message: str
+    latency_ms: int
 
 
 class SiteBuildStatus(BaseModel):

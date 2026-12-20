@@ -59,7 +59,7 @@ from app.schemas.backup import (
 from app.schemas.system import SiteBuilderSettingsInput
 from app.services import site_builder
 from app.services.serialize import utc_now
-from app.services.storage import get_storage
+from app.services.storage import get_storage, resolve_storage_config
 
 logger = logging.getLogger(__name__)
 
@@ -86,12 +86,13 @@ async def _export_data(session: AsyncSession, settings: Settings) -> BackupData:
     settings_row = (await session.execute(select(SiteBuilderSettings).order_by(SiteBuilderSettings.id).limit(1))).scalar_one_or_none()
 
     menu_by_id = {m.id: m.code for m in menus}
+    storage_config = await resolve_storage_config(session, settings)
 
     async def media_out(asset: Media) -> BackupMedia:
         content: str | None = None
         try:
-            raw = await get_storage(settings, asset.storage).read(asset.stored_name)
-            if raw is not None and len(raw) <= settings.max_upload_mb * 1024 * 1024:
+            raw = await get_storage(storage_config, asset.storage).read(asset.stored_name)
+            if raw is not None and len(raw) <= storage_config.max_upload_mb * 1024 * 1024:
                 content = base64.b64encode(raw).decode("ascii")
         except OSError:
             content = None
@@ -717,7 +718,8 @@ async def _restore_system_vars(session: AsyncSession, data: BackupData, created:
 
 
 async def _restore_media(session: AsyncSession, data: BackupData, settings: Settings, created: BackupCounts, updated: BackupCounts) -> None:
-    storage = get_storage(settings)
+    storage_config = await resolve_storage_config(session, settings)
+    storage = get_storage(storage_config)
     for item in data.media:
         asset = (await session.execute(select(Media).where(Media.stored_name == item.stored_name))).scalar_one_or_none()
         if asset is None:
@@ -726,7 +728,7 @@ async def _restore_media(session: AsyncSession, data: BackupData, settings: Sett
                 original_name=item.original_name,
                 mime_type=item.mime_type,
                 size_bytes=item.size_bytes,
-                storage=settings.storage_backend,
+                storage=storage_config.backend,
             )
             if item.created_at is not None:
                 asset.created_at = item.created_at
@@ -744,11 +746,11 @@ async def _restore_media(session: AsyncSession, data: BackupData, settings: Sett
                 raw = base64.b64decode(item.content_base64, validate=True)
             except (binascii.Error, ValueError) as exc:
                 raise AppError(422, f"媒体「{item.stored_name}」内容不是合法的 base64") from exc
-            if len(raw) > settings.max_upload_mb * 1024 * 1024:
+            if len(raw) > storage_config.max_upload_mb * 1024 * 1024:
                 raise AppError(422, f"媒体「{item.stored_name}」超过大小上限")
             if not await storage.exists(item.stored_name):
                 await storage.put(item.stored_name, raw, item.mime_type)
-                asset.storage = settings.storage_backend
+                asset.storage = storage_config.backend
     await session.flush()
 
 

@@ -46,6 +46,7 @@ import type {
   SiteBuilderSettings,
   SiteBuildRunList,
   SiteBuildStatus,
+  StorageSettingsOut,
   SystemVar,
   SystemVarList,
   Tag,
@@ -95,6 +96,10 @@ export function createHttpClient(options: ClientOptions): AdminClient {
       return payload as MediaAsset
     },
     deleteMedia: (id) => request<void>(`/api/admin/media/${id}`, { method: 'DELETE' }),
+
+    storageSettings: () => request<StorageSettingsOut>('/api/admin/storage/settings'),
+    updateStorageSettings: (body) => request<StorageSettingsOut>('/api/admin/storage/settings', { method: 'PUT', body }),
+    testStorage: (body) => request('/api/admin/storage/test', { method: 'POST', body }),
 
     getLayoutPreference: () =>
       request<LayoutPreference>('/api/admin/preferences/layout').catch((e) => {

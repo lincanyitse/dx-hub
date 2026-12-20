@@ -278,7 +278,10 @@ Windows 下必须用 `python -m app.run` 启动（Selector 事件循环），直
 复制 `.env.example` 为 `.env`，按本地环境填写。`.env` 不进入版本库。常用配置包括站点地址、邮件、会话密钥与媒体存储：
 
 - `STORAGE_BACKEND=local`（默认）：媒体写入 `dxhub-uploads` 卷，通过 `/uploads/` 访问。
-- `STORAGE_BACKEND=s3`：媒体写入 S3 兼容对象存储，需配置 `S3_BUCKET`、`S3_ACCESS_KEY`、`S3_SECRET_KEY`，可选 `S3_ENDPOINT`（MinIO/R2/OSS）、`S3_PREFIX`、`S3_PUBLIC_URL`（CDN 或公开域名）、`S3_FORCE_PATH_STYLE`。公开站为 SSG，桶或 CDN 需允许长期公开读取（public-read）。切换到 S3 后，此前上传的本地媒体仍按 `local` 后端正常访问、删除与备份。
+- `STORAGE_BACKEND=s3`：媒体写入 S3 兼容对象存储，需配置 `S3_BUCKET`、`S3_ACCESS_KEY`、`S3_SECRET_KEY`，可选 `S3_ENDPOINT`（MinIO/R2/OSS）、`S3_PREFIX`、`S3_PUBLIC_URL`（CDN 或公开域名）、`S3_FORCE_PATH_STYLE`。也可在后台「系统 → 存储设置」直接切换后端、修改配置并测试连接（数据库配置优先于 `.env`，保存即生效；密钥脱敏存储且不进入备份）。
+  - **公开模式（默认）**：媒体使用固定公开链接（桶/前缀需允许公开读取，或套 CDN），SEO、RSS 与缓存友好。
+  - **私有模式**：S3 桶保持完全私有，媒体 URL 返回站内 `/api/public/media/{id}`，访问时实时签发短效预签名 URL 并 302 跳转，无需靠定时重建刷新链接。
+  - 切换到 S3 后，此前上传的本地媒体仍按 `local` 后端正常访问、删除与备份。
 
 ## 部署
 

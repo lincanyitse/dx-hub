@@ -210,7 +210,7 @@ ResumeLanguage zh-CN | en
 | group_name | text | NOT NULL |
 | sort_order | integer | NOT NULL DEFAULT 0 |
 
-共 29 条，分组为 dashboard(1) / content(7) / resume(2) / inquiry(2) / system(17)。
+共 31 条，分组为 dashboard(1) / content(7) / resume(2) / inquiry(2) / system(19)。
 
 ### role_permissions
 
@@ -320,7 +320,27 @@ API 启动时自动执行 `install-reference-data`（幂等安装权限/角色/�
 | storage | varchar(16) | `local` / `s3`，记录该文件实际存储后端（存量行默认 `local`） |
 | created_at | timestamptz | 上传时间 |
 
-URL 按 `storage` 动态解析：历史 `local` 资产在切换 `STORAGE_BACKEND=s3` 后仍指向 `/uploads/<stored_name>`，S3 资产按 `S3_PUBLIC_URL`（或 endpoint/bucket）拼接公开链接；公开站 SSG 要求对象可长期公开读取。备份导出/恢复通过存储抽象读取与写入媒体内容（含 S3），`GET /api/admin/media/{id}` 会扫描文章/作品封面与正文、简历 PDF 返回引用列表。
+URL 按 `storage` 动态解析：历史 `local` 资产在切换 S3 后仍指向 `/uploads/<stored_name>`；S3 资产按 `storage_settings.access_policy` 生成链接——`public` 模式拼接 `s3_public_url`（或 endpoint/bucket）固定公开地址，`private` 模式返回站内 `/api/public/media/{id}`（访问时实时签发 `presign_ttl_seconds` 短效预签名 URL 并 302 跳转，桶可保持完全私有）。备份导出/恢复通过存储抽象读取与写入媒体内容（含 S3），`GET /api/admin/media/{id}` 会扫描文章/作品封面与正文、简历 PDF 返回引用列表。
+
+### storage_settings
+
+单行存储配置表（「系统 → 存储设置」），首次读取时从环境变量（`STORAGE_BACKEND`、`MAX_UPLOAD_MB`、`S3_*`）初始化，之后以数据库为准、保存即生效。
+
+| 列 | 类型 | 说明 |
+| --- | --- | --- |
+| id | int identity | PK（单行） |
+| backend | varchar(16) | `local` / `s3` |
+| max_upload_mb | int | 上传大小上限（1–1024 MB） |
+| s3_endpoint / s3_bucket / s3_region | varchar | S3 兼容服务地址、桶名、区域（默认 `auto`） |
+| s3_access_key / s3_secret_key | varchar | 凭证；`s3_secret_key` 接口只返回掩码 `********`，留空/掩码保存不覆盖 |
+| s3_prefix | varchar(128) | 对象 key 前缀（默认 `uploads`） |
+| s3_public_url | varchar(512) | 公开访问基址 / CDN 域名（`public` 策略使用） |
+| s3_force_path_style | bool | Path-style 寻址（MinIO 等场景） |
+| access_policy | varchar(16) | `public`（固定公开链接）/ `private`（302 实时签名跳转） |
+| presign_ttl_seconds | int | 私有模式预签名有效期（60–3600 秒，默认 300） |
+| created_at / updated_at | timestamptz | NOT NULL；变更纳入公开站构建指纹 |
+
+**不进入备份导出/恢复**：存储凭证属于部署环境配置，避免备份泄露密钥或测试机备份覆盖线上桶配置。
 
 ### operation_logs
 
@@ -343,7 +363,7 @@ URL 按 `storage` 动态解析：历史 `local` 资产在切换 `STORAGE_BACKEND
 
 - 多角色权限取**并集**，只合并 `status = enabled` 的角色。
 - `*:manage` 隐含对应的 `*:read`（鉴权时 manage 满足 read 检查）。
-- 系统角色（`is_system`）运行时拥有全部 29 个权限码。
+- 系统角色（`is_system`）运行时拥有全部 31 个权限码。
 - 用户 `disabled`：登录返回 401；已登录后调用管理接口返回 401。
 - 删除/禁用保护：不能禁用自己，不能禁用最后一个启用的管理员。
 

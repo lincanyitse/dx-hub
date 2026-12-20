@@ -32,6 +32,8 @@ import type {
   ResumeDetail,
   ResumeUpdate,
   RoleInput,
+  StorageSettingsInput,
+  StorageSettingsOut,
   SystemVarCreate,
   SystemVarUpdate,
   Tag,
@@ -83,6 +85,33 @@ function persistMenuTree(): void {
 
 let menuTree: NavigationTree['items'] = []
 
+const STORAGE_KEY = 'dxh.mock.storage'
+
+function loadStorageCfg(): StorageSettingsOut {
+  try {
+    const raw = sessionStorage.getItem(STORAGE_KEY)
+    if (raw) return JSON.parse(raw) as StorageSettingsOut
+  } catch {
+    /* storage unavailable */
+  }
+  return {
+    backend: 'local',
+    max_upload_mb: 10,
+    s3_endpoint: '',
+    s3_bucket: '',
+    s3_region: 'auto',
+    s3_access_key: '',
+    s3_secret_key: '',
+    s3_prefix: 'uploads',
+    s3_public_url: '',
+    s3_force_path_style: false,
+    access_policy: 'public',
+    presign_ttl_seconds: 300,
+    s3_configured: false,
+    updated_at: now(),
+  }
+}
+
 function findMenu(nodes: NavigationTree['items'], id: number): NavigationTree['items'][number] | null {
   for (const node of nodes) {
     if (node.id === id) return node
@@ -100,6 +129,7 @@ export function createMockClient(options: ClientOptions): AdminClient {
   const store = loadStore()
   const mediaItems: MediaAsset[] = clone(mediaList)
   let mediaSeq = Math.max(...mediaItems.map((m) => m.id))
+  let storageCfg: StorageSettingsOut = loadStorageCfg()
   // 初始化标记只存在当前浏览器；首个管理员创建后即视为已初始化。
   let initialized = sessionStorage.getItem('dxh.mock.initialized') === '1'
   const logs: OperationLog[] = clone(logsList.items)
@@ -245,7 +275,7 @@ export function createMockClient(options: ClientOptions): AdminClient {
         .filter((m) => (query.kind === 'image' ? m.mime_type.startsWith('image/') : query.kind === 'pdf' ? m.mime_type === 'application/pdf' : true))
         .filter((m) => (!query.q ? true : m.original_name.toLowerCase().includes(query.q.toLowerCase())))
         .sort((a, b) => b.created_at.localeCompare(a.created_at) || b.id - a.id)
-      return delay({ ...page(list, query.page, query.size), default_storage: 'local' as const })
+      return delay({ ...page(list, query.page, query.size), default_storage: storageCfg.backend, access_policy: storageCfg.access_policy })
     },
 
     async getMedia(id) {
@@ -284,6 +314,41 @@ export function createMockClient(options: ClientOptions): AdminClient {
       const [removed] = mediaItems.splice(idx, 1)
       log('media.delete', 'media', String(id), `删除媒体 ${removed.original_name}`)
       return delay(undefined)
+    },
+
+    async storageSettings() {
+      requirePerm('storage:read')
+      return delay(clone(storageCfg))
+    },
+
+    async updateStorageSettings(body: StorageSettingsInput) {
+      requirePerm('storage:manage')
+      if (body.backend === 's3' && (!body.s3_bucket || !body.s3_access_key || (!body.s3_secret_key && !storageCfg.s3_secret_key))) {
+        throw new ApiError(422, '使用 S3 存储时必须填写 Bucket、AccessKey 与 SecretKey')
+      }
+      const secret = body.s3_secret_key && body.s3_secret_key !== '********' ? body.s3_secret_key : storageCfg.s3_secret_key
+      storageCfg = {
+        ...storageCfg,
+        ...body,
+        s3_secret_key: secret,
+        s3_configured: Boolean(body.s3_bucket && body.s3_access_key && secret),
+        updated_at: now(),
+      }
+      log('storage.update', 'storage_settings', '1', `更新存储设置：${body.backend} / ${body.access_policy}`)
+      try {
+        sessionStorage.setItem(STORAGE_KEY, JSON.stringify(storageCfg))
+      } catch {
+        /* storage unavailable */
+      }
+      return delay(clone(storageCfg))
+    },
+
+    async testStorage(body: StorageSettingsInput) {
+      requirePerm('storage:manage')
+      if (body.backend !== 's3') throw new ApiError(422, '本地磁盘无需测试 S3 连接')
+      if (!body.s3_bucket || !body.s3_access_key) return delay({ ok: false, message: '连接失败：MissingCredentials', latency_ms: 1 })
+      log('storage.test', 'storage_settings', '1', `测试 S3 连接（${body.s3_bucket}）：成功`)
+      return delay({ ok: true, message: '连接成功，读写权限正常（12 ms）（mock）', latency_ms: 12 })
     },
 
     async dashboard() {

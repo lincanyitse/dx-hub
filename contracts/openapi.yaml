@@ -1695,6 +1695,97 @@ paths:
         '429':
           $ref: '#/components/responses/TooManyRequests'
 
+  /api/public/media/{id}:
+    get:
+      tags: [Public]
+      operationId: publicGetMediaRedirect
+      summary: 私有媒体实时签名跳转
+      description: 私有 S3 媒体返回 302 跳转到短效预签名 URL；本地媒体 302 到 /uploads/。
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/IdPath'
+      responses:
+        '302':
+          description: 跳转到实际文件地址
+          headers:
+            Location:
+              schema:
+                type: string
+            Cache-Control:
+              schema:
+                type: string
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/admin/storage/settings:
+    get:
+      tags: [System]
+      operationId: adminGetStorageSettings
+      summary: 获取存储设置（密钥脱敏）
+      x-required-permissions: [storage:read]
+      responses:
+        '200':
+          description: 存储设置
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StorageSettingsOut'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    put:
+      tags: [System]
+      operationId: adminUpdateStorageSettings
+      summary: 保存存储设置
+      description: secret_key 留空或传掩码表示不修改；rewrite_links=true 时把旧公开媒体链接替换为站内签名跳转地址。
+      x-required-permissions: [storage:manage]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StorageSettingsInput'
+      responses:
+        '200':
+          description: 已保存
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StorageSettingsOut'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+
+  /api/admin/storage/test:
+    post:
+      tags: [System]
+      operationId: adminTestStorage
+      summary: 测试 S3 连接与读写权限
+      x-required-permissions: [storage:manage]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StorageSettingsInput'
+      responses:
+        '200':
+          description: 测试结果
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StorageTestResult'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+
   /api/public/inquiries:
     post:
       tags: [Public]
@@ -2770,7 +2861,7 @@ components:
       allOf:
         - $ref: '#/components/schemas/PageMeta'
         - type: object
-          required: [items, default_storage]
+          required: [items, default_storage, access_policy]
           properties:
             items:
               type: array
@@ -2779,6 +2870,123 @@ components:
             default_storage:
               type: string
               enum: [local, s3]
+            access_policy:
+              type: string
+              enum: [public, private]
+
+    StorageSettingsInput:
+      type: object
+      required: [backend]
+      properties:
+        backend:
+          type: string
+          enum: [local, s3]
+        max_upload_mb:
+          type: integer
+          minimum: 1
+          maximum: 1024
+          default: 10
+        s3_endpoint:
+          type: string
+          maxLength: 255
+        s3_bucket:
+          type: string
+          maxLength: 128
+        s3_region:
+          type: string
+          maxLength: 64
+          default: auto
+        s3_access_key:
+          type: string
+          maxLength: 255
+        s3_secret_key:
+          type: string
+          maxLength: 255
+          description: 留空或传 ******** 表示保持原密钥不变
+        s3_prefix:
+          type: string
+          maxLength: 128
+          default: uploads
+        s3_public_url:
+          type: string
+          maxLength: 512
+        s3_force_path_style:
+          type: boolean
+          default: false
+        access_policy:
+          type: string
+          enum: [public, private]
+          default: public
+        presign_ttl_seconds:
+          type: integer
+          minimum: 60
+          maximum: 3600
+          default: 300
+        rewrite_links:
+          type: boolean
+          default: false
+
+    StorageSettingsOut:
+      type: object
+      required:
+        - backend
+        - max_upload_mb
+        - s3_endpoint
+        - s3_bucket
+        - s3_region
+        - s3_access_key
+        - s3_secret_key
+        - s3_prefix
+        - s3_public_url
+        - s3_force_path_style
+        - access_policy
+        - presign_ttl_seconds
+        - s3_configured
+        - updated_at
+      properties:
+        backend:
+          type: string
+          enum: [local, s3]
+        max_upload_mb:
+          type: integer
+        s3_endpoint:
+          type: string
+        s3_bucket:
+          type: string
+        s3_region:
+          type: string
+        s3_access_key:
+          type: string
+        s3_secret_key:
+          type: string
+          description: 已设置时固定返回 ********
+        s3_prefix:
+          type: string
+        s3_public_url:
+          type: string
+        s3_force_path_style:
+          type: boolean
+        access_policy:
+          type: string
+          enum: [public, private]
+        presign_ttl_seconds:
+          type: integer
+        s3_configured:
+          type: boolean
+        updated_at:
+          type: string
+          format: date-time
+
+    StorageTestResult:
+      type: object
+      required: [ok, message, latency_ms]
+      properties:
+        ok:
+          type: boolean
+        message:
+          type: string
+        latency_ms:
+          type: integer
 
     MediaReference:
       type: object
@@ -3104,6 +3312,8 @@ components:
         - media:write
         - sysvar:read
         - sysvar:manage
+        - storage:read
+        - storage:manage
 
     LogAction:
       type: string
@@ -3155,6 +3365,8 @@ components:
         - sysvar.create
         - sysvar.update
         - sysvar.delete
+        - storage.update
+        - storage.test
 
     RoleRef:
       type: object

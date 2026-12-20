@@ -44,5 +44,7 @@ export const authMe = {
     'backup:restore',
     'sysvar:read',
     'sysvar:manage',
+    'storage:read',
+    'storage:manage',
   ],
 } satisfies CurrentUser

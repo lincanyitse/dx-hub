@@ -80,7 +80,10 @@ export function MediaLibraryPage() {
       <div className="page-head">
         <div>
           <h1 className="page-title">媒体库</h1>
-          <p className="page-sub">管理文章与作品使用的图片和 PDF 附件。当前默认存储：{data?.default_storage === 's3' ? 'S3 对象存储' : '本地磁盘'}</p>
+          <p className="page-sub">
+            管理文章与作品使用的图片和 PDF 附件。当前默认存储：{data?.default_storage === 's3' ? 'S3 对象存储' : '本地磁盘'}
+            {data?.default_storage === 's3' ? ` · ${data.access_policy === 'private' ? '私有实时签名' : '公开固定链接'}` : ''}
+          </p>
         </div>
         <div className="page-actions">
           <MenuAction code="media-upload">

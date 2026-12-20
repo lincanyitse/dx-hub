@@ -206,5 +206,19 @@ export const permissionsList = {
       group_name: '系统',
       sort_order: 16,
     },
+    {
+      code: 'storage:read',
+      name: '查看存储设置',
+      group_code: 'system',
+      group_name: '系统',
+      sort_order: 17,
+    },
+    {
+      code: 'storage:manage',
+      name: '维护存储设置',
+      group_code: 'system',
+      group_name: '系统',
+      sort_order: 18,
+    },
   ],
 } satisfies PermissionList

@@ -519,6 +519,46 @@
               "children": []
             }
           ]
+        },
+        {
+          "id": 154,
+          "parent_id": 114,
+          "code": "storage",
+          "menu_type": "menu",
+          "label": "存储设置",
+          "path": "storage.html",
+          "icon": null,
+          "sort_order": 9,
+          "permission_code": "storage:read",
+          "hidden": false,
+          "children": [
+            {
+              "id": 155,
+              "parent_id": 154,
+              "code": "storage-save",
+              "menu_type": "button",
+              "label": "保存存储设置",
+              "path": null,
+              "icon": null,
+              "sort_order": 1,
+              "permission_code": "storage:manage",
+              "hidden": false,
+              "children": []
+            },
+            {
+              "id": 156,
+              "parent_id": 154,
+              "code": "storage-test",
+              "menu_type": "button",
+              "label": "测试存储连接",
+              "path": null,
+              "icon": null,
+              "sort_order": 2,
+              "permission_code": "storage:manage",
+              "hidden": false,
+              "children": []
+            }
+          ]
         }
       ]
     }

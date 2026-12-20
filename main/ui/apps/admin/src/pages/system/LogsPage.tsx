@@ -44,6 +44,8 @@ const ACTIONS: LogAction[] = [
   'sysvar.create',
   'sysvar.update',
   'sysvar.delete',
+  'storage.update',
+  'storage.test',
 ]
 
 export function LogsPage() {

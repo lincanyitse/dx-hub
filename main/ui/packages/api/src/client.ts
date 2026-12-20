@@ -44,6 +44,9 @@ import type {
   SiteBuilderSettingsInput,
   SiteBuildRunList,
   SiteBuildStatus,
+  StorageSettingsInput,
+  StorageSettingsOut,
+  StorageTestResult,
   SystemVar,
   SystemVarCreate,
   SystemVarList,
@@ -114,6 +117,10 @@ export interface AdminClient {
   getMedia(id: number): Promise<MediaDetail>
   uploadMedia(file: File): Promise<MediaAsset>
   deleteMedia(id: number): Promise<void>
+
+  storageSettings(): Promise<StorageSettingsOut>
+  updateStorageSettings(body: StorageSettingsInput): Promise<StorageSettingsOut>
+  testStorage(body: StorageSettingsInput): Promise<StorageTestResult>
 
   getLayoutPreference(): Promise<LayoutPreference | null>
   setLayoutPreference(pref: LayoutPreference): Promise<LayoutPreference>

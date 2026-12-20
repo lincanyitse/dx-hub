@@ -88,6 +88,7 @@ PAGE_PERMS = {
     "site.html": ["site:read"],
     "backup.html": ["backup:read"],
     "sysvars.html": ["sysvar:read"],
+    "storage.html": ["storage:read"],
 }
 
 

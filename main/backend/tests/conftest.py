@@ -10,10 +10,12 @@ if sys.platform == "win32":
     asyncio.set_event_loop_policy(asyncio.WindowsSelectorEventLoopPolicy())
 
 from collections.abc import AsyncIterator, Iterator  # noqa: E402
+from typing import Any  # noqa: E402
 
 import pytest  # noqa: E402
 from alembic import command  # noqa: E402
 from alembic.config import Config  # noqa: E402
+from botocore.exceptions import ClientError  # noqa: E402
 from httpx import ASGITransport, AsyncClient  # noqa: E402
 from sqlalchemy.ext.asyncio import AsyncSession  # noqa: E402
 
@@ -21,6 +23,47 @@ from app.core.config import get_settings  # noqa: E402
 from app.db.session import get_engine, reset_engine  # noqa: E402
 from app.main import create_app  # noqa: E402
 from tools.devdb import start_embedded  # noqa: E402
+
+PNG = b"\x89PNG\r\n\x1a\nfake-image"
+PDF = b"%PDF-1.4 fake-pdf"
+
+
+class FakeS3Client:
+    def __init__(self) -> None:
+        self.objects: dict[tuple[str, str], tuple[bytes, str | None]] = {}
+        self.deleted: list[tuple[str, str]] = []
+
+    def put_object(self, *, Bucket: str, Key: str, Body: bytes, ContentType: str | None = None) -> None:
+        self.objects[(Bucket, Key)] = (Body, ContentType)
+
+    def get_object(self, *, Bucket: str, Key: str) -> dict[str, Any]:
+        if (Bucket, Key) not in self.objects:
+            raise ClientError({"Error": {"Code": "NoSuchKey"}}, "GetObject")
+        body, _ = self.objects[(Bucket, Key)]
+
+        class _Stream:
+            def read(self) -> bytes:
+                return body
+
+        return {"Body": _Stream()}
+
+    def head_object(self, *, Bucket: str, Key: str) -> None:
+        if (Bucket, Key) not in self.objects:
+            raise ClientError({"Error": {"Code": "404"}}, "HeadObject")
+
+    def delete_object(self, *, Bucket: str, Key: str) -> None:
+        self.objects.pop((Bucket, Key), None)
+        self.deleted.append((Bucket, Key))
+
+    def generate_presigned_url(self, operation: str, *, Params: dict[str, str], ExpiresIn: int) -> str:
+        return f"https://s3.fake/{Params['Bucket']}/{Params['Key']}?X-Amz-Expires={ExpiresIn}&X-Amz-Signature=fakesig"
+
+
+@pytest.fixture
+def fake_s3_client(monkeypatch: pytest.MonkeyPatch) -> FakeS3Client:
+    s3 = FakeS3Client()
+    monkeypatch.setattr("app.services.storage.boto3.client", lambda *args, **kwargs: s3)
+    return s3
 
 
 @pytest.fixture(scope="session", autouse=True)

@@ -26,6 +26,7 @@ function codeForPath(pathname: string): string | null {
   if (pathname.startsWith('/system/site')) return 'site'
   if (pathname.startsWith('/system/backup')) return 'backup'
   if (pathname.startsWith('/system/vars')) return 'sysvars'
+  if (pathname.startsWith('/system/storage')) return 'storage'
   return null
 }
 

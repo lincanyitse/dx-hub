@@ -6,7 +6,7 @@ from fastapi import APIRouter
 
 from app.api.v1 import auth, content, health, inquiries, resumes
 from app.api.v1.public import content as public_content
-from app.api.v1.system import backup, dashboard, dicts, logs, media, menus, roles, site, sysvars, users
+from app.api.v1.system import backup, dashboard, dicts, logs, media, menus, roles, site, storage, sysvars, users
 
 router = APIRouter(prefix="/api")
 router.include_router(health.router)
@@ -23,5 +23,6 @@ router.include_router(dashboard.router)
 router.include_router(site.router)
 router.include_router(backup.router)
 router.include_router(sysvars.router)
+router.include_router(storage.router)
 router.include_router(logs.router)
 router.include_router(public_content.router)

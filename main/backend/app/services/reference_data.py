@@ -394,6 +394,31 @@ MENUS: list[dict] = [
         "sort_order": 3,
         "permission_code": "sysvar:manage",
     },
+    {
+        "code": "storage",
+        "menu_type": "menu",
+        "label": "存储设置",
+        "path": "storage.html",
+        "parent": "system",
+        "sort_order": 9,
+        "permission_code": "storage:read",
+    },
+    {
+        "code": "storage-save",
+        "menu_type": "button",
+        "label": "保存存储设置",
+        "parent": "storage",
+        "sort_order": 1,
+        "permission_code": "storage:manage",
+    },
+    {
+        "code": "storage-test",
+        "menu_type": "button",
+        "label": "测试存储连接",
+        "parent": "storage",
+        "sort_order": 2,
+        "permission_code": "storage:manage",
+    },
 ]
 
 DICT_TYPES = [

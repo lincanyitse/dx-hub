@@ -3,54 +3,19 @@
 from __future__ import annotations
 
 import base64
-from typing import Any
 
 import pytest
-from botocore.exceptions import ClientError
 from httpx import AsyncClient
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import get_settings
 from app.core.security import hash_password
 from app.db.models import AdminUser, Role
-from tests.conftest import auth, login
-
-PNG = b"\x89PNG\r\n\x1a\nfake-image"
-PDF = b"%PDF-1.4 fake-pdf"
-
-
-class FakeS3Client:
-    def __init__(self) -> None:
-        self.objects: dict[tuple[str, str], tuple[bytes, str | None]] = {}
-        self.deleted: list[tuple[str, str]] = []
-
-    def put_object(self, *, Bucket: str, Key: str, Body: bytes, ContentType: str | None = None) -> None:
-        self.objects[(Bucket, Key)] = (Body, ContentType)
-
-    def get_object(self, *, Bucket: str, Key: str) -> dict[str, Any]:
-        if (Bucket, Key) not in self.objects:
-            raise ClientError({"Error": {"Code": "NoSuchKey"}}, "GetObject")
-        body, _ = self.objects[(Bucket, Key)]
-
-        class _Stream:
-            def read(self) -> bytes:
-                return body
-
-        return {"Body": _Stream()}
-
-    def head_object(self, *, Bucket: str, Key: str) -> None:
-        if (Bucket, Key) not in self.objects:
-            raise ClientError({"Error": {"Code": "404"}}, "HeadObject")
-
-    def delete_object(self, *, Bucket: str, Key: str) -> None:
-        self.objects.pop((Bucket, Key), None)
-        self.deleted.append((Bucket, Key))
+from tests.conftest import PDF, PNG, FakeS3Client, auth, login
 
 
 @pytest.fixture
-def fake_s3(monkeypatch: pytest.MonkeyPatch) -> FakeS3Client:
-    s3 = FakeS3Client()
-    monkeypatch.setattr("app.services.storage.boto3.client", lambda *args, **kwargs: s3)
+def fake_s3(fake_s3_client: FakeS3Client, monkeypatch: pytest.MonkeyPatch) -> FakeS3Client:
     settings = get_settings()
     monkeypatch.setattr(settings, "storage_backend", "s3")
     monkeypatch.setattr(settings, "s3_bucket", "dxhub-media")
@@ -58,7 +23,7 @@ def fake_s3(monkeypatch: pytest.MonkeyPatch) -> FakeS3Client:
     monkeypatch.setattr(settings, "s3_secret_key", "test-sk")
     monkeypatch.setattr(settings, "s3_prefix", "uploads")
     monkeypatch.setattr(settings, "s3_public_url", "https://cdn.example.com")
-    return s3
+    return fake_s3_client
 
 
 async def test_media_list_filter_pagination_and_references(client: AsyncClient, tmp_path, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -187,5 +152,5 @@ async def test_s3_missing_config_returns_clear_error(client: AsyncClient, monkey
     monkeypatch.setattr(settings, "s3_secret_key", "")
     admin = auth(await login(client))
     res = await client.post("/api/admin/media", headers=admin, files={"file": ("a.png", PNG, "image/png")})
-    assert res.status_code == 500
+    assert res.status_code == 422
     assert "S3" in res.json()["detail"]
