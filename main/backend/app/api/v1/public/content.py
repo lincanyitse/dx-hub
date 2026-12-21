@@ -52,6 +52,7 @@ from app.schemas.system import (
     PublicSystemVar,
     PublicSystemVars,
 )
+from app.services.analytics import normalize_source
 from app.services.notify import notify_inquiry
 from app.services.rate_limit import limit_public
 from app.services.serialize import (
@@ -363,7 +364,7 @@ async def track_page_view(
     if target_id is None or title is None or path is None:
         # 草稿或不存在的内容静默忽略，不暴露存在性。
         return Response(status_code=204)
-    referrer = request.headers.get("referer")
+    source, referrer = normalize_source(body.referrer, body.utm_source, request.headers.get("host"))
     session.add(
         PageView(
             target_type=body.target_type,
@@ -371,7 +372,8 @@ async def track_page_view(
             slug=body.slug,
             title=title,
             path=path,
-            referrer=referrer[:512] if referrer else None,
+            source=source,
+            referrer=referrer,
         )
     )
     await session.commit()

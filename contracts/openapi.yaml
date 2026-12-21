@@ -4087,6 +4087,14 @@ components:
           type: string
           minLength: 1
           maxLength: 80
+        referrer:
+          type: [string, 'null']
+          maxLength: 512
+          description: 浏览器 document.referrer，服务端仅保留外部 origin 并归一化来源
+        utm_source:
+          type: [string, 'null']
+          maxLength: 80
+          description: 推广链接中的 utm_source（如 xhs、wechat），优先于 referrer
 
     SiteBuilderSettings:
       type: object
@@ -4287,7 +4295,7 @@ components:
 
     DashboardSummary:
       type: object
-      required: [counts, recent_inquiries, recent_logs, views, top_posts, top_works, daily_views]
+      required: [counts, recent_inquiries, recent_logs, views, top_posts, top_works, top_sources, daily_views]
       properties:
         counts:
           $ref: '#/components/schemas/DashboardCounts'
@@ -4309,10 +4317,27 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/TopContent'
+        top_sources:
+          type: array
+          items:
+            $ref: '#/components/schemas/SourceViews'
         daily_views:
           type: array
           items:
             $ref: '#/components/schemas/DailyViews'
+
+    SourceViews:
+      type: object
+      required: [source, label, views]
+      properties:
+        source:
+          type: string
+          description: 归一化来源标识（如 xiaohongshu、wechat、github、direct）
+        label:
+          type: string
+          description: 来源展示名（如 小红书、微信公众号、直接访问 / 站内）
+        views:
+          type: integer
 
     DashboardViews:
       type: object

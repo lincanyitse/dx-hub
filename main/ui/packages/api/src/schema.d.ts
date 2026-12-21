@@ -1931,6 +1931,10 @@ export interface components {
             /** @enum {string} */
             target_type: "post" | "work";
             slug: string;
+            /** @description 浏览器 document.referrer，服务端仅保留外部 origin 并归一化来源 */
+            referrer?: string | null;
+            /** @description 推广链接中的 utm_source（如 xhs、wechat），优先于 referrer */
+            utm_source?: string | null;
         };
         SiteBuilderSettings: {
             /**
@@ -2033,7 +2037,15 @@ export interface components {
             views: components["schemas"]["DashboardViews"];
             top_posts: components["schemas"]["TopContent"][];
             top_works: components["schemas"]["TopContent"][];
+            top_sources: components["schemas"]["SourceViews"][];
             daily_views: components["schemas"]["DailyViews"][];
+        };
+        SourceViews: {
+            /** @description 归一化来源标识（如 xiaohongshu、wechat、github、direct） */
+            source: string;
+            /** @description 来源展示名（如 小红书、微信公众号、直接访问 / 站内） */
+            label: string;
+            views: number;
         };
         DashboardViews: {
             today: number;

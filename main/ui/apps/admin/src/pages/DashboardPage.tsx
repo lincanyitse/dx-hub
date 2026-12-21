@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
 
 import { useAuth } from '@/auth/useAuth'
@@ -9,6 +10,22 @@ import { useAsync } from '@/lib/useAsync'
 export function DashboardPage() {
   const { client } = useAuth()
   const { data, error, loading } = useAsync(() => (client ? client.dashboard() : Promise.resolve(null)), [client])
+  const [copied, setCopied] = useState<'xhs' | 'wechat' | null>(null)
+
+  useEffect(() => {
+    if (!copied) return
+    const timer = window.setTimeout(() => setCopied(null), 2000)
+    return () => window.clearTimeout(timer)
+  }, [copied])
+
+  async function copyChannelLink(channel: 'xhs' | 'wechat') {
+    try {
+      await navigator.clipboard.writeText(`${window.location.origin}/blog/?utm_source=${channel}`)
+      setCopied(channel)
+    } catch {
+      setCopied(null)
+    }
+  }
 
   if (loading) return <p className="muted">加载中…</p>
   if (error) return <p className="error">{error}</p>
@@ -97,7 +114,7 @@ export function DashboardPage() {
             })()}
           </div>
 
-          <div style={{ display: 'grid', gap: 16, gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', marginTop: 20 }}>
+          <div style={{ display: 'grid', gap: 16, gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', marginTop: 20 }}>
             {[
               { title: '热门文章', items: data.top_posts, base: '/blog/' },
               { title: '热门作品', items: data.top_works, base: '/works/' },
@@ -126,6 +143,47 @@ export function DashboardPage() {
                 )}
               </div>
             ))}
+
+            <div>
+              <div className="muted" style={{ fontSize: 13, marginBottom: 6 }}>
+                来源统计（近 7 日）
+              </div>
+              {data.top_sources.length === 0 ? (
+                <p className="muted" style={{ margin: 0, fontSize: 13 }}>
+                  暂无来源数据。
+                </p>
+              ) : (
+                <ol style={{ listStyle: 'none', margin: 0, padding: 0 }}>
+                  {data.top_sources.map((item) => {
+                    const pct = data.views.last_7_days > 0 ? Math.round((item.views / data.views.last_7_days) * 100) : 0
+                    return (
+                      <li key={item.source} style={{ padding: '8px 0', borderBottom: '1px solid var(--line)' }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 12, fontSize: 13 }}>
+                          <span style={{ flex: 1 }}>{item.label}</span>
+                          <span className="muted" style={{ fontSize: 12 }}>
+                            {item.views} 次 · {pct}%
+                          </span>
+                        </div>
+                        <div style={{ height: 3, marginTop: 6, background: 'var(--line)', borderRadius: 2, overflow: 'hidden' }}>
+                          <div style={{ width: `${pct}%`, height: '100%', background: 'var(--accent)' }} />
+                        </div>
+                      </li>
+                    )
+                  })}
+                </ol>
+              )}
+              <div className="muted" style={{ marginTop: 10, fontSize: 12 }}>
+                推广链接加 ?utm_source= 可区分渠道（微信内打开建议带参数）：
+                <div style={{ display: 'flex', gap: 8, marginTop: 6 }}>
+                  <button className="btn btn--sm" onClick={() => void copyChannelLink('xhs')} type="button">
+                    {copied === 'xhs' ? '已复制' : '复制小红书链接'}
+                  </button>
+                  <button className="btn btn--sm" onClick={() => void copyChannelLink('wechat')} type="button">
+                    {copied === 'wechat' ? '已复制' : '复制公众号链接'}
+                  </button>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
       </section>

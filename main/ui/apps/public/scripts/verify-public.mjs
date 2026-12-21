@@ -24,6 +24,7 @@ function connect(wsUrl) {
     let seq = 0
     const consoleErrors = []
     const failedRequests = []
+    const pageViewPayloads = []
 
     ws.addEventListener('open', () => {
       resolve({
@@ -36,6 +37,7 @@ function connect(wsUrl) {
         },
         consoleErrors,
         failedRequests,
+        pageViewPayloads,
         close: () => ws.close(),
       })
     })
@@ -60,6 +62,13 @@ function connect(wsUrl) {
       }
       if (msg.method === 'Page.loadEventFired') {
         loadWaiter?.()
+      }
+      if (msg.method === 'Network.requestWillBeSent' && msg.params.request.url.includes('/api/public/pageviews') && msg.params.request.postData) {
+        try {
+          pageViewPayloads.push(JSON.parse(msg.params.request.postData))
+        } catch {
+          /* ignore non-JSON beacon */
+        }
       }
       if (msg.method === 'Network.responseReceived' && msg.params.response.status >= 400) {
         // /404/ 自身返回 404、纯静态预览下无后端的浏览上报 404 均为预期行为。
@@ -192,6 +201,21 @@ async function main() {
     JSON.stringify(postPager.jsonLd),
   )
   check('文章页 og:type=article', postPager.ogType === 'article', String(postPager.ogType))
+
+  // 流量来源归因：UTM 落地后同会话跳转仍携带来源
+  await evaluate(client, `sessionStorage.removeItem('dxh.viewed.post.why-astro'); sessionStorage.removeItem('dxh.viewed.post.api-contract-habits')`)
+  const beforeViews = client.pageViewPayloads.length
+  await goto(client, '/blog/why-astro/?utm_source=xhs')
+  await new Promise((r) => setTimeout(r, 150))
+  await evaluate(client, `document.querySelector('[data-prev]')?.click()`)
+  await new Promise((r) => setTimeout(r, 500))
+  const attrViews = client.pageViewPayloads.slice(beforeViews).filter((p) => p.slug === 'why-astro' || p.slug === 'api-contract-habits')
+  check('带 utm_source 打开文章时上报渠道', attrViews[0]?.utm_source === 'xhs', JSON.stringify(attrViews[0]))
+  check('同会话跳转文章仍携带 utm_source', attrViews.at(-1)?.slug === 'api-contract-habits' && attrViews.at(-1)?.utm_source === 'xhs', JSON.stringify(attrViews.at(-1)))
+  check(
+    '页面声明 strict-origin-when-cross-origin referrer 策略',
+    (await evaluate(client, `document.querySelector('meta[name="referrer"]')?.content`)) === 'strict-origin-when-cross-origin',
+  )
 
   await goto(client, '/')
   const homeLd = await evaluate(client, `[...document.querySelectorAll('script[type="application/ld+json"]')].map((s) => JSON.parse(s.textContent)['@type'])`)

@@ -318,10 +318,13 @@ API 启动时自动执行 `install-reference-data`（幂等安装权限/角色/�
 | target_id | int | 内容 id（不设外键，内容删除后保留统计） |
 | slug / title | varchar | 内容快照，便于展示 |
 | path | varchar(255) | 公开路径，如 `/blog/why-astro/` |
-| referrer | varchar(512) | 来源页（截断，可空） |
+| source | varchar(80) | 归一化来源标识：`direct` / `xiaohongshu` / `wechat` / `github` / 搜索引擎或外部域名，默认 `direct` |
+| referrer | varchar(512) | 外部来源 origin（仅 `scheme://host`，不存路径与 query；同源或空来源为 NULL） |
 | created_at | timestamptz | 记录时间（UTC 按日聚合） |
 
-索引：`(target_type, target_id, created_at)`、`(created_at)`。`POST /api/public/pageviews` 仅记录已发布内容，同 IP 同内容 60 秒内去重；草稿/不存在的内容静默忽略（204）。写入统计不修改内容行，也不触发公开站重建。
+索引：`(target_type, target_id, created_at)`、`(created_at)`、`(source, created_at)`。`POST /api/public/pageviews` 仅记录已发布内容，同 IP 同内容 60 秒内去重；草稿/不存在的内容静默忽略（204）。写入统计不修改内容行，也不触发公开站重建。
+
+来源归一化规则：优先采用请求体中的 `utm_source`（小写、限 `^[a-z0-9][a-z0-9_-]{0,39}$`，别名如 `xhs` → `xiaohongshu`、`weixin`/`gzh` → `wechat`）；否则解析请求体中的 `document.referrer`（同源或空归为 `direct`，已知平台按域名后缀映射，未知外部站点取去 `www.` 的域名）。公开站脚本在全站页面将 UTM 或跨站 `document.referrer` 存入 `sessionStorage`（`dxh.source`），同标签页内跳转到无参数章节时仍沿用该会话来源。
 
 ### media
 

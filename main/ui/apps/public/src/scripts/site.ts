@@ -2,6 +2,31 @@
 
 import { nextTheme, THEME_KEY, type Theme } from '@dx-hub/shared'
 
+const SOURCE_KEY = 'dxh.source'
+const UTM_RE = /^[a-zA-Z0-9][a-zA-Z0-9_-]{0,39}$/
+
+interface Attribution {
+  utm_source?: string
+  referrer?: string
+}
+
+function captureAttribution() {
+  try {
+    const utm = new URLSearchParams(window.location.search).get('utm_source')?.trim() ?? ''
+    if (UTM_RE.test(utm)) {
+      const entry: Attribution = { utm_source: utm }
+      if (document.referrer) entry.referrer = document.referrer
+      sessionStorage.setItem(SOURCE_KEY, JSON.stringify(entry))
+      return
+    }
+    if (document.referrer && new URL(document.referrer).origin !== window.location.origin) {
+      sessionStorage.setItem(SOURCE_KEY, JSON.stringify({ referrer: document.referrer } satisfies Attribution))
+    }
+  } catch {
+    /* storage or URL unavailable */
+  }
+}
+
 function trackPageView() {
   const el = document.querySelector<HTMLElement>('[data-track-view]')
   if (!el) return
@@ -15,7 +40,18 @@ function trackPageView() {
   } catch {
     /* storage unavailable */
   }
-  const payload = JSON.stringify({ target_type: type, slug })
+  let attribution: Attribution = {}
+  try {
+    attribution = JSON.parse(sessionStorage.getItem(SOURCE_KEY) ?? '{}') as Attribution
+  } catch {
+    /* ignore malformed attribution */
+  }
+  const payload = JSON.stringify({
+    target_type: type,
+    slug,
+    ...(attribution.utm_source ? { utm_source: attribution.utm_source } : {}),
+    ...(attribution.referrer ? { referrer: attribution.referrer } : {}),
+  })
   void fetch('/api/public/pageviews', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -129,6 +165,7 @@ function initTracking() {
 }
 
 if (typeof document !== 'undefined') {
+  captureAttribution()
   initTracking()
   initFiltersFromUrl()
 }

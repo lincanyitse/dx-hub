@@ -389,6 +389,12 @@ export function createMockClient(options: ClientOptions): AdminClient {
           { slug: 'api-contract-habits', title: '接口契约先行的三个小习惯', views: 5 },
         ],
         top_works: [{ slug: 'self-serve-publisher', title: '内容团队的自助发布台', views: 4 }],
+        top_sources: [
+          { source: 'direct', label: '直接访问 / 站内', views: 8 },
+          { source: 'xiaohongshu', label: '小红书', views: 6 },
+          { source: 'wechat', label: '微信公众号', views: 3 },
+          { source: 'github', label: 'GitHub', views: 1 },
+        ],
         daily_views: [2, 4, 1, 3, 2, 3, 3].map((count, i) => ({ date: `2026-12-${String(13 + i).padStart(2, '0')}`, count })),
       })
     },

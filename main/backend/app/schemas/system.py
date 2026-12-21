@@ -415,9 +415,17 @@ class DailyViews(BaseModel):
     count: int
 
 
+class SourceViews(BaseModel):
+    source: str
+    label: str
+    views: int
+
+
 class PageViewCreate(BaseModel):
     target_type: Literal["post", "work"]
     slug: str = Field(min_length=1, max_length=80)
+    referrer: str | None = Field(default=None, max_length=512)
+    utm_source: str | None = Field(default=None, max_length=80)
 
 
 class DashboardSummary(BaseModel):
@@ -427,6 +435,7 @@ class DashboardSummary(BaseModel):
     views: DashboardViews
     top_posts: list[TopContent]
     top_works: list[TopContent]
+    top_sources: list[SourceViews]
     daily_views: list[DailyViews]
 
 
