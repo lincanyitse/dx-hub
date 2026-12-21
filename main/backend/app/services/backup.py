@@ -14,6 +14,7 @@ from typing import Any
 
 from sqlalchemy import inspect, select, text, update
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import selectinload
 from sqlalchemy.orm.attributes import flag_modified
 
 from app.core.config import Settings
@@ -448,7 +449,7 @@ def _apply_work_fields(work: Work, item: BackupWork, categories_ignored: None = 
 async def _restore_works(
     session: AsyncSession, data: BackupData, tags: dict[str, Tag], created: BackupCounts, updated: BackupCounts
 ) -> None:
-    existing = {w.slug: w for w in (await session.execute(select(Work))).scalars().all()}
+    existing = {w.slug: w for w in (await session.execute(select(Work).options(selectinload(Work.tags)))).scalars().all()}
     for item in data.works:
         missing = [slug for slug in item.tags if slug not in tags]
         if missing:
@@ -499,7 +500,7 @@ async def _restore_posts(
     created: BackupCounts,
     updated: BackupCounts,
 ) -> None:
-    existing = {p.slug: p for p in (await session.execute(select(Post))).scalars().all()}
+    existing = {p.slug: p for p in (await session.execute(select(Post).options(selectinload(Post.tags)))).scalars().all()}
     for item in data.posts:
         if item.category is not None and item.category not in categories:
             raise AppError(422, f"文章「{item.slug}」引用了不存在的分类：{item.category}")

@@ -116,6 +116,8 @@ async def test_restore_merges_by_slug_and_preserves_times(client: AsyncClient, d
 async def test_restore_logs_action(client: AsyncClient, db_session: AsyncSession) -> None:
     backup = await _export(client)
     headers = auth(await login(client))
+    # 清空会话身份映射，模拟已有作品/文章的 tags 未预加载的真实运行态，防止异步懒加载 MissingGreenlet 回归。
+    db_session.expunge_all()
     res = await client.post("/api/admin/backup/restore", headers=headers, json=backup)
     assert res.status_code == 200
     log = (
