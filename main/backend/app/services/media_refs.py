@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from sqlalchemy import or_, select
+from sqlalchemy import String, cast, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import InstrumentedAttribute
 
@@ -26,7 +26,13 @@ async def media_references(session: AsyncSession, asset: Media) -> list[MediaRef
     post_stmt = select(Post.id, Post.title).where(or_(Post.cover_url.contains(asset.stored_name), Post.body_md.contains(needle)))
     posts = (await session.execute(post_stmt)).all()
     refs.extend(MediaReference(target_type="post", id=row.id, title=row.title) for row in posts)
-    work_stmt = select(Work.id, Work.title).where(or_(Work.cover_url.contains(asset.stored_name), Work.body_md.contains(needle)))
+    work_stmt = select(Work.id, Work.title).where(
+        or_(
+            Work.cover_url.contains(asset.stored_name),
+            Work.body_md.contains(needle),
+            cast(Work.gallery, String).contains(asset.stored_name),
+        )
+    )
     works = (await session.execute(work_stmt)).all()
     refs.extend(MediaReference(target_type="work", id=row.id, title=row.title) for row in works)
     resume_stmt = select(Resume.id, Resume.full_name).where(Resume.pdf_url.contains(asset.stored_name))
@@ -62,5 +68,22 @@ async def rewrite_public_links(session: AsyncSession, old: StorageConfig, base_u
             if updated != text:
                 setattr(row, column.key, updated)
                 changed += 1
+    gallery_rows = (await session.execute(select(Work).where(cast(Work.gallery, String).contains(old_prefix)))).scalars().all()
+    for work in gallery_rows:
+        next_gallery: list[dict] = []
+        dirty = False
+        for entry in work.gallery or []:
+            url = entry.get("url") if isinstance(entry, dict) else None
+            if isinstance(url, str) and old_prefix in url:
+                for old_url, new_url in url_map.items():
+                    if old_url in url:
+                        url = url.replace(old_url, new_url)
+                        dirty = True
+                next_gallery.append({**entry, "url": url})
+            else:
+                next_gallery.append(entry)
+        if dirty:
+            work.gallery = next_gallery
+            changed += 1
     await session.flush()
     return changed

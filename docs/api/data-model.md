@@ -46,6 +46,7 @@ ResumeLanguage zh-CN | en
 | year | smallint | NULL |
 | role | text | NULL（我的角色，public 详情用） |
 | tech_stack | jsonb | NOT NULL DEFAULT `[]`（字符串数组） |
+| gallery | json | NOT NULL DEFAULT `[]`（截图画廊：`[{url, alt}]`，最多 20 张；纳入媒体引用检查与公开转私有链接重写） |
 | period | text | NULL（如「2026 年 3–5 月」） |
 | external_url | text | NULL |
 | status | ContentStatus | NOT NULL DEFAULT draft |

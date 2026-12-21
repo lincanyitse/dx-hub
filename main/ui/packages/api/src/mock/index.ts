@@ -521,6 +521,7 @@ export function createMockClient(options: ClientOptions): AdminClient {
         cover_url: body.cover_url ?? null,
         role: body.role ?? null,
         tech_stack: body.tech_stack ?? [],
+        gallery: body.gallery ?? [],
         period: body.period ?? null,
         external_url: body.external_url ?? null,
         seo_title: body.seo_title ?? null,
@@ -539,6 +540,7 @@ export function createMockClient(options: ClientOptions): AdminClient {
       const next: WorkDetail = {
         ...store.works[idx],
         ...body,
+        gallery: body.gallery ?? store.works[idx].gallery ?? [],
         ...(body.tag_ids !== undefined ? { tags: tagsFor(body.tag_ids) } : {}),
         updated_at: now(),
       }

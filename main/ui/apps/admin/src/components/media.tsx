@@ -18,25 +18,35 @@ export function MediaThumb({ asset }: { asset: MediaAsset }) {
   return <span className="media-card__file">PDF</span>
 }
 
-export function MediaGrid({ items, onSelect }: { items: MediaAsset[]; onSelect: (asset: MediaAsset) => void }) {
+export function MediaGrid({ items, onSelect, selectedIds }: { items: MediaAsset[]; onSelect: (asset: MediaAsset) => void; selectedIds?: ReadonlySet<number> }) {
   return (
     <div className="media-grid">
-      {items.map((asset) => (
-        <button className="media-card" key={asset.id} onClick={() => onSelect(asset)} type="button">
-          <div className="media-card__thumb">
-            <MediaThumb asset={asset} />
-            <span className="media-card__storage">{asset.storage === 's3' ? 'S3' : '本地'}</span>
-          </div>
-          <div className="media-card__meta">
-            <span className="media-card__name" title={asset.original_name}>
-              {asset.original_name}
-            </span>
-            <span className="media-card__sub">
-              {fmtBytes(asset.size_bytes)} · {fmtDate(asset.created_at)}
-            </span>
-          </div>
-        </button>
-      ))}
+      {items.map((asset) => {
+        const selected = selectedIds?.has(asset.id) ?? false
+        return (
+          <button
+            aria-pressed={selectedIds ? selected : undefined}
+            className={selected ? 'media-card is-selected' : 'media-card'}
+            key={asset.id}
+            onClick={() => onSelect(asset)}
+            type="button"
+          >
+            <div className="media-card__thumb">
+              <MediaThumb asset={asset} />
+              <span className="media-card__storage">{asset.storage === 's3' ? 'S3' : '本地'}</span>
+              {selected ? <span className="media-card__check">✓</span> : null}
+            </div>
+            <div className="media-card__meta">
+              <span className="media-card__name" title={asset.original_name}>
+                {asset.original_name}
+              </span>
+              <span className="media-card__sub">
+                {fmtBytes(asset.size_bytes)} · {fmtDate(asset.created_at)}
+              </span>
+            </div>
+          </button>
+        )
+      })}
     </div>
   )
 }

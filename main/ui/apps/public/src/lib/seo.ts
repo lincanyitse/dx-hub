@@ -71,7 +71,7 @@ export function postJsonLd(post: PublicPostDetail, opts: { siteUrl: string; site
   }
 }
 
-export function workJsonLd(work: PublicWorkDetail, opts: { siteUrl: string; authorName: string; description: string; image?: string }): JsonLd {
+export function workJsonLd(work: PublicWorkDetail, opts: { siteUrl: string; authorName: string; description: string; images?: string[] }): JsonLd {
   const url = new URL(`/works/${work.slug}/`, opts.siteUrl).href
   return {
     '@context': 'https://schema.org',
@@ -84,7 +84,7 @@ export function workJsonLd(work: PublicWorkDetail, opts: { siteUrl: string; auth
     dateModified: work.updated_at,
     inLanguage: 'zh-CN',
     keywords: [...work.tags.map((t) => t.name), ...work.tech_stack],
-    ...(opts.image ? { image: [opts.image] } : {}),
+    ...(opts.images?.length ? { image: opts.images } : {}),
     ...(work.external_url ? { sameAs: work.external_url } : {}),
     author: { '@type': 'Person', name: opts.authorName, url: opts.siteUrl },
   }

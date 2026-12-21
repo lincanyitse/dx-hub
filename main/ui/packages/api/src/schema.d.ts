@@ -1363,10 +1363,16 @@ export interface components {
             body_md: string | null;
             role?: string | null;
             tech_stack: string[];
+            gallery: components["schemas"]["WorkGalleryItem"][];
             period?: string | null;
             external_url?: string | null;
             seo_title?: string | null;
             seo_description?: string | null;
+        };
+        WorkGalleryItem: {
+            url: string;
+            /** @default  */
+            alt: string;
         };
         WorkInput: {
             title?: string;
@@ -1377,6 +1383,7 @@ export interface components {
             year?: number | null;
             role?: string | null;
             tech_stack?: string[];
+            gallery?: components["schemas"]["WorkGalleryItem"][];
             period?: string | null;
             external_url?: string | null;
             status?: components["schemas"]["ContentStatus"];

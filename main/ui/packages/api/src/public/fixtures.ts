@@ -25,6 +25,7 @@ function workDetail(slug: string, body?: string): PublicWorkDetail {
     cover_url: same?.cover_url ?? summary.cover_url ?? null,
     role: same?.role ?? '独立开发',
     tech_stack: same?.tech_stack ?? summary.tags.map((t) => t.name),
+    gallery: same?.gallery ?? [],
     period: same?.period ?? `${summary.year ?? ''} 年`,
     external_url: same?.external_url ?? null,
     seo_title: same?.seo_title ?? summary.title,

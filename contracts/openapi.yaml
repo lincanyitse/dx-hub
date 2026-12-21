@@ -2663,7 +2663,7 @@ components:
       allOf:
         - $ref: '#/components/schemas/WorkSummary'
         - type: object
-          required: [body_md, tech_stack]
+          required: [body_md, tech_stack, gallery]
           properties:
             body_md:
               type: [string, 'null']
@@ -2673,6 +2673,11 @@ components:
               type: array
               items:
                 type: string
+            gallery:
+              type: array
+              maxItems: 20
+              items:
+                $ref: '#/components/schemas/WorkGalleryItem'
             period:
               type: [string, 'null']
             external_url:
@@ -2681,6 +2686,19 @@ components:
               type: [string, 'null']
             seo_description:
               type: [string, 'null']
+
+    WorkGalleryItem:
+      type: object
+      required: [url]
+      properties:
+        url:
+          type: string
+          minLength: 1
+          maxLength: 1000
+        alt:
+          type: string
+          maxLength: 200
+          default: ''
 
     WorkInput:
       type: object
@@ -2707,6 +2725,11 @@ components:
           type: array
           items:
             type: string
+        gallery:
+          type: array
+          maxItems: 20
+          items:
+            $ref: '#/components/schemas/WorkGalleryItem'
         period:
           type: [string, 'null']
         external_url:

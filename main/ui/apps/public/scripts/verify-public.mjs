@@ -181,6 +181,21 @@ async function main() {
   check('作品首篇 prev 为空', workPager.prev === null, String(workPager.prev))
   check('作品首篇 next = design-system-sketcher', workPager.next === '/works/design-system-sketcher/', String(workPager.next))
 
+  // 作品截图画廊：网格渲染与灯箱切换
+  const galleryCount = await evaluate(client, `document.querySelectorAll('.work-gallery__item').length`)
+  check('作品详情渲染 2 张截图', galleryCount === 2, String(galleryCount))
+  await evaluate(client, `document.querySelector('.work-gallery__item')?.click()`)
+  const galleryLb1 = await evaluate(client, `({ open: !!document.querySelector('.lightbox'), counter: document.querySelector('.lightbox__counter')?.textContent })`)
+  check('点击截图打开灯箱并显示 1 / 2', galleryLb1.open && galleryLb1.counter === '1 / 2', JSON.stringify(galleryLb1))
+  await evaluate(client, `document.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight' }))`)
+  const galleryLb2 = await evaluate(
+    client,
+    `({ counter: document.querySelector('.lightbox__counter')?.textContent, caption: document.querySelector('.lightbox__caption')?.textContent })`,
+  )
+  check('灯箱右键切换到 2 / 2 并显示说明', galleryLb2.counter === '2 / 2' && Boolean(galleryLb2.caption), JSON.stringify(galleryLb2))
+  await evaluate(client, `document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))`)
+  check('Esc 关闭截图灯箱', await evaluate(client, `!document.querySelector('.lightbox')`))
+
   await goto(client, '/blog/why-astro/')
   const postPager = await evaluate(
     client,

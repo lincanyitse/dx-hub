@@ -11,14 +11,18 @@ export function MediaPickerDialog({
   open,
   kind,
   title = '从媒体库选择',
+  multiple = false,
   onClose,
   onSelect,
+  onSelectMultiple,
 }: {
   open: boolean
   kind?: 'image' | 'pdf'
   title?: string
+  multiple?: boolean
   onClose: () => void
   onSelect: (asset: MediaAsset) => void
+  onSelectMultiple?: (assets: MediaAsset[]) => void
 }) {
   const { client } = useAuth()
   const [q, setQ] = useState('')
@@ -26,6 +30,7 @@ export function MediaPickerDialog({
   const [page, setPage] = useState(1)
   const [uploading, setUploading] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [selected, setSelected] = useState<Map<number, MediaAsset>>(new Map())
 
   const activeKind = kind ?? (typeFilter || undefined)
   const query: MediaListQuery = { page, size: 12, q: q.trim() || undefined, kind: activeKind }
@@ -35,17 +40,38 @@ export function MediaPickerDialog({
 
   const pages = data ? Math.max(1, Math.ceil(data.total / data.size)) : 1
 
+  function toggle(asset: MediaAsset) {
+    if (!multiple) {
+      onSelect(asset)
+      return
+    }
+    setSelected((prev) => {
+      const next = new Map(prev)
+      if (next.has(asset.id)) next.delete(asset.id)
+      else next.set(asset.id, asset)
+      return next
+    })
+  }
+
   async function upload(files: File[]) {
     if (!client) return
     setUploading(true)
     setError(null)
     try {
-      let last: MediaAsset | null = null
+      const uploaded: MediaAsset[] = []
       for (const file of files) {
-        last = await client.uploadMedia(file)
+        uploaded.push(await client.uploadMedia(file))
       }
       reload()
-      if (files.length === 1 && last) onSelect(last)
+      if (multiple) {
+        setSelected((prev) => {
+          const next = new Map(prev)
+          for (const asset of uploaded) next.set(asset.id, asset)
+          return next
+        })
+      } else if (uploaded.length === 1) {
+        onSelect(uploaded[0])
+      }
     } catch (err) {
       setError(err instanceof ApiError ? err.detail : '上传失败，请重试')
     } finally {
@@ -95,7 +121,7 @@ export function MediaPickerDialog({
         <div className="media-modal__body">
           {loading ? <div className="empty-row">加载中…</div> : null}
           {!loading && data && data.items.length === 0 ? <div className="empty-row">暂无媒体文件，点击右上角上传。</div> : null}
-          {data && data.items.length > 0 ? <MediaGrid items={data.items} onSelect={onSelect} /> : null}
+          {data && data.items.length > 0 ? <MediaGrid items={data.items} onSelect={toggle} selectedIds={multiple ? new Set(selected.keys()) : undefined} /> : null}
         </div>
 
         <div className="media-modal__foot">
@@ -110,9 +136,24 @@ export function MediaPickerDialog({
               下一页
             </button>
           </div>
-          <button className="btn" onClick={onClose} type="button">
-            取消
-          </button>
+          <div style={{ display: 'flex', gap: 8 }}>
+            {multiple ? (
+              <button
+                className="btn btn--primary"
+                disabled={selected.size === 0}
+                onClick={() => {
+                  onSelectMultiple?.(Array.from(selected.values()))
+                  setSelected(new Map())
+                }}
+                type="button"
+              >
+                添加所选（{selected.size}）
+              </button>
+            ) : null}
+            <button className="btn" onClick={onClose} type="button">
+              取消
+            </button>
+          </div>
         </div>
       </div>
     </div>

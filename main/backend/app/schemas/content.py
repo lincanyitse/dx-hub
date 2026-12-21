@@ -94,10 +94,16 @@ class WorkSummary(BaseModel):
     updated_at: datetime
 
 
+class WorkGalleryItem(BaseModel):
+    url: str = Field(min_length=1, max_length=1000)
+    alt: str = Field(default="", max_length=200)
+
+
 class WorkDetail(WorkSummary):
     body_md: str | None
     role: str | None = None
     tech_stack: list[str]
+    gallery: list[WorkGalleryItem]
     period: str | None = None
     external_url: str | None = None
     seo_title: str | None = None
@@ -113,6 +119,7 @@ class WorkInput(BaseModel):
     year: int | None = Field(default=None, ge=1900, le=2100)
     role: str | None = None
     tech_stack: list[str] | None = None
+    gallery: list[WorkGalleryItem] | None = Field(default=None, max_length=20)
     period: str | None = None
     external_url: str | None = None
     status: ContentStatus | None = None

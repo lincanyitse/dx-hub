@@ -54,6 +54,7 @@ function seed(): Store {
           body_md: null,
           role: null,
           tech_stack: [] as string[],
+          gallery: [],
           period: null,
           external_url: null,
           seo_title: null,

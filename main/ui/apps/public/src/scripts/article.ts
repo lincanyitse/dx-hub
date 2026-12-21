@@ -50,14 +50,22 @@ function initCodeCopy() {
 }
 
 function initLightbox() {
-  const images = Array.from(document.querySelectorAll<HTMLImageElement>('.prose img')).filter((img) => !img.closest('a'))
-  if (!images.length) return
+  const entries = [
+    ...Array.from(document.querySelectorAll<HTMLImageElement>('.prose img'))
+      .filter((img) => !img.closest('a'))
+      .map((img) => ({ trigger: img as HTMLElement, img, nativeButton: false })),
+    ...Array.from(document.querySelectorAll<HTMLButtonElement>('.work-gallery__item'))
+      .map((btn) => ({ trigger: btn as HTMLElement, img: btn.querySelector('img'), nativeButton: true }))
+      .filter((entry): entry is { trigger: HTMLElement; img: HTMLImageElement; nativeButton: boolean } => entry.img !== null),
+  ]
+  if (!entries.length) return
 
-  images.forEach((img) => {
-    img.classList.add('prose-img-zoomable')
-    img.tabIndex = 0
-    img.setAttribute('role', 'button')
-    img.setAttribute('aria-label', `放大图片：${img.alt || '正文图片'}`)
+  entries.forEach(({ trigger, img, nativeButton }) => {
+    if (nativeButton) return
+    trigger.classList.add('prose-img-zoomable')
+    trigger.tabIndex = 0
+    trigger.setAttribute('role', 'button')
+    trigger.setAttribute('aria-label', `放大图片：${img.alt || '正文图片'}`)
   })
 
   let overlay: HTMLDivElement | null = null
@@ -75,8 +83,8 @@ function initLightbox() {
 
   const show = (index: number) => {
     if (!overlay) return
-    current = (index + images.length) % images.length
-    const source = images[current]
+    current = (index + entries.length) % entries.length
+    const source = entries[current].img
     const img = overlay.querySelector<HTMLImageElement>('.lightbox__img')!
     const caption = overlay.querySelector<HTMLParagraphElement>('.lightbox__caption')!
     const counter = overlay.querySelector<HTMLSpanElement>('.lightbox__counter')!
@@ -84,9 +92,9 @@ function initLightbox() {
     img.alt = source.alt
     caption.textContent = source.alt || ''
     caption.hidden = !source.alt
-    counter.textContent = `${current + 1} / ${images.length}`
+    counter.textContent = `${current + 1} / ${entries.length}`
     overlay.querySelectorAll<HTMLButtonElement>('.lightbox__nav').forEach((b) => {
-      b.hidden = images.length < 2
+      b.hidden = entries.length < 2
     })
   }
 
@@ -166,9 +174,10 @@ function initLightbox() {
     closeBtn.focus()
   }
 
-  images.forEach((img, index) => {
-    img.addEventListener('click', () => open(index))
-    img.addEventListener('keydown', (e) => {
+  entries.forEach(({ trigger, nativeButton }, index) => {
+    trigger.addEventListener('click', () => open(index))
+    if (nativeButton) return
+    trigger.addEventListener('keydown', (e) => {
       if (e.key === 'Enter' || e.key === ' ') {
         e.preventDefault()
         open(index)

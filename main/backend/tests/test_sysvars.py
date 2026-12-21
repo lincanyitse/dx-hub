@@ -25,7 +25,8 @@ async def test_seeded_sysvars_and_public_filtering(client: AsyncClient) -> None:
     assert page.status_code == 200, page.text
     items = page.json()["items"]
     codes = {i["code"] for i in items}
-    assert {"site.name", "home.hero_title", "footer.email", "admin.brand_name"} <= codes
+    assert {"site.name", "home.hero_title", "footer.email"} <= codes
+    assert (await _find_var(client, admin, "admin.brand_name"))["value"] == "dx-hub"
 
     site_var = next(i for i in items if i["code"] == "site.name")
     assert site_var["value"] == "dx-hub"

@@ -14,6 +14,7 @@ from app.schemas.content import ResumeSummary as ResumeSummaryOut
 from app.schemas.content import SeriesRef as SeriesRefOut
 from app.schemas.content import Tag as TagOut
 from app.schemas.content import WorkDetail as WorkDetailOut
+from app.schemas.content import WorkGalleryItem as WorkGalleryItemOut
 from app.schemas.content import WorkSummary as WorkSummaryOut
 from app.schemas.users import RoleRef
 
@@ -53,6 +54,7 @@ def work_detail(w: Work) -> WorkDetailOut:
         body_md=w.body_md,
         role=w.role,
         tech_stack=list(w.tech_stack or []),
+        gallery=[WorkGalleryItemOut(**g) for g in (w.gallery or [])],
         period=w.period,
         external_url=w.external_url,
         seo_title=w.seo_title,

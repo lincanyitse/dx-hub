@@ -270,6 +270,8 @@ def _apply_work(body: WorkUpdate, work: Work) -> None:
         value = getattr(body, field)
         if value is not None:
             setattr(work, field, value)
+    if body.gallery is not None:
+        work.gallery = [g.model_dump() for g in body.gallery]
     if body.status is not None:
         work.status = body.status
         if body.status == "published" and work.published_at is None:

@@ -60,6 +60,7 @@ from app.schemas.backup import (
     BackupTag,
     BackupWork,
 )
+from app.schemas.content import WorkGalleryItem
 from app.schemas.system import SiteBuilderSettingsInput
 from app.services import site_builder
 from app.services.serialize import utc_now
@@ -123,6 +124,7 @@ async def _export_data(session: AsyncSession, settings: Settings) -> BackupData:
                 year=w.year,
                 role=w.role,
                 tech_stack=list(w.tech_stack or []),
+                gallery=[WorkGalleryItem(**g) for g in (w.gallery or [])],
                 period=w.period,
                 external_url=w.external_url,
                 status=w.status,  # type: ignore[arg-type]
@@ -435,6 +437,7 @@ def _apply_work_fields(work: Work, item: BackupWork, categories_ignored: None = 
     work.year = item.year
     work.role = item.role
     work.tech_stack = list(item.tech_stack)
+    work.gallery = [g.model_dump() for g in item.gallery]
     work.period = item.period
     work.external_url = item.external_url
     work.status = item.status

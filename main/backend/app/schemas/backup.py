@@ -9,6 +9,7 @@ from typing import Annotated, Any, Literal
 from pydantic import AfterValidator, BaseModel, Field, field_validator, model_validator
 
 from app.schemas.common import ContentStatus, EntityStatus, InquiryStatus, MenuType, ResumeLanguage
+from app.schemas.content import WorkGalleryItem
 from app.schemas.system import SiteBuilderSettingsInput, SystemVarValueType, validate_var_value
 
 _MEDIA_NAME_RE = re.compile(r"^[A-Za-z0-9._-]+$")
@@ -46,6 +47,7 @@ class BackupWork(BaseModel):
     year: int | None = None
     role: str | None = None
     tech_stack: list[str] = Field(default_factory=list)
+    gallery: list[WorkGalleryItem] = Field(default_factory=list)
     period: str | None = None
     external_url: str | None = None
     status: ContentStatus = ContentStatus.draft

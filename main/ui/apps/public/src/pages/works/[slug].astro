@@ -20,9 +20,11 @@ const [work, { t }, resume] = await Promise.all([client.getWork(Astro.params.slu
 const { html } = renderMarkdown(work.body_md)
 const description = work.seo_description ?? work.summary ?? t('site.description')
 const image = absoluteUrl(work.cover_url, SITE_URL)
+const gallery = work.gallery ?? []
+const images = [...new Set([image, ...gallery.map((item) => absoluteUrl(item.url, SITE_URL))].filter((url): url is string => Boolean(url)))]
 const authorName = resume?.full_name ?? t('site.name')
 const jsonLd = [
-  workJsonLd(work, { siteUrl: SITE_URL, authorName, description, image }),
+  workJsonLd(work, { siteUrl: SITE_URL, authorName, description, images }),
   breadcrumbJsonLd([
     { name: t('nav.works'), url: new URL('/works/', SITE_URL).href },
     { name: work.title, url: new URL(`/works/${work.slug}/`, SITE_URL).href },
@@ -77,6 +79,26 @@ const jsonLd = [
         </tr>
       </tbody>
     </table>
+
+    {gallery.length > 0 ? (
+      <section class="work-gallery my-10" aria-labelledby="work-gallery-title">
+        <h2 class="font-display text-[1.375rem] mb-4" id="work-gallery-title">
+          {t('works.gallery_title')}
+        </h2>
+        <ol class="work-gallery__grid">
+          {gallery.map((item, index) => (
+            <li>
+              <button type="button" class="work-gallery__item" aria-label={`放大截图 ${index + 1}：${item.alt || work.title}`}>
+                <span class="work-gallery__thumb">
+                  <img src={item.url} alt={item.alt || `${work.title} 截图 ${index + 1}`} loading="lazy" decoding="async" />
+                </span>
+                {item.alt ? <span class="work-gallery__caption">{item.alt}</span> : null}
+              </button>
+            </li>
+          ))}
+        </ol>
+      </section>
+    ) : null}
 
     {html ? <div class="prose my-10" set:html={html} /> : null}
 

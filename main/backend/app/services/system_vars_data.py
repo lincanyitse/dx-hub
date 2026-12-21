@@ -51,6 +51,7 @@ DEFAULT_SYSTEM_VARS: tuple[tuple[str, str, str, str, str, str | None], ...] = (
     ("works.meta_tech", "作品详情 · 技术", "works", "text", "技术", None),
     ("works.meta_period", "作品详情 · 时间", "works", "text", "时间", None),
     ("works.meta_link", "作品详情 · 外链", "works", "text", "外链", None),
+    ("works.gallery_title", "作品详情 · 图集标题", "works", "text", "界面截图", None),
     ("blog.eyebrow", "博客页 eyebrow", "blog", "text", "Writing", None),
     ("blog.title", "博客页标题", "blog", "text", "博客", None),
     ("blog.subtitle", "博客页副标题", "blog", "textarea", "工程实践、工具选择，以及踩过的坑。", None),

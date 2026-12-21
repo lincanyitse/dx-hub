@@ -130,6 +130,7 @@ class Work(TimestampMixin, Base):
     year: Mapped[int | None] = mapped_column(Integer)
     role: Mapped[str | None] = mapped_column(Text)
     tech_stack: Mapped[list[str]] = mapped_column(JSON, default=list, server_default=text("'[]'::json"))
+    gallery: Mapped[list[dict]] = mapped_column(JSON, default=list, server_default=text("'[]'::json"))
     period: Mapped[str | None] = mapped_column(Text)
     external_url: Mapped[str | None] = mapped_column(Text)
     status: Mapped[str] = mapped_column(String(16), default="draft")

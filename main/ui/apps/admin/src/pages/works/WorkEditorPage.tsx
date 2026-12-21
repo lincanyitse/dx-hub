@@ -1,13 +1,14 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 
-import { ApiError, type MediaAsset, type Tag, type WorkCreate, type WorkDetail, type WorkUpdate } from '@dx-hub/api'
+import { ApiError, type MediaAsset, type Tag, type WorkCreate, type WorkDetail, type WorkGalleryItem, type WorkUpdate } from '@dx-hub/api'
 
 import { Can, MenuAction } from '@/auth/guards'
 import { useAuth } from '@/auth/useAuth'
 import { CoverUpload } from '@/components/CoverUpload'
 import { mediaMarkdown } from '@/components/media'
 import { MediaPickerDialog } from '@/components/MediaPickerDialog'
+import { WorkGalleryEditor } from '@/components/WorkGalleryEditor'
 import { isoToLocalInput, localInputToIso } from '@/lib/format'
 
 interface FormState {
@@ -16,6 +17,7 @@ interface FormState {
   summary: string
   body_md: string
   cover_url: string
+  gallery: WorkGalleryItem[]
   year: string
   role: string
   tech_stack: string
@@ -35,6 +37,7 @@ const EMPTY: FormState = {
   summary: '',
   body_md: '',
   cover_url: '',
+  gallery: [],
   year: '',
   role: '',
   tech_stack: '',
@@ -57,6 +60,7 @@ function fromDetail(w: WorkDetail): FormState {
     summary: w.summary ?? '',
     body_md: w.body_md ?? '',
     cover_url: w.cover_url ?? '',
+    gallery: (w.gallery ?? []).map((g) => ({ url: g.url, alt: g.alt ?? '' })),
     year: w.year == null ? '' : String(w.year),
     role: w.role ?? '',
     tech_stack: (w.tech_stack ?? []).join(', '),
@@ -78,6 +82,7 @@ function toPayload(f: FormState): WorkCreate {
     summary: f.summary.trim() || null,
     body_md: f.body_md || null,
     cover_url: f.cover_url.trim() || null,
+    gallery: f.gallery,
     year: f.year ? Number(f.year) : null,
     role: f.role.trim() || null,
     tech_stack: f.tech_stack
@@ -305,6 +310,7 @@ export function WorkEditorPage() {
               </div>
             </div>
             <CoverUpload onChange={(url) => set('cover_url', url)} value={form.cover_url} />
+            <WorkGalleryEditor onChange={(items) => set('gallery', items)} value={form.gallery} />
           </div>
         </section>
 

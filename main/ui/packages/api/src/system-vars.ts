@@ -44,6 +44,7 @@ export const DEFAULT_SYSTEM_VARS: Record<string, string> = {
   'works.meta_tech': '技术',
   'works.meta_period': '时间',
   'works.meta_link': '外链',
+  'works.gallery_title': '界面截图',
   'blog.eyebrow': 'Writing',
   'blog.title': '博客',
   'blog.subtitle': '工程实践、工具选择，以及踩过的坑。',
