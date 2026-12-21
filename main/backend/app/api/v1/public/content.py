@@ -13,7 +13,21 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import Settings, get_settings
 from app.core.errors import AppError
-from app.db.models import Category, DictItem, DictType, Inquiry, Media, PageView, Post, Resume, SiteBuilderSettings, SystemVar, Tag, Work
+from app.db.models import (
+    Category,
+    DictItem,
+    DictType,
+    Inquiry,
+    Media,
+    PageView,
+    Post,
+    PostSeries,
+    Resume,
+    SiteBuilderSettings,
+    SystemVar,
+    Tag,
+    Work,
+)
 from app.db.session import get_session
 from app.schemas.common import Items
 from app.schemas.content import Category as CategoryOut
@@ -24,6 +38,7 @@ from app.schemas.content import (
     PostList,
     PublicPostDetail,
     PublicResume,
+    PublicSeriesDetail,
     PublicWorkDetail,
     WorkList,
 )
@@ -44,6 +59,7 @@ from app.services.serialize import (
     post_detail,
     post_summary,
     resume_detail,
+    series_out,
     tag_out,
     utc_now,
     work_detail,
@@ -104,6 +120,52 @@ async def get_work(slug: str, session: Session) -> PublicWorkDetail:
     return PublicWorkDetail(**detail.model_dump(), prev=neighbor(index - 1), next=neighbor(index + 1))
 
 
+# ---- post series ---------------------------------------------------------
+
+
+def _chapter_order():
+    # 未填章节序号的排最后，再按发布时间与 id 正序，保证「左旧右新」。
+    return (func.coalesce(Post.series_order, 2147483647), Post.published_at, Post.id)
+
+
+def _series_posts_stmt(series_id: int):
+    return _public_posts_statement().where(Post.series_id == series_id).order_by(*_chapter_order())
+
+
+@router.get("/series", operation_id="publicListSeries", response_model=Items[PublicSeriesDetail])
+async def list_series(request: Request, session: Session) -> Items[PublicSeriesDetail]:
+    limit_public(request)
+    series_rows = (await session.execute(select(PostSeries).order_by(PostSeries.sort_order, PostSeries.id))).scalars().all()
+    items: list[PublicSeriesDetail] = []
+    for s in series_rows:
+        chapters = list((await session.execute(_series_posts_stmt(s.id))).scalars().all())
+        if not chapters:
+            continue
+        latest = chapters[-1]
+        items.append(
+            PublicSeriesDetail(
+                **series_out(s, len(chapters)).model_dump(),
+                chapters=[post_summary(p) for p in chapters],
+                latest=Neighbor(slug=latest.slug, title=latest.title),
+            )
+        )
+    return Items(items=items)
+
+
+@router.get("/series/{slug}", operation_id="publicGetSeries", response_model=PublicSeriesDetail)
+async def get_series(slug: str, session: Session) -> PublicSeriesDetail:
+    series = (await session.execute(select(PostSeries).where(PostSeries.slug == slug))).scalar_one_or_none()
+    if series is None:
+        raise AppError(404, "专栏不存在")
+    chapters = list((await session.execute(_series_posts_stmt(series.id))).scalars().all())
+    latest = chapters[-1] if chapters else None
+    return PublicSeriesDetail(
+        **series_out(series, len(chapters)).model_dump(),
+        chapters=[post_summary(p) for p in chapters],
+        latest=Neighbor(slug=latest.slug, title=latest.title) if latest else None,
+    )
+
+
 # ---- posts ---------------------------------------------------------------
 
 
@@ -115,6 +177,7 @@ async def list_posts(
     size: SizeQuery = 100,
     category: str | None = None,
     tag: str | None = None,
+    series: str | None = None,
 ) -> PostList:
     limit_public(request)
     statement = _public_posts_statement()
@@ -122,6 +185,8 @@ async def list_posts(
         statement = statement.where(Post.category.has(Category.slug == category))
     if tag:
         statement = statement.where(Post.tags.any(Tag.slug == tag))
+    if series:
+        statement = statement.where(Post.series.has(PostSeries.slug == series))
     total = (await session.execute(select(func.count()).select_from(statement.subquery()))).scalar_one()
     rows = (
         (await session.execute(statement.order_by(Post.published_at.desc(), Post.id.desc()).offset((page - 1) * size).limit(size)))
@@ -133,18 +198,28 @@ async def list_posts(
 
 @router.get("/posts/{slug}", operation_id="publicGetPost", response_model=PublicPostDetail)
 async def get_post(slug: str, session: Session) -> PublicPostDetail:
-    visible = list((await session.execute(_public_posts_statement().order_by(Post.published_at.desc(), Post.id.desc()))).scalars().all())
-    index = next((i for i, p in enumerate(visible) if p.slug == slug), None)
-    if index is None:
+    post = (await session.execute(_public_posts_statement().where(Post.slug == slug))).scalar_one_or_none()
+    if post is None:
         raise AppError(404, "文章不存在")
 
+    if post.series_id is not None:
+        # 专栏/小说：严格按章节顺序正序切换，并返回同专栏完整目录。
+        stmt = _series_posts_stmt(post.series_id)
+    else:
+        # 普通文章：左侧上一篇（较早发布），右侧下一篇（较晚发布）。
+        stmt = _public_posts_statement().order_by(Post.published_at, Post.id)
+    siblings = list((await session.execute(stmt)).scalars().all())
+
+    index = next(i for i, p in enumerate(siblings) if p.id == post.id)
+
     def neighbor(i: int) -> Neighbor | None:
-        if 0 <= i < len(visible):
-            return Neighbor(slug=visible[i].slug, title=visible[i].title)
+        if 0 <= i < len(siblings):
+            return Neighbor(slug=siblings[i].slug, title=siblings[i].title)
         return None
 
-    detail = post_detail(visible[index])
-    return PublicPostDetail(**detail.model_dump(), prev=neighbor(index - 1), next=neighbor(index + 1))
+    chapters = [Neighbor(slug=p.slug, title=p.title) for p in siblings] if post.series_id is not None else []
+    detail = post_detail(post)
+    return PublicPostDetail(**detail.model_dump(), prev=neighbor(index - 1), next=neighbor(index + 1), chapters=chapters)
 
 
 # ---- resumes -------------------------------------------------------------

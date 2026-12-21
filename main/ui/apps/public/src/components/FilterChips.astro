@@ -6,18 +6,34 @@ interface Props {
   chips: { value: string; label: string }[]
   /** Accessible label for the group. */
   label: string
+  /** Optional group key so multiple groups (e.g. category + tag) combine with AND. */
+  group?: string
+  /** Initially selected chip value (from URL query). */
+  activeValue?: string
 }
 
-const { chips, label } = Astro.props
+const { chips, label, group, activeValue = '' } = Astro.props
 const { t } = await getVars()
+const hasActive = chips.some((c) => c.value === activeValue)
 ---
 
-<div class="flex flex-wrap gap-2 pt-7" data-filter-group role="group" aria-label={label}>
-  <button class="dx-chip-on cursor-pointer bg-transparent" type="button" data-filter="" aria-pressed="true">
+<div class="flex flex-wrap items-center gap-2 pt-5" data-filter-group={group ?? ''} role="group" aria-label={label}>
+  <span class="text-[0.8125rem] text-ink-muted mr-1">{label}</span>
+  <button
+    class:list={[!hasActive || !activeValue ? 'dx-chip-on' : 'dx-chip', 'cursor-pointer bg-transparent']}
+    type="button"
+    data-filter=""
+    aria-pressed={!hasActive || !activeValue ? 'true' : 'false'}
+  >
     {t('common.filter_all')}
   </button>
   {chips.map((c) => (
-    <button class="dx-chip cursor-pointer bg-transparent" type="button" data-filter={c.value} aria-pressed="false">
+    <button
+      class:list={[c.value === activeValue && hasActive ? 'dx-chip-on' : 'dx-chip', 'cursor-pointer bg-transparent']}
+      type="button"
+      data-filter={c.value}
+      aria-pressed={c.value === activeValue && hasActive ? 'true' : 'false'}
+    >
       {c.label}
     </button>
   ))}

@@ -28,6 +28,7 @@ from app.db.models import (
     Menu,
     Permission,
     Post,
+    PostSeries,
     Resume,
     Role,
     RolePermission,
@@ -49,6 +50,7 @@ from app.schemas.backup import (
     BackupMenu,
     BackupPermission,
     BackupPost,
+    BackupPostSeries,
     BackupRestoreResult,
     BackupResume,
     BackupRole,
@@ -74,6 +76,7 @@ async def _export_data(session: AsyncSession, settings: Settings) -> BackupData:
     categories = (await session.execute(select(Category).order_by(Category.id))).scalars().all()
     tags = (await session.execute(select(Tag).order_by(Tag.id))).scalars().all()
     works = (await session.execute(select(Work).order_by(Work.id))).scalars().all()
+    series_rows = (await session.execute(select(PostSeries).order_by(PostSeries.sort_order, PostSeries.id))).scalars().all()
     posts = (await session.execute(select(Post).order_by(Post.id))).scalars().all()
     resumes = (await session.execute(select(Resume).order_by(Resume.id))).scalars().all()
     inquiries = (await session.execute(select(Inquiry).order_by(Inquiry.id))).scalars().all()
@@ -131,6 +134,19 @@ async def _export_data(session: AsyncSession, settings: Settings) -> BackupData:
             )
             for w in works
         ],
+        post_series=[
+            BackupPostSeries(
+                slug=s.slug,
+                title=s.title,
+                summary=s.summary,
+                cover_url=s.cover_url,
+                status="completed" if s.status == "completed" else "ongoing",
+                sort_order=s.sort_order,
+                created_at=s.created_at,
+                updated_at=s.updated_at,
+            )
+            for s in series_rows
+        ],
         posts=[
             BackupPost(
                 slug=p.slug,
@@ -138,6 +154,8 @@ async def _export_data(session: AsyncSession, settings: Settings) -> BackupData:
                 body_md=p.body_md,
                 cover_url=p.cover_url,
                 category=p.category.slug if p.category else None,
+                series=p.series.slug if p.series else None,
+                series_order=p.series_order,
                 status=p.status,  # type: ignore[arg-type]
                 published_at=p.published_at,
                 seo_title=p.seo_title,
@@ -449,11 +467,35 @@ async def _restore_works(
     await session.flush()
 
 
+async def _restore_series(session: AsyncSession, data: BackupData, created: BackupCounts, updated: BackupCounts) -> dict[str, PostSeries]:
+    existing = {s.slug: s for s in (await session.execute(select(PostSeries))).scalars().all()}
+    for item in data.post_series:
+        row = existing.get(item.slug)
+        if row is None:
+            row = PostSeries(slug=item.slug, title=item.title)
+            session.add(row)
+            existing[item.slug] = row
+            created.post_series += 1
+        else:
+            updated.post_series += 1
+        row.title = item.title
+        row.summary = item.summary
+        row.cover_url = item.cover_url
+        row.status = item.status
+        row.sort_order = item.sort_order
+        if item.created_at is not None:
+            row.created_at = item.created_at
+        _restore_updated_at(row, item.updated_at)
+    await session.flush()
+    return existing
+
+
 async def _restore_posts(
     session: AsyncSession,
     data: BackupData,
     categories: dict[str, Category],
     tags: dict[str, Tag],
+    series: dict[str, PostSeries],
     created: BackupCounts,
     updated: BackupCounts,
 ) -> None:
@@ -461,6 +503,8 @@ async def _restore_posts(
     for item in data.posts:
         if item.category is not None and item.category not in categories:
             raise AppError(422, f"文章「{item.slug}」引用了不存在的分类：{item.category}")
+        if item.series is not None and item.series not in series:
+            raise AppError(422, f"文章「{item.slug}」引用了不存在的专栏：{item.series}")
         missing = [slug for slug in item.tags if slug not in tags]
         if missing:
             raise AppError(422, f"文章「{item.slug}」引用了不存在的标签：{', '.join(missing)}")
@@ -475,6 +519,8 @@ async def _restore_posts(
         post.body_md = item.body_md
         post.cover_url = item.cover_url
         post.category_id = categories[item.category].id if item.category is not None else None
+        post.series_id = series[item.series].id if item.series is not None else None
+        post.series_order = item.series_order
         post.status = item.status
         post.published_at = item.published_at
         post.seo_title = item.seo_title
@@ -764,7 +810,8 @@ async def restore_backup(session: AsyncSession, settings: Settings, backup: Back
     await _restore_permissions_and_roles(session, data, created, updated)
     categories, tags = await _restore_taxonomy(session, data, created, updated)
     await _restore_works(session, data, tags, created, updated)
-    await _restore_posts(session, data, categories, tags, created, updated)
+    series = await _restore_series(session, data, created, updated)
+    await _restore_posts(session, data, categories, tags, series, created, updated)
     await _restore_resumes(session, data, created, updated)
     await _restore_dicts(session, data, created, updated)
     await _restore_inquiries(session, data, created, updated)

@@ -58,12 +58,25 @@ class BackupWork(BaseModel):
     updated_at: AwareDateTime | None = None
 
 
+class BackupPostSeries(BaseModel):
+    slug: str = Field(min_length=2, max_length=80, pattern=r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
+    title: str = Field(min_length=1, max_length=120)
+    summary: str | None = None
+    cover_url: str | None = None
+    status: Literal["ongoing", "completed"] = "ongoing"
+    sort_order: int = 0
+    created_at: AwareDateTime | None = None
+    updated_at: AwareDateTime | None = None
+
+
 class BackupPost(BaseModel):
     slug: str = Field(min_length=2, max_length=80)
     title: str = Field(min_length=1, max_length=200)
     body_md: str | None = None
     cover_url: str | None = None
     category: str | None = None
+    series: str | None = None
+    series_order: int | None = None
     status: ContentStatus = ContentStatus.draft
     published_at: AwareDateTime | None = None
     seo_title: str | None = None
@@ -211,6 +224,7 @@ class BackupData(BaseModel):
     categories: list[BackupCategory] = Field(default_factory=list)
     tags: list[BackupTag] = Field(default_factory=list)
     works: list[BackupWork] = Field(default_factory=list)
+    post_series: list[BackupPostSeries] = Field(default_factory=list)
     posts: list[BackupPost] = Field(default_factory=list)
     resumes: list[BackupResume] = Field(default_factory=list)
     inquiries: list[BackupInquiry] = Field(default_factory=list)
@@ -253,6 +267,7 @@ class BackupCounts(BaseModel):
     categories: int
     tags: int
     works: int
+    post_series: int = 0
     posts: int
     resumes: int
     inquiries: int

@@ -12,6 +12,7 @@ const COUNT_LABEL: Record<keyof BackupCounts, string> = {
   categories: '分类',
   tags: '标签',
   works: '作品',
+  post_series: '专栏',
   posts: '文章',
   resumes: '简历',
   inquiries: '询盘',
@@ -70,7 +71,7 @@ function CountsTable({ result }: { result: BackupRestoreResult }) {
 
 /** 粗略统计备份里各数组长度，用于导入前确认。 */
 function summarize(data: Record<string, unknown>): string {
-  const fields = ['works', 'posts', 'resumes', 'categories', 'tags', 'inquiries', 'roles', 'menus', 'dict_types', 'media']
+  const fields = ['works', 'post_series', 'posts', 'resumes', 'categories', 'tags', 'inquiries', 'roles', 'menus', 'dict_types', 'media']
   return fields
     .map((key) => {
       const value = data[key]

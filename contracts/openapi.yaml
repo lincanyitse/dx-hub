@@ -248,6 +248,88 @@ paths:
         '404':
           $ref: '#/components/responses/NotFound'
 
+  /api/admin/series:
+    get:
+      tags: [Posts]
+      operationId: adminListSeries
+      x-required-permissions: [post:read]
+      summary: 专栏列表
+      responses:
+        '200':
+          description: 专栏列表
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PostSeriesList'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    post:
+      tags: [Posts]
+      operationId: adminCreateSeries
+      x-required-permissions: [post:write]
+      summary: 新建专栏
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PostSeriesInput'
+      responses:
+        '201':
+          description: 已创建
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PostSeriesOut'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+
+  /api/admin/series/{id}:
+    parameters:
+      - $ref: '#/components/parameters/IdPath'
+    patch:
+      tags: [Posts]
+      operationId: adminUpdateSeries
+      x-required-permissions: [post:write]
+      summary: 更新专栏
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PostSeriesUpdate'
+      responses:
+        '200':
+          description: 已更新
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PostSeriesOut'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+    delete:
+      tags: [Posts]
+      operationId: adminDeleteSeries
+      x-required-permissions: [post:write]
+      summary: 删除专栏（仅解除文章关联）
+      responses:
+        '204':
+          description: 已删除
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
   /api/admin/posts:
     get:
       tags: [Posts]
@@ -261,6 +343,7 @@ paths:
         - $ref: '#/components/parameters/Keyword'
         - $ref: '#/components/parameters/CategorySlug'
         - $ref: '#/components/parameters/TagSlug'
+        - $ref: '#/components/parameters/SeriesSlug'
       responses:
         '200':
           description: 文章分页
@@ -1558,6 +1641,40 @@ paths:
         '404':
           $ref: '#/components/responses/NotFound'
 
+  /api/public/series:
+    get:
+      tags: [Public]
+      operationId: publicListSeries
+      summary: 有已发布文章的专栏列表
+      security: []
+      responses:
+        '200':
+          description: 专栏列表（含正序章节）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicSeriesList'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+
+  /api/public/series/{slug}:
+    get:
+      tags: [Public]
+      operationId: publicGetSeries
+      summary: 专栏详情与正序章节目录
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/SlugPath'
+      responses:
+        '200':
+          description: 专栏详情
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicSeriesDetail'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
   /api/public/posts:
     get:
       tags: [Public]
@@ -1569,6 +1686,7 @@ paths:
         - $ref: '#/components/parameters/Size'
         - $ref: '#/components/parameters/CategorySlug'
         - $ref: '#/components/parameters/TagSlug'
+        - $ref: '#/components/parameters/SeriesSlug'
       responses:
         '200':
           description: 文章分页
@@ -2257,6 +2375,12 @@ components:
       description: 分类 slug
       schema:
         type: string
+    SeriesSlug:
+      name: series
+      in: query
+      description: 专栏 slug
+      schema:
+        type: string
     EntityStatusFilter:
       name: status
       in: query
@@ -2633,6 +2757,116 @@ components:
         title:
           type: string
 
+    SeriesRef:
+      type: object
+      required: [slug, title]
+      properties:
+        slug:
+          $ref: '#/components/schemas/Slug'
+        title:
+          type: string
+
+    PostSeriesOut:
+      type: object
+      required: [id, slug, title, status, sort_order, created_at, updated_at]
+      properties:
+        id:
+          type: integer
+        slug:
+          $ref: '#/components/schemas/Slug'
+        title:
+          type: string
+        summary:
+          type: [string, 'null']
+        cover_url:
+          type: [string, 'null']
+        status:
+          type: string
+          enum: [ongoing, completed]
+        sort_order:
+          type: integer
+        post_count:
+          type: integer
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+
+    PostSeriesList:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/PostSeriesOut'
+
+    PostSeriesInput:
+      type: object
+      required: [slug, title]
+      properties:
+        slug:
+          $ref: '#/components/schemas/Slug'
+        title:
+          type: string
+          minLength: 1
+          maxLength: 120
+        summary:
+          type: [string, 'null']
+        cover_url:
+          type: [string, 'null']
+        status:
+          type: string
+          enum: [ongoing, completed]
+          default: ongoing
+        sort_order:
+          type: integer
+          default: 0
+
+    PostSeriesUpdate:
+      type: object
+      properties:
+        slug:
+          $ref: '#/components/schemas/Slug'
+        title:
+          type: string
+          minLength: 1
+          maxLength: 120
+        summary:
+          type: [string, 'null']
+        cover_url:
+          type: [string, 'null']
+        status:
+          type: string
+          enum: [ongoing, completed]
+        sort_order:
+          type: integer
+
+    PublicSeriesDetail:
+      allOf:
+        - $ref: '#/components/schemas/PostSeriesOut'
+        - type: object
+          properties:
+            chapters:
+              type: array
+              items:
+                $ref: '#/components/schemas/PostSummary'
+            latest:
+              oneOf:
+                - $ref: '#/components/schemas/Neighbor'
+                - type: 'null'
+
+    PublicSeriesList:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/PublicSeriesDetail'
+
     WorkNeighbor:
       $ref: '#/components/schemas/Neighbor'
 
@@ -2670,6 +2904,14 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Tag'
+        series_id:
+          type: [integer, 'null']
+        series_order:
+          type: [integer, 'null']
+        series:
+          oneOf:
+            - $ref: '#/components/schemas/SeriesRef'
+            - type: 'null'
         published_at:
           type: [string, 'null']
           format: date-time
@@ -2708,6 +2950,10 @@ components:
         cover_url:
           type: [string, 'null']
         category_id:
+          type: [integer, 'null']
+        series_id:
+          type: [integer, 'null']
+        series_order:
           type: [integer, 'null']
         status:
           $ref: '#/components/schemas/ContentStatus'
@@ -2770,6 +3016,9 @@ components:
         reschedule:
           type: boolean
           description: 重导时是否重置已有章节的发布时间
+        series_id:
+          type: [integer, 'null']
+          description: 可选：导入为指定专栏的连续章节（按排序自动编 1..N）
 
     PostImportResult:
       type: object
@@ -2814,6 +3063,11 @@ components:
               oneOf:
                 - $ref: '#/components/schemas/PostNeighbor'
                 - type: 'null'
+            chapters:
+              type: array
+              description: 同专栏已发布章节（按阅读正序）；非专栏文章为空数组
+              items:
+                $ref: '#/components/schemas/Neighbor'
 
     CategoryInput:
       type: object
@@ -3365,6 +3619,9 @@ components:
         - sysvar.create
         - sysvar.update
         - sysvar.delete
+        - series.create
+        - series.update
+        - series.delete
         - storage.update
         - storage.test
 
@@ -3995,6 +4252,9 @@ components:
           type: integer
         works:
           type: integer
+        post_series:
+          type: integer
+          default: 0
         posts:
           type: integer
         resumes:

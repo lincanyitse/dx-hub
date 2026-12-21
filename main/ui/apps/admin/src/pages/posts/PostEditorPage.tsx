@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 
-import { ApiError, type Category, type MediaAsset, type PostCreate, type PostDetail, type PostUpdate, type Tag } from '@dx-hub/api'
+import { ApiError, type Category, type MediaAsset, type PostCreate, type PostDetail, type PostSeriesOut, type PostUpdate, type Tag } from '@dx-hub/api'
+import { toWechatHtml } from '@dx-hub/shared'
 
 import { Can, MenuAction } from '@/auth/guards'
 import { useAuth } from '@/auth/useAuth'
@@ -16,6 +17,8 @@ interface FormState {
   slug: string
   body_md: string
   category_id: string
+  series_id: string
+  series_order: string
   status: 'draft' | 'published'
   published_at: string
   seo_title: string
@@ -28,6 +31,8 @@ const EMPTY: FormState = {
   slug: '',
   body_md: '',
   category_id: '',
+  series_id: '',
+  series_order: '',
   status: 'draft',
   published_at: '',
   seo_title: '',
@@ -43,6 +48,8 @@ function fromDetail(p: PostDetail): FormState {
     slug: p.slug,
     body_md: p.body_md ?? '',
     category_id: p.category ? String(p.category.id) : '',
+    series_id: p.series_id ? String(p.series_id) : '',
+    series_order: p.series_order != null ? String(p.series_order) : '',
     status: p.status,
     published_at: isoToLocalInput(p.published_at),
     seo_title: p.seo_title ?? '',
@@ -60,9 +67,11 @@ export function PostEditorPage() {
   const [form, setForm] = useState<FormState>(EMPTY)
   const [tags, setTags] = useState<Tag[]>([])
   const [categories, setCategories] = useState<Category[]>([])
+  const [series, setSeries] = useState<PostSeriesOut[]>([])
   const [loading, setLoading] = useState(!isNew)
   const [busy, setBusy] = useState(false)
   const [saved, setSaved] = useState(false)
+  const [copiedWechat, setCopiedWechat] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({})
   const [confirmDelete, setConfirmDelete] = useState(false)
@@ -80,6 +89,10 @@ export function PostEditorPage() {
       .listCategories()
       .then(setCategories)
       .catch(() => setCategories([]))
+    void client
+      .listSeries()
+      .then(setSeries)
+      .catch(() => setSeries([]))
   }, [client])
 
   useEffect(() => {
@@ -146,6 +159,8 @@ export function PostEditorPage() {
       slug: form.slug.trim(),
       body_md: form.body_md || null,
       category_id: form.category_id ? Number(form.category_id) : null,
+      series_id: form.series_id ? Number(form.series_id) : null,
+      series_order: form.series_id && form.series_order ? Number(form.series_order) : null,
       status: status ?? form.status,
       published_at: localInputToIso(form.published_at),
       seo_title: form.seo_title.trim() || null,
@@ -174,6 +189,26 @@ export function PostEditorPage() {
       }
     } finally {
       setBusy(false)
+    }
+  }
+
+  async function copyForWechat() {
+    const html = toWechatHtml(form.body_md)
+    try {
+      if (typeof ClipboardItem !== 'undefined' && navigator.clipboard?.write) {
+        await navigator.clipboard.write([
+          new ClipboardItem({
+            'text/html': new Blob([html], { type: 'text/html' }),
+            'text/plain': new Blob([form.body_md], { type: 'text/plain' }),
+          }),
+        ])
+      } else {
+        await navigator.clipboard.writeText(form.body_md)
+      }
+      setCopiedWechat(true)
+      window.setTimeout(() => setCopiedWechat(false), 3000)
+    } catch {
+      setError('复制失败，请检查浏览器剪贴板权限')
     }
   }
 
@@ -211,6 +246,9 @@ export function PostEditorPage() {
           <MenuAction code="blog-preview">
             <button className="btn" onClick={() => setPreviewing(true)} type="button">
               预览
+            </button>
+            <button className="btn" onClick={() => void copyForWechat()} title="复制为内联样式 HTML，可直接粘贴到公众号后台；正文外链建议放到「阅读原文」" type="button">
+              {copiedWechat ? '已复制 ✓' : '复制公众号格式'}
             </button>
           </MenuAction>
           <MenuAction code="blog-save">
@@ -289,6 +327,34 @@ export function PostEditorPage() {
                 ))}
               </select>
               {fieldErrors.category_id ? <span className="hint field-error">{fieldErrors.category_id}</span> : null}
+            </div>
+          </section>
+
+          <section className="card">
+            <div className="card__head">
+              <span>专栏 / 章节</span>
+            </div>
+            <div className="card__body">
+              <label htmlFor="series">所属专栏</label>
+              <select
+                id="series"
+                onChange={(e) => setForm((f) => ({ ...f, series_id: e.target.value, series_order: e.target.value ? f.series_order : '' }))}
+                value={form.series_id}
+              >
+                <option value="">不属于专栏</option>
+                {series.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.title}
+                  </option>
+                ))}
+              </select>
+              {form.series_id ? (
+                <>
+                  <label htmlFor="series-order">章节序号（留空排最后）</label>
+                  <input id="series-order" min={1} onChange={(e) => set('series_order', e.target.value)} placeholder="如 1、2、3…" type="number" value={form.series_order} />
+                </>
+              ) : null}
+              <span className="hint">专栏文章在公开站按章节序号正序切换上一章/下一章。</span>
             </div>
           </section>
 

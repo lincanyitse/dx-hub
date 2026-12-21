@@ -8,6 +8,7 @@ import type {
   PublicDicts,
   PublicPostDetail,
   PublicResume,
+  PublicSeriesDetail,
   PublicSiteInfo,
   PublicSystemVars,
   PublicWorkDetail,
@@ -30,9 +31,11 @@ export function createHttpPublicClient(options: PublicClientOptions): PublicClie
     getWork: (slug) => request<PublicWorkDetail>(`/api/public/works/${encodeURIComponent(slug)}`),
     listPosts: (q: PublicListQuery = {}) =>
       request<PostList>('/api/public/posts', {
-        query: { page: q.page, size: q.size, tag: q.tag, category: q.category },
+        query: { page: q.page, size: q.size, tag: q.tag, category: q.category, series: q.series },
       }),
     getPost: (slug) => request<PublicPostDetail>(`/api/public/posts/${encodeURIComponent(slug)}`),
+    listSeries: () => items<PublicSeriesDetail>('/api/public/series'),
+    getSeries: (slug) => request<PublicSeriesDetail>(`/api/public/series/${encodeURIComponent(slug)}`),
     getDefaultResume: () => request<PublicResume>('/api/public/resume'),
     getResume: (slug) => request<PublicResume>(`/api/public/resumes/${encodeURIComponent(slug)}`),
     listCategories: () => items<Category>('/api/public/categories'),

@@ -5,22 +5,26 @@ interface Props {
   base: string
   prev?: Neighbor | null
   next?: Neighbor | null
+  prevLabel?: string
+  nextLabel?: string
 }
 
-const { base, prev, next } = Astro.props
+const { base, prev, next, prevLabel, nextLabel } = Astro.props
 ---
 
 <div class="flex justify-between gap-6 border-t border-line py-6 text-[0.9375rem]" data-pager>
   <span>
     {prev ? (
-      <a data-prev class="no-underline hover:text-accent" href={`${base}/${prev.slug}/`}>
-        ← {prev.title}
+      <a data-prev class="no-underline hover:text-accent" href={`${base}/${prev.slug}/`} title={prev.title}>
+        {prevLabel ? `${prevLabel}：` : '← '}
+        {prev.title}
       </a>
     ) : null}
   </span>
   <span class="text-right">
     {next ? (
-      <a data-next class="no-underline hover:text-accent" href={`${base}/${next.slug}/`}>
+      <a data-next class="no-underline hover:text-accent" href={`${base}/${next.slug}/`} title={next.title}>
+        {nextLabel ? `${nextLabel}：` : ''}
         {next.title} →
       </a>
     ) : null}

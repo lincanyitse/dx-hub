@@ -1,0 +1,62 @@
+---
+import type { GetStaticPaths } from 'astro'
+
+import WorkCover from '@/components/WorkCover.astro'
+import BaseLayout from '@/layouts/BaseLayout.astro'
+import { getOptionalDefaultResume, getVars, publicClient } from '@/lib/client'
+import { SITE_URL } from '@/lib/env'
+import { fmtDate } from '@/lib/format'
+import { absoluteUrl, breadcrumbJsonLd, seriesJsonLd } from '@/lib/seo'
+
+export const getStaticPaths: GetStaticPaths = async () => {
+  const client = await publicClient()
+  const items = await client.listSeries()
+  return items.map((s) => ({ params: { slug: s.slug } }))
+}
+
+const client = await publicClient()
+const [series, { t }, resume] = await Promise.all([client.getSeries(Astro.params.slug!), getVars(), getOptionalDefaultResume(client)])
+const authorName = resume?.full_name ?? t('site.name')
+const chapters = series.chapters ?? []
+const image = absoluteUrl(series.cover_url, SITE_URL)
+const jsonLd = [
+  seriesJsonLd(series, { siteUrl: SITE_URL, authorName, image }),
+  breadcrumbJsonLd([
+    { name: t('nav.blog'), url: new URL('/blog/', SITE_URL).href },
+    { name: series.title, url: new URL(`/blog/series/${series.slug}/`, SITE_URL).href },
+  ]),
+]
+---
+
+<BaseLayout title={series.title} description={series.summary ?? undefined} ogImage={image} jsonLd={jsonLd}>
+  <div class="dx-wrap">
+    <p class="my-[1em] pt-10">
+      <a class="no-underline hover:text-accent" href="/blog/">
+        {t('blog.back')}
+      </a>
+    </p>
+
+    <header class="pt-16 pb-10 border-b border-line">
+      <p class="dx-eyebrow">
+        {t('blog.series_label')} · {series.status === 'completed' ? t('blog.series_completed') : t('blog.series_ongoing')} ·{' '}
+        {t('blog.series_chapters').replace('{n}', String(series.post_count))}
+      </p>
+      <h1 class="font-display text-title mt-3">{series.title}</h1>
+      {series.summary ? <p class="mt-4 text-ink-muted max-w-[56ch]">{series.summary}</p> : null}
+    </header>
+
+    {series.cover_url ? <WorkCover src={series.cover_url} alt={series.title} ratio="21/9" placeholder="" class="my-10" /> : null}
+
+    <ol class="list-none p-0 m-0" data-series-chapters>
+      {chapters.map((ch, i) => (
+        <li class="grid grid-cols-[72px_1fr] md:grid-cols-[96px_120px_1fr] gap-x-4 items-baseline py-4 border-b border-line">
+          <span class="font-display text-ink-muted">第 {i + 1} 章</span>
+          <span class="hidden md:inline text-[0.8125rem] text-ink-muted">{fmtDate(ch.published_at)}</span>
+          <a class="no-underline hover:text-accent" href={`/blog/${ch.slug}/`}>
+            {ch.title} →
+          </a>
+        </li>
+      ))}
+    </ol>
+  </div>
+</BaseLayout>

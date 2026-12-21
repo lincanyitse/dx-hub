@@ -147,12 +147,26 @@ class WorkTag(Base):
     tag_id: Mapped[int] = mapped_column(ForeignKey("tags.id", ondelete="CASCADE"), primary_key=True, index=True)
 
 
+class PostSeries(TimestampMixin, Base):
+    __tablename__ = "post_series"
+    __table_args__ = (CheckConstraint("status IN ('ongoing','completed')", name="post_series_status_check"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    slug: Mapped[str] = mapped_column(String(80), unique=True)
+    title: Mapped[str] = mapped_column(String(120))
+    summary: Mapped[str | None] = mapped_column(Text)
+    cover_url: Mapped[str | None] = mapped_column(Text)
+    status: Mapped[str] = mapped_column(String(16), default="ongoing", server_default=text("'ongoing'"))
+    sort_order: Mapped[int] = mapped_column(Integer, default=0, server_default=text("0"))
+
+
 class Post(TimestampMixin, Base):
     __tablename__ = "posts"
     __table_args__ = (
         CheckConstraint("status IN ('draft','published')", name="posts_status_check"),
         Index("ix_posts_status_published", "status", "published_at"),
         Index("ix_posts_category", "category_id"),
+        Index("ix_posts_series", "series_id"),
     )
 
     id: Mapped[int] = mapped_column(primary_key=True)
@@ -161,11 +175,14 @@ class Post(TimestampMixin, Base):
     body_md: Mapped[str | None] = mapped_column(Text)
     cover_url: Mapped[str | None] = mapped_column(Text)
     category_id: Mapped[int | None] = mapped_column(ForeignKey("categories.id", ondelete="RESTRICT"))
+    series_id: Mapped[int | None] = mapped_column(ForeignKey("post_series.id", ondelete="SET NULL"))
+    series_order: Mapped[int | None] = mapped_column(Integer)
     status: Mapped[str] = mapped_column(String(16), default="draft")
     published_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     seo_title: Mapped[str | None] = mapped_column(String(70))
     seo_description: Mapped[str | None] = mapped_column(String(160))
     category: Mapped[Category | None] = relationship(lazy="selectin")
+    series: Mapped[PostSeries | None] = relationship(lazy="selectin")
     tags: Mapped[list[Tag]] = relationship(secondary="post_tags", lazy="selectin")
 
 

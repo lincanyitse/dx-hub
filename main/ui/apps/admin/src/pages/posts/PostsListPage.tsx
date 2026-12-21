@@ -4,6 +4,7 @@ import { Link, useSearchParams } from 'react-router'
 import type { PostListQuery, PostSummary } from '@dx-hub/api'
 
 import { PostImportDialog } from './PostImportDialog'
+import { SeriesDialog } from './SeriesDialog'
 import { MenuAction } from '@/auth/guards'
 import { useAuth } from '@/auth/useAuth'
 import { ContentPill, Pagination } from '@/components/table'
@@ -22,6 +23,7 @@ export function PostsListPage() {
   const { client } = useAuth()
   const [params, setParams] = useSearchParams()
   const [importing, setImporting] = useState(false)
+  const [managingSeries, setManagingSeries] = useState(false)
   const [busyId, setBusyId] = useState<number | null>(null)
   const [actionError, setActionError] = useState<string | null>(null)
 
@@ -30,12 +32,14 @@ export function PostsListPage() {
     size: parseSize(params.get('size')),
     status: (params.get('status') as PostListQuery['status']) ?? undefined,
     q: params.get('q') ?? undefined,
+    series: params.get('series') ?? undefined,
   }
 
   const { data, error, loading, reload } = useAsync(
     () => (client ? client.listPosts(query) : Promise.reject(new Error('未就绪'))),
-    [client, query.page, query.size, query.status, query.q],
+    [client, query.page, query.size, query.status, query.q, query.series],
   )
+  const series = useAsync(() => (client ? client.listSeries() : Promise.resolve([])), [client])
 
   const update = (patch: Record<string, string>) => {
     const next = new URLSearchParams(params)
@@ -73,6 +77,11 @@ export function PostsListPage() {
           <p className="page-sub">草稿与已发布文章。公开站只展示已发布内容。</p>
         </div>
         <div className="page-actions">
+          <MenuAction code="blog-save">
+            <button className="btn" onClick={() => setManagingSeries(true)} type="button">
+              专栏管理
+            </button>
+          </MenuAction>
           <MenuAction code="blog-import">
             <button className="btn" onClick={() => setImporting(true)} type="button">
               批量导入
@@ -97,6 +106,16 @@ export function PostsListPage() {
             <option value="scheduled">定时发布</option>
             <option value="draft">草稿</option>
           </select>
+          {series.data?.length ? (
+            <select aria-label="专栏筛选" onChange={(e) => update({ series: e.target.value })} value={query.series ?? ''}>
+              <option value="">全部专栏</option>
+              {series.data.map((s) => (
+                <option key={s.id} value={s.slug}>
+                  {s.title}
+                </option>
+              ))}
+            </select>
+          ) : null}
         </div>
 
         <div className="table-wrap">
@@ -115,6 +134,12 @@ export function PostsListPage() {
                 <tr key={p.id}>
                   <td className="cell-title">
                     <Link to={`/posts/${p.id}`}>{p.title}</Link>
+                    {p.series ? (
+                      <span className="muted" style={{ marginLeft: 6, fontSize: 12 }}>
+                        [{p.series.title}
+                        {p.series_order ? ` #${p.series_order}` : ''}]
+                      </span>
+                    ) : null}
                   </td>
                   <td>{p.category?.name ?? '—'}</td>
                   <td>
@@ -164,6 +189,15 @@ export function PostsListPage() {
       </section>
 
       {importing ? <PostImportDialog onClose={() => setImporting(false)} onImported={reload} /> : null}
+      {managingSeries ? (
+        <SeriesDialog
+          onClose={() => {
+            setManagingSeries(false)
+            reload()
+          }}
+          onChanged={() => series.reload()}
+        />
+      ) : null}
     </>
   )
 }

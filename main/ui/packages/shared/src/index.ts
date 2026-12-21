@@ -1,4 +1,5 @@
 export { renderMarkdown, type TocEntry } from './markdown'
+export { toWechatHtml } from './wechat'
 const pad = (n: number) => (n < 10 ? `0${n}` : String(n))
 
 function toDate(iso: string | null | undefined): Date | null {

@@ -1,4 +1,4 @@
-import type { Category, DictItem, DictType, InquiryDetail, PostDetail, ResumeDetail, RoleDetail, SystemVar, Tag, UserDetail, WorkDetail } from '../types'
+import type { Category, DictItem, DictType, InquiryDetail, PostDetail, PostSeriesOut, ResumeDetail, RoleDetail, SystemVar, Tag, UserDetail, WorkDetail } from '../types'
 import { categoriesList } from './fixtures/categories.list'
 import { dictItemsList } from './fixtures/dict-items.list'
 import { dictTypesList } from './fixtures/dict-types.list'
@@ -13,6 +13,7 @@ import { resumesList } from './fixtures/resumes.list'
 import { role1 } from './fixtures/role.1'
 import { role2 } from './fixtures/role.2'
 import { role3 } from './fixtures/role.3'
+import { seriesList } from './fixtures/series.list'
 import { sysvarsList } from './fixtures/sysvars.list'
 import { tagsList } from './fixtures/tags.list'
 import { user1 } from './fixtures/user.1'
@@ -30,6 +31,7 @@ export interface Store {
   dictTypes: DictType[]
   dictItems: DictItem[]
   systemVars: SystemVar[]
+  series: PostSeriesOut[]
   nextWorkId: number
   nextPostId: number
   nextResumeId: number
@@ -101,6 +103,7 @@ function seed(): Store {
     dictTypes: clone(dictTypesList.items),
     dictItems: clone(dictItemsList.items),
     systemVars: clone(sysvarsList.items),
+    series: clone(seriesList.items),
     nextWorkId: Math.max(...works.map((x) => x.id)) + 1,
     nextPostId: Math.max(...posts.map((x) => x.id)) + 1,
     nextResumeId: Math.max(...resumes.map((x) => x.id)) + 1,
@@ -117,6 +120,7 @@ export function loadStore(): Store {
     if (raw) {
       const saved = JSON.parse(raw) as Store
       if (!saved.systemVars) saved.systemVars = seed().systemVars
+      if (!saved.series) saved.series = seed().series
       return saved
     }
   } catch {

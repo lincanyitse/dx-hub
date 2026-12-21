@@ -1,6 +1,6 @@
-import { useMemo, useState, type ChangeEvent, type FormEvent } from 'react'
+import { useEffect, useMemo, useState, type ChangeEvent, type FormEvent } from 'react'
 
-import type { PostImportRequest, PostImportResult } from '@dx-hub/api'
+import type { PostImportRequest, PostImportResult, PostSeriesOut } from '@dx-hub/api'
 
 import { MenuAction } from '@/auth/guards'
 import { useAuth } from '@/auth/useAuth'
@@ -47,11 +47,21 @@ export function PostImportDialog({ onClose, onImported }: Props) {
   const [start, setStart] = useState(defaultStart())
   const [intervalMinutes, setIntervalMinutes] = useState(1440)
   const [reschedule, setReschedule] = useState(false)
+  const [series, setSeries] = useState<PostSeriesOut[]>([])
+  const [seriesId, setSeriesId] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [result, setResult] = useState<PostImportResult | null>(null)
 
   const sorted = useMemo(() => [...files].sort((a, b) => chapterOrder(a) - chapterOrder(b)), [files])
+
+  useEffect(() => {
+    if (!client) return
+    void client
+      .listSeries()
+      .then(setSeries)
+      .catch(() => setSeries([]))
+  }, [client])
 
   async function pick(event: ChangeEvent<HTMLInputElement>) {
     const picked = Array.from(event.target.files ?? []).filter((f) => f.name.toLowerCase().endsWith('.md'))
@@ -81,6 +91,7 @@ export function PostImportDialog({ onClose, onImported }: Props) {
         interval_minutes: intervalMinutes,
         status,
         reschedule,
+        series_id: seriesId ? Number(seriesId) : null,
       }
       setResult(await client.importPosts(body))
       onImported()
@@ -136,6 +147,19 @@ export function PostImportDialog({ onClose, onImported }: Props) {
             <label htmlFor="import-category-slug">分类 slug</label>
             <input id="import-category-slug" onChange={(e) => setCategorySlug(e.target.value)} value={categorySlug} />
           </div>
+        </div>
+
+        <div className="field">
+          <label htmlFor="import-series">导入到专栏（可选）</label>
+          <select id="import-series" onChange={(e) => setSeriesId(e.target.value)} value={seriesId}>
+            <option value="">不加入专栏</option>
+            {series.map((s) => (
+              <option key={s.id} value={s.id}>
+                {s.title}（{s.slug}）
+              </option>
+            ))}
+          </select>
+          <span className="hint">选择后按上方章节顺序自动编号为第 1..N 章，公开站可按上一章/下一章连续阅读。</span>
         </div>
 
         <div className="field-row">

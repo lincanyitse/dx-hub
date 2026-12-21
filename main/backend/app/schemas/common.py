@@ -132,6 +132,9 @@ LOG_ACTIONS = (
     "sysvar.create",
     "sysvar.update",
     "sysvar.delete",
+    "series.create",
+    "series.update",
+    "series.delete",
     "storage.update",
     "storage.test",
 )

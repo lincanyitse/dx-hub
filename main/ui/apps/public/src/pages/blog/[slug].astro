@@ -3,9 +3,11 @@ import type { GetStaticPaths } from 'astro'
 
 import DetailPager from '@/components/DetailPager.astro'
 import BaseLayout from '@/layouts/BaseLayout.astro'
-import { getVars, publicClient } from '@/lib/client'
+import { getOptionalDefaultResume, getVars, publicClient } from '@/lib/client'
+import { SITE_URL } from '@/lib/env'
 import { fmtDate } from '@/lib/format'
 import { renderMarkdown } from '@/lib/markdown'
+import { absoluteUrl, breadcrumbJsonLd, postJsonLd } from '@/lib/seo'
 
 export const getStaticPaths: GetStaticPaths = async () => {
   const client = await publicClient()
@@ -14,11 +16,33 @@ export const getStaticPaths: GetStaticPaths = async () => {
 }
 
 const client = await publicClient()
-const [post, { t }] = await Promise.all([client.getPost(Astro.params.slug!), getVars()])
+const [post, { t }, resume] = await Promise.all([client.getPost(Astro.params.slug!), getVars(), getOptionalDefaultResume(client)])
 const { html, toc } = renderMarkdown(post.body_md)
+const description = post.seo_description ?? t('site.description')
+const image = absoluteUrl(post.cover_url, SITE_URL)
+const authorName = resume?.full_name ?? t('site.name')
+const chapters = post.chapters ?? []
+const isChapter = Boolean(post.series)
+const jsonLd = [
+  postJsonLd(post, { siteUrl: SITE_URL, siteName: t('site.name'), authorName, description, image }),
+  breadcrumbJsonLd([
+    { name: t('nav.blog'), url: new URL('/blog/', SITE_URL).href },
+    ...(post.series ? [{ name: post.series.title, url: new URL(`/blog/series/${post.series.slug}/`, SITE_URL).href }] : []),
+    { name: post.title, url: new URL(`/blog/${post.slug}/`, SITE_URL).href },
+  ]),
+]
 ---
 
-<BaseLayout description={post.seo_description ?? undefined} title={post.title}>
+<BaseLayout
+  description={post.seo_description ?? undefined}
+  title={post.title}
+  ogType="article"
+  ogImage={image}
+  publishedAt={post.published_at}
+  modifiedAt={post.updated_at}
+  tags={post.tags.map((tag) => tag.name)}
+  jsonLd={jsonLd}
+>
   <div class="dx-wrap" data-track-view data-track-type="post" data-track-slug={post.slug} data-track-title={post.title}>
     <p class="my-[1em] pt-10">
       <a class="no-underline hover:text-accent" href="/blog/">
@@ -27,13 +51,54 @@ const { html, toc } = renderMarkdown(post.body_md)
     </p>
 
     <div class="pt-16 pb-10 border-b border-line">
-      {post.category ? <p class="dx-eyebrow">{post.category.name}</p> : null}
+      {post.series ? (
+        <p class="dx-eyebrow">
+          <a class="no-underline hover:text-accent" href={`/blog/series/${post.series.slug}/`}>
+            {post.series.title}
+          </a>
+          {post.category ? ` · ${post.category.name}` : ''}
+        </p>
+      ) : post.category ? (
+        <p class="dx-eyebrow">{post.category.name}</p>
+      ) : null}
       <h1 class="font-display text-title mt-3 max-w-[18em]">{post.title}</h1>
       <div class="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-[0.875rem] text-ink-muted">
         <span>{fmtDate(post.published_at)}</span>
-        {post.tags.length ? <span>{post.tags.map((t) => t.name).join(' · ')}</span> : null}
+        {post.tags.length ? (
+          <span>
+            {post.tags.map((tag, i) => (
+              <>
+                {i > 0 ? ' · ' : ''}
+                <a class="no-underline hover:text-accent" href={`/blog/?tag=${tag.slug}`}>
+                  {tag.name}
+                </a>
+              </>
+            ))}
+          </span>
+        ) : null}
       </div>
     </div>
+
+    {post.series && chapters.length > 1 ? (
+      <details class="series-chapters border border-line rounded-sm px-5 py-4 mt-8" open={chapters.length <= 12}>
+        <summary class="cursor-pointer text-[0.9375rem] text-ink-muted">
+          {t('blog.chapters_label')} ·{' '}
+          <a class="no-underline hover:text-accent" href={`/blog/series/${post.series.slug}/`}>
+            {post.series.title}
+          </a>
+          （{chapters.length}）
+        </summary>
+        <ol>
+          {chapters.map((ch, i) => (
+            <li>
+              <a href={`/blog/${ch.slug}/`} aria-current={ch.slug === post.slug ? 'page' : undefined}>
+                第 {i + 1} 章 · {ch.title}
+              </a>
+            </li>
+          ))}
+        </ol>
+      </details>
+    ) : null}
 
     <div class="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_220px] gap-8 lg:gap-16 items-start pt-4">
       {html ? <article class="prose" set:html={html} /> : <p class="text-ink-muted">{t('blog.empty_body')}</p>}
@@ -46,10 +111,10 @@ const { html, toc } = renderMarkdown(post.body_md)
           <details open>
             <summary class="cursor-pointer text-[0.875rem] text-ink-muted">{t('blog.toc_label')}</summary>
             <ol class="list-none m-0 mt-3 p-0 grid gap-2 text-[0.875rem]">
-              {toc.map((t) => (
+              {toc.map((entry) => (
                 <li>
-                  <a class="no-underline text-ink-muted hover:text-accent" href={`#${t.id}`}>
-                    {t.text}
+                  <a class="no-underline text-ink-muted hover:text-accent" href={`#${entry.id}`}>
+                    {entry.text}
                   </a>
                 </li>
               ))}
@@ -59,6 +124,15 @@ const { html, toc } = renderMarkdown(post.body_md)
       ) : null}
     </div>
 
-    <DetailPager base="/blog" prev={post.prev} next={post.next} />
+    <DetailPager
+      base="/blog"
+      prev={post.prev}
+      next={post.next}
+      prevLabel={isChapter ? t('blog.pager_prev_chapter') : t('blog.pager_prev')}
+      nextLabel={isChapter ? t('blog.pager_next_chapter') : t('blog.pager_next')}
+    />
   </div>
+  <script>
+    import '@/scripts/article'
+  </script>
 </BaseLayout>

@@ -2,10 +2,11 @@ import { ApiError } from '../client'
 import { categoriesList } from '../mock/fixtures/categories.list'
 import { postsList } from '../mock/fixtures/posts.list'
 import { resume1 } from '../mock/fixtures/resume.1'
+import { seriesList } from '../mock/fixtures/series.list'
 import { tagsList } from '../mock/fixtures/tags.list'
 import { worksList } from '../mock/fixtures/works.list'
 import { page } from '../mock/util'
-import type { Category, InquiryCreate, InquiryCreated, PublicResume, Tag } from '../types'
+import type { Category, InquiryCreate, InquiryCreated, PublicResume, PublicSeriesDetail, Tag } from '../types'
 import type { PublicClient, PublicListQuery } from './client'
 import { publicPostDetails, publicWorkDetails } from './fixtures'
 import { validateInquiry } from './inquiry'
@@ -74,12 +75,33 @@ export function createMockPublicClient(): PublicClient {
       const list = visiblePosts
         .filter((p) => (!query.category ? true : p.category?.slug === query.category))
         .filter((p) => (!query.tag ? true : p.tags.some((t) => t.slug === query.tag)))
+        .filter((p) => (!query.series ? true : p.series?.slug === query.series))
       return page(list, query.page, query.size ?? 100)
     },
 
     async getPost(slug) {
       const found = postsBySlug.get(slug)
       if (!found) throw new ApiError(404, '文章不存在')
+      return found
+    },
+
+    async listSeries() {
+      const items: PublicSeriesDetail[] = seriesList.items
+        .map((s) => {
+          const chapters = visiblePosts
+            .filter((p) => p.series_id === s.id)
+            .slice()
+            .sort((a, b) => (a.series_order ?? 2147483647) - (b.series_order ?? 2147483647) || (a.published_at ?? '').localeCompare(b.published_at ?? ''))
+          const last = chapters.at(-1)
+          return { ...s, post_count: chapters.length, chapters, latest: last ? { slug: last.slug, title: last.title } : null }
+        })
+        .filter((s) => s.chapters.length > 0)
+      return items
+    },
+
+    async getSeries(slug) {
+      const found = (await this.listSeries()).find((s) => s.slug === slug)
+      if (!found) throw new ApiError(404, '专栏不存在')
       return found
     },
 

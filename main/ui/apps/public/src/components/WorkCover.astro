@@ -2,14 +2,14 @@
 interface Props {
   src?: string | null
   alt: string
-  ratio?: '16/10' | '21/9'
+  ratio?: '16/10' | '21/9' | '3/4'
   placeholder: string
   eager?: boolean
   class?: string
 }
 
 const { src, alt, ratio = '16/10', placeholder, eager = false, class: className = '' } = Astro.props
-const aspect = ratio === '21/9' ? 'aspect-[21/9]' : 'aspect-[16/10]'
+const aspect = ratio === '21/9' ? 'aspect-[21/9]' : ratio === '3/4' ? 'aspect-[3/4]' : 'aspect-[16/10]'
 ---
 
 <div class={`${aspect} bg-accent-soft border border-line overflow-hidden ${className}`}>

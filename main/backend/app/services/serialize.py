@@ -4,12 +4,14 @@ from __future__ import annotations
 
 from datetime import UTC, datetime
 
-from app.db.models import AdminUser, Category, Post, Resume, Role, Tag, Work
+from app.db.models import AdminUser, Category, Post, PostSeries, Resume, Role, Tag, Work
 from app.schemas.content import Category as CategoryOut
 from app.schemas.content import PostDetail as PostDetailOut
+from app.schemas.content import PostSeriesOut as PostSeriesOutSchema
 from app.schemas.content import PostSummary as PostSummaryOut
 from app.schemas.content import ResumeDetail as ResumeDetailOut
 from app.schemas.content import ResumeSummary as ResumeSummaryOut
+from app.schemas.content import SeriesRef as SeriesRefOut
 from app.schemas.content import Tag as TagOut
 from app.schemas.content import WorkDetail as WorkDetailOut
 from app.schemas.content import WorkSummary as WorkSummaryOut
@@ -58,6 +60,21 @@ def work_detail(w: Work) -> WorkDetailOut:
     )
 
 
+def series_out(s: PostSeries, post_count: int = 0) -> PostSeriesOutSchema:
+    return PostSeriesOutSchema(
+        id=s.id,
+        slug=s.slug,
+        title=s.title,
+        summary=s.summary,
+        cover_url=s.cover_url,
+        status="completed" if s.status == "completed" else "ongoing",
+        sort_order=s.sort_order,
+        post_count=post_count,
+        created_at=s.created_at,
+        updated_at=s.updated_at,
+    )
+
+
 def post_summary(p: Post) -> PostSummaryOut:
     return PostSummaryOut(
         id=p.id,
@@ -66,6 +83,9 @@ def post_summary(p: Post) -> PostSummaryOut:
         status=p.status,
         category=category_out(p.category) if p.category else None,
         tags=[tag_out(t) for t in p.tags],
+        series_id=p.series_id,
+        series_order=p.series_order,
+        series=SeriesRefOut(slug=p.series.slug, title=p.series.title) if p.series else None,
         published_at=p.published_at,
         created_at=p.created_at,
         updated_at=p.updated_at,

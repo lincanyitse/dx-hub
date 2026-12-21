@@ -2,6 +2,8 @@
 import SiteFooter from '@/components/SiteFooter.astro'
 import SiteHeader from '@/components/SiteHeader.astro'
 import { getVars } from '@/lib/client'
+import { SITE_URL } from '@/lib/env'
+import { absoluteUrl } from '@/lib/seo'
 
 import '@/styles/global.css'
 
@@ -14,14 +16,22 @@ interface Props {
   withBrand?: boolean
   /** Home page renders `{site} — {title}` instead of `{title} — {site}`. */
   brandFirst?: boolean
+  ogType?: 'website' | 'article'
+  ogImage?: string | null
+  publishedAt?: string | null
+  modifiedAt?: string | null
+  tags?: string[]
+  jsonLd?: Record<string, unknown> | Record<string, unknown>[]
 }
 
-const { title, description, bare = false, withBrand = true, brandFirst = false } = Astro.props
+const { title, description, bare = false, withBrand = true, brandFirst = false, ogType = 'website', ogImage, publishedAt, modifiedAt, tags = [], jsonLd } = Astro.props
 const { vars, t } = await getVars()
 const brand = t('site.name')
 const fullTitle = !withBrand ? title : brandFirst ? `${brand} — ${title}` : title ? `${title} — ${brand}` : brand
 const metaDescription = description ?? t('site.description')
-const canonical = new URL(Astro.url.pathname, Astro.site ?? 'http://localhost:4321').href
+const canonical = new URL(Astro.url.pathname, Astro.site ?? SITE_URL).href
+const imageUrl = absoluteUrl(ogImage, SITE_URL)
+const blocks = jsonLd ? (Array.isArray(jsonLd) ? jsonLd : [jsonLd]) : []
 ---
 
 <!doctype html>
@@ -37,7 +47,17 @@ const canonical = new URL(Astro.url.pathname, Astro.site ?? 'http://localhost:43
     <link rel="sitemap" type="application/xml" href="/sitemap.xml" />
     <meta property="og:title" content={fullTitle} />
     <meta property="og:description" content={metaDescription} />
-    <meta property="og:type" content="website" />
+    <meta property="og:type" content={ogType} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:site_name" content={brand} />
+    {imageUrl ? <meta property="og:image" content={imageUrl} /> : null}
+    {ogType === 'article' && publishedAt ? <meta property="article:published_time" content={publishedAt} /> : null}
+    {ogType === 'article' && modifiedAt ? <meta property="article:modified_time" content={modifiedAt} /> : null}
+    {ogType === 'article' && tags.map((tag) => <meta property="article:tag" content={tag} />)}
+    <meta name="twitter:card" content={imageUrl ? 'summary_large_image' : 'summary'} />
+    {blocks.map((block) => (
+      <script type="application/ld+json" set:html={JSON.stringify(block)} />
+    ))}
     <!-- Set the theme before first paint to avoid a flash. -->
     <script is:inline src="/theme.js"></script>
   </head>

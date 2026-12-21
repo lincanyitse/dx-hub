@@ -151,6 +151,44 @@ export interface paths {
         patch: operations["adminUpdateWork"];
         trace?: never;
     };
+    "/api/admin/series": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 专栏列表 */
+        get: operations["adminListSeries"];
+        put?: never;
+        /** 新建专栏 */
+        post: operations["adminCreateSeries"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/series/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["IdPath"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** 删除专栏（仅解除文章关联） */
+        delete: operations["adminDeleteSeries"];
+        options?: never;
+        head?: never;
+        /** 更新专栏 */
+        patch: operations["adminUpdateSeries"];
+        trace?: never;
+    };
     "/api/admin/posts": {
         parameters: {
             query?: never;
@@ -818,6 +856,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/public/series": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 有已发布文章的专栏列表 */
+        get: operations["publicListSeries"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/public/series/{slug}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 专栏详情与正序章节目录 */
+        get: operations["publicGetSeries"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/public/posts": {
         parameters: {
             query?: never;
@@ -1324,6 +1396,57 @@ export interface components {
             slug: components["schemas"]["Slug"];
             title: string;
         };
+        SeriesRef: {
+            slug: components["schemas"]["Slug"];
+            title: string;
+        };
+        PostSeriesOut: {
+            id: number;
+            slug: components["schemas"]["Slug"];
+            title: string;
+            summary?: string | null;
+            cover_url?: string | null;
+            /** @enum {string} */
+            status: "ongoing" | "completed";
+            sort_order: number;
+            post_count?: number;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            updated_at: string;
+        };
+        PostSeriesList: {
+            items: components["schemas"]["PostSeriesOut"][];
+        };
+        PostSeriesInput: {
+            slug: components["schemas"]["Slug"];
+            title: string;
+            summary?: string | null;
+            cover_url?: string | null;
+            /**
+             * @default ongoing
+             * @enum {string}
+             */
+            status: "ongoing" | "completed";
+            /** @default 0 */
+            sort_order: number;
+        };
+        PostSeriesUpdate: {
+            slug?: components["schemas"]["Slug"];
+            title?: string;
+            summary?: string | null;
+            cover_url?: string | null;
+            /** @enum {string} */
+            status?: "ongoing" | "completed";
+            sort_order?: number;
+        };
+        PublicSeriesDetail: components["schemas"]["PostSeriesOut"] & {
+            chapters?: components["schemas"]["PostSummary"][];
+            latest?: components["schemas"]["Neighbor"] | null;
+        };
+        PublicSeriesList: {
+            items: components["schemas"]["PublicSeriesDetail"][];
+        };
         WorkNeighbor: components["schemas"]["Neighbor"];
         PublicWorkDetail: components["schemas"]["WorkDetail"] & {
             prev?: components["schemas"]["WorkNeighbor"] | null;
@@ -1336,6 +1459,9 @@ export interface components {
             status: components["schemas"]["ContentStatus"];
             category: components["schemas"]["Category"] | null;
             tags: components["schemas"]["Tag"][];
+            series_id?: number | null;
+            series_order?: number | null;
+            series?: components["schemas"]["SeriesRef"] | null;
             /** Format: date-time */
             published_at?: string | null;
             /** Format: date-time */
@@ -1355,6 +1481,8 @@ export interface components {
             body_md?: string | null;
             cover_url?: string | null;
             category_id?: number | null;
+            series_id?: number | null;
+            series_order?: number | null;
             status?: components["schemas"]["ContentStatus"];
             /** Format: date-time */
             published_at?: string | null;
@@ -1384,6 +1512,8 @@ export interface components {
             status?: components["schemas"]["ContentStatus"];
             /** @description 重导时是否重置已有章节的发布时间 */
             reschedule?: boolean;
+            /** @description 可选：导入为指定专栏的连续章节（按排序自动编 1..N） */
+            series_id?: number | null;
         };
         PostImportResult: {
             created: number;
@@ -1398,6 +1528,8 @@ export interface components {
         PublicPostDetail: components["schemas"]["PostDetail"] & {
             prev?: components["schemas"]["PostNeighbor"] | null;
             next?: components["schemas"]["PostNeighbor"] | null;
+            /** @description 同专栏已发布章节（按阅读正序）；非专栏文章为空数组 */
+            chapters?: components["schemas"]["Neighbor"][];
         };
         CategoryInput: {
             slug: components["schemas"]["Slug"];
@@ -1603,7 +1735,7 @@ export interface components {
         /** @enum {string} */
         PermissionCode: "dashboard:read" | "work:read" | "work:write" | "post:read" | "post:write" | "post:publish" | "taxonomy:read" | "taxonomy:write" | "resume:read" | "resume:write" | "inquiry:read" | "inquiry:update" | "user:read" | "user:manage" | "role:read" | "role:manage" | "menu:read" | "menu:manage" | "dict:read" | "dict:manage" | "log:read" | "site:read" | "site:rebuild" | "backup:read" | "backup:restore" | "media:read" | "media:write" | "sysvar:read" | "sysvar:manage" | "storage:read" | "storage:manage";
         /** @enum {string} */
-        LogAction: "auth.login" | "auth.init" | "work.create" | "work.update" | "work.delete" | "post.create" | "post.update" | "post.delete" | "post.publish" | "post.import" | "category.create" | "category.update" | "category.delete" | "tag.create" | "tag.update" | "tag.delete" | "resume.create" | "resume.update" | "resume.delete" | "resume.set_default" | "inquiry.update_status" | "inquiry.add_note" | "user.create" | "user.update" | "user.reset_password" | "user.change_status" | "role.create" | "role.update" | "role.delete" | "role.set_permissions" | "menu.create" | "menu.update" | "menu.delete" | "dict_type.create" | "dict_type.update" | "dict_type.delete" | "dict_item.create" | "dict_item.update" | "dict_item.delete" | "media.create" | "media.delete" | "site.rebuild" | "site.update_settings" | "backup.restore" | "sysvar.create" | "sysvar.update" | "sysvar.delete" | "storage.update" | "storage.test";
+        LogAction: "auth.login" | "auth.init" | "work.create" | "work.update" | "work.delete" | "post.create" | "post.update" | "post.delete" | "post.publish" | "post.import" | "category.create" | "category.update" | "category.delete" | "tag.create" | "tag.update" | "tag.delete" | "resume.create" | "resume.update" | "resume.delete" | "resume.set_default" | "inquiry.update_status" | "inquiry.add_note" | "user.create" | "user.update" | "user.reset_password" | "user.change_status" | "role.create" | "role.update" | "role.delete" | "role.set_permissions" | "menu.create" | "menu.update" | "menu.delete" | "dict_type.create" | "dict_type.update" | "dict_type.delete" | "dict_item.create" | "dict_item.update" | "dict_item.delete" | "media.create" | "media.delete" | "site.rebuild" | "site.update_settings" | "backup.restore" | "sysvar.create" | "sysvar.update" | "sysvar.delete" | "series.create" | "series.update" | "series.delete" | "storage.update" | "storage.test";
         RoleRef: {
             id: number;
             code: string;
@@ -1877,6 +2009,8 @@ export interface components {
             categories: number;
             tags: number;
             works: number;
+            /** @default 0 */
+            post_series: number;
             posts: number;
             resumes: number;
             inquiries: number;
@@ -2081,6 +2215,8 @@ export interface components {
         TagSlug: string;
         /** @description 分类 slug */
         CategorySlug: string;
+        /** @description 专栏 slug */
+        SeriesSlug: string;
         EntityStatusFilter: components["schemas"]["EntityStatus"];
         RoleIdFilter: number;
         LogUserId: number;
@@ -2364,6 +2500,106 @@ export interface operations {
             422: components["responses"]["ValidationError"];
         };
     };
+    adminListSeries: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 专栏列表 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PostSeriesList"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+        };
+    };
+    adminCreateSeries: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PostSeriesInput"];
+            };
+        };
+        responses: {
+            /** @description 已创建 */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PostSeriesOut"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    adminDeleteSeries: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["IdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 已删除 */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    adminUpdateSeries: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["IdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PostSeriesUpdate"];
+            };
+        };
+        responses: {
+            /** @description 已更新 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PostSeriesOut"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
     adminListPosts: {
         parameters: {
             query?: {
@@ -2379,6 +2615,8 @@ export interface operations {
                 category?: components["parameters"]["CategorySlug"];
                 /** @description 标签 slug */
                 tag?: components["parameters"]["TagSlug"];
+                /** @description 专栏 slug */
+                series?: components["parameters"]["SeriesSlug"];
             };
             header?: never;
             path?: never;
@@ -3885,6 +4123,50 @@ export interface operations {
             404: components["responses"]["NotFound"];
         };
     };
+    publicListSeries: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 专栏列表（含正序章节） */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicSeriesList"];
+                };
+            };
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    publicGetSeries: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: components["parameters"]["SlugPath"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 专栏详情 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicSeriesDetail"];
+                };
+            };
+            404: components["responses"]["NotFound"];
+        };
+    };
     publicListPosts: {
         parameters: {
             query?: {
@@ -3896,6 +4178,8 @@ export interface operations {
                 category?: components["parameters"]["CategorySlug"];
                 /** @description 标签 slug */
                 tag?: components["parameters"]["TagSlug"];
+                /** @description 专栏 slug */
+                series?: components["parameters"]["SeriesSlug"];
             };
             header?: never;
             path?: never;

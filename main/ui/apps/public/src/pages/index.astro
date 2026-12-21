@@ -1,9 +1,24 @@
 ---
 import BaseLayout from '@/layouts/BaseLayout.astro'
-import { getVars } from '@/lib/client'
+import { getOptionalDefaultResume, getVars, publicClient } from '@/lib/client'
+import { SITE_URL } from '@/lib/env'
+import { personJsonLd, websiteJsonLd } from '@/lib/seo'
 
 const { t } = await getVars()
+const resume = await getOptionalDefaultResume(await publicClient())
 const heroLines = t('home.hero_title').split('\n')
+const github = t('footer.github_url')
+const jsonLd = [
+  websiteJsonLd(t('site.name'), SITE_URL, t('site.description')),
+  {
+    '@context': 'https://schema.org',
+    ...personJsonLd(resume?.full_name ?? t('site.name'), SITE_URL, {
+      jobTitle: resume?.headline,
+      email: resume?.email ?? t('contact.email'),
+      sameAs: github ? [github] : undefined,
+    }),
+  },
+]
 const entries = [
   { href: '/resume/', num: '01', title: t('home.card_resume_title'), desc: t('home.card_resume_desc') },
   { href: '/works/', num: '02', title: t('home.card_works_title'), desc: t('home.card_works_desc') },
@@ -12,7 +27,7 @@ const entries = [
 ]
 ---
 
-<BaseLayout brandFirst title={t('home.title')}>
+<BaseLayout brandFirst title={t('home.title')} jsonLd={jsonLd}>
   <section class="pt-[clamp(56px,10vw,112px)] pb-16">
     <div class="dx-wrap">
       <p class="dx-eyebrow">{t('home.hero_eyebrow')}</p>

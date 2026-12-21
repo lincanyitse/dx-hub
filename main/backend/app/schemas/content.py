@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from datetime import datetime
+from typing import Literal
 
 from pydantic import BaseModel, Field
 
@@ -40,6 +41,42 @@ class TagInput(BaseModel):
 class Neighbor(BaseModel):
     slug: str
     title: str
+
+
+class SeriesRef(BaseModel):
+    slug: str
+    title: str
+
+
+class PostSeriesOut(BaseModel):
+    id: int
+    slug: str
+    title: str
+    summary: str | None = None
+    cover_url: str | None = None
+    status: Literal["ongoing", "completed"]
+    sort_order: int
+    post_count: int = 0
+    created_at: datetime
+    updated_at: datetime
+
+
+class PostSeriesInput(BaseModel):
+    slug: str = Field(min_length=2, max_length=80, pattern=SLUG_PATTERN)
+    title: str = Field(min_length=1, max_length=120)
+    summary: str | None = None
+    cover_url: str | None = None
+    status: Literal["ongoing", "completed"] = "ongoing"
+    sort_order: int = 0
+
+
+class PostSeriesUpdate(BaseModel):
+    slug: str | None = Field(default=None, min_length=2, max_length=80, pattern=SLUG_PATTERN)
+    title: str | None = Field(default=None, min_length=1, max_length=120)
+    summary: str | None = None
+    cover_url: str | None = None
+    status: Literal["ongoing", "completed"] | None = None
+    sort_order: int | None = None
 
 
 class WorkSummary(BaseModel):
@@ -111,6 +148,9 @@ class PostSummary(BaseModel):
     status: ContentStatus
     category: Category | None
     tags: list[Tag]
+    series_id: int | None = None
+    series_order: int | None = None
+    series: SeriesRef | None = None
     published_at: datetime | None = None
     created_at: datetime = None  # type: ignore[assignment]
     updated_at: datetime
@@ -129,6 +169,8 @@ class PostInput(BaseModel):
     body_md: str | None = None
     cover_url: str | None = None
     category_id: int | None = None
+    series_id: int | None = None
+    series_order: int | None = None
     status: ContentStatus | None = None
     published_at: datetime | None = None
     seo_title: str | None = Field(default=None, max_length=70)
@@ -155,6 +197,8 @@ class PostImportRequest(BaseModel):
     interval_minutes: int = Field(default=1440, ge=0, le=525600)
     status: ContentStatus = ContentStatus.published
     reschedule: bool = False
+    # 可选：导入为指定专栏的连续章节（按排序自动编 1..N）。
+    series_id: int | None = None
 
 
 class PostImportResult(BaseModel):
@@ -174,6 +218,12 @@ class PostList(Page[PostSummary]):
 class PublicPostDetail(PostDetail):
     prev: Neighbor | None = None
     next: Neighbor | None = None
+    chapters: list[Neighbor] = Field(default_factory=list)
+
+
+class PublicSeriesDetail(PostSeriesOut):
+    chapters: list[PostSummary] = Field(default_factory=list)
+    latest: Neighbor | None = None
 
 
 class ResumeExperience(BaseModel):

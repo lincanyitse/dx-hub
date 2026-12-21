@@ -27,6 +27,9 @@ import type {
   PermissionCode,
   PostCreate,
   PostDetail,
+  PostSeriesInput,
+  PostSeriesOut,
+  PostSeriesUpdate,
   PostUpdate,
   ResumeCreate,
   ResumeDetail,
@@ -184,6 +187,17 @@ export function createMockClient(options: ClientOptions): AdminClient {
   function resolveCategory(id: number | null | undefined) {
     if (id == null) return null
     return staticData.categories().find((c) => c.id === id) ?? null
+  }
+
+  function resolveSeries(id: number | null | undefined) {
+    if (id == null) return { series_id: null, series: null }
+    const s = store.series.find((x) => x.id === id)
+    if (!s) throw new ApiError(422, '专栏不存在')
+    return { series_id: s.id, series: { slug: s.slug, title: s.title } }
+  }
+
+  function withSeriesCounts(rows: PostSeriesOut[]): PostSeriesOut[] {
+    return rows.map((s) => ({ ...s, post_count: store.posts.filter((p) => p.series_id === s.id).length }))
   }
 
   const toWorkSummary = (w: WorkDetail): WorkSummary => ({
@@ -421,6 +435,7 @@ export function createMockClient(options: ClientOptions): AdminClient {
         categories: 0,
         tags: 0,
         works: 0,
+        post_series: 0,
         posts: 0,
         resumes: 0,
         inquiries: 0,
@@ -550,8 +565,63 @@ export function createMockClient(options: ClientOptions): AdminClient {
         .filter((p) => (!query.q ? true : p.title.toLowerCase().includes(query.q.toLowerCase())))
         .filter((p) => (!query.category ? true : p.category?.slug === query.category))
         .filter((p) => (!query.tag ? true : p.tags.some((t) => t.slug === query.tag)))
+        .filter((p) => (!query.series ? true : p.series?.slug === query.series))
         .sort((a, b) => (b.published_at ?? '').localeCompare(a.published_at ?? '') || b.id - a.id)
       return delay(page(list, query.page, query.size))
+    },
+
+    async listSeries() {
+      requirePerm('post:read')
+      const rows = store.series.slice().sort((a, b) => a.sort_order - b.sort_order || a.id - b.id)
+      return delay(clone(withSeriesCounts(rows)))
+    },
+
+    async createSeries(body: PostSeriesInput) {
+      requirePerm('post:write')
+      if (store.series.some((s) => s.slug === body.slug)) throw new ApiError(409, '专栏 slug 已存在')
+      const ts = now()
+      const row: PostSeriesOut = {
+        id: Math.max(0, ...store.series.map((s) => s.id)) + 1,
+        slug: body.slug,
+        title: body.title,
+        summary: body.summary ?? null,
+        cover_url: body.cover_url ?? null,
+        status: body.status ?? 'ongoing',
+        sort_order: body.sort_order ?? 0,
+        post_count: 0,
+        created_at: ts,
+        updated_at: ts,
+      }
+      store.series.push(row)
+      log('series.create', 'post_series', String(row.id), `新建专栏 ${row.title}`)
+      persist(store)
+      return delay(clone(row))
+    },
+
+    async updateSeries(id, body: PostSeriesUpdate) {
+      requirePerm('post:write')
+      const idx = store.series.findIndex((s) => s.id === id)
+      if (idx < 0) throw new ApiError(404, '专栏不存在')
+      if (body.slug && body.slug !== store.series[idx].slug && store.series.some((s) => s.slug === body.slug)) {
+        throw new ApiError(409, '专栏 slug 已存在')
+      }
+      const next = { ...store.series[idx], ...body, updated_at: now() }
+      store.series[idx] = next
+      store.posts = store.posts.map((p) => (p.series_id === id ? { ...p, series: { slug: next.slug, title: next.title } } : p))
+      log('series.update', 'post_series', String(id), `更新专栏 ${next.title}`)
+      persist(store)
+      return delay(clone(withSeriesCounts([next])[0]))
+    },
+
+    async deleteSeries(id) {
+      requirePerm('post:write')
+      const idx = store.series.findIndex((s) => s.id === id)
+      if (idx < 0) throw new ApiError(404, '专栏不存在')
+      const [removed] = store.series.splice(idx, 1)
+      store.posts = store.posts.map((p) => (p.series_id === id ? { ...p, series_id: null, series_order: null, series: null } : p))
+      log('series.delete', 'post_series', String(id), `删除专栏 ${removed.title}`)
+      persist(store)
+      return delay(undefined)
     },
 
     async getPost(id) {
@@ -573,6 +643,8 @@ export function createMockClient(options: ClientOptions): AdminClient {
         title: body.title,
         status: body.status ?? 'draft',
         category: resolveCategory(body.category_id),
+        ...resolveSeries(body.series_id),
+        series_order: body.series_id ? (body.series_order ?? null) : null,
         tags: tagsFor(body.tag_ids),
         published_at: body.published_at ?? null,
         created_at: ts,
@@ -597,6 +669,7 @@ export function createMockClient(options: ClientOptions): AdminClient {
       const category =
         staticData.categories().find((c) => c.slug === body.category_slug) ??
         ({ id: 0, slug: body.category_slug ?? 'novel', name: body.category_name ?? '小说', sort_order: 0 } satisfies Category)
+      const seriesRef = body.series_id != null ? resolveSeries(body.series_id) : null
       let created = 0
       let updated = 0
       const imported: PostDetail[] = []
@@ -613,6 +686,11 @@ export function createMockClient(options: ClientOptions): AdminClient {
           existing.title = title
           existing.body_md = item.body_md
           existing.category = category ?? null
+          if (seriesRef) {
+            existing.series_id = seriesRef.series_id
+            existing.series = seriesRef.series
+            existing.series_order = index + 1
+          }
           if (body.reschedule) {
             existing.status = body.status ?? 'published'
             existing.published_at = publishedAt
@@ -627,6 +705,9 @@ export function createMockClient(options: ClientOptions): AdminClient {
             title,
             status: body.status ?? 'published',
             category: category ?? null,
+            series_id: seriesRef?.series_id ?? null,
+            series: seriesRef?.series ?? null,
+            series_order: seriesRef ? index + 1 : null,
             tags: [],
             published_at: publishedAt,
             created_at: ts,
@@ -657,6 +738,8 @@ export function createMockClient(options: ClientOptions): AdminClient {
         ...store.posts[idx],
         ...body,
         ...(body.category_id !== undefined ? { category: resolveCategory(body.category_id) } : {}),
+        ...(body.series_id !== undefined ? resolveSeries(body.series_id) : {}),
+        ...(body.series_id === null ? { series_order: null } : {}),
         ...(body.tag_ids !== undefined ? { tags: tagsFor(body.tag_ids) } : {}),
         updated_at: now(),
       }

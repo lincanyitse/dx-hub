@@ -8,6 +8,7 @@ import type {
   PublicDicts,
   PublicPostDetail,
   PublicResume,
+  PublicSeriesDetail,
   PublicSiteInfo,
   PublicSystemVars,
   PublicWorkDetail,
@@ -22,6 +23,7 @@ export interface PublicListQuery {
   size?: number
   tag?: string
   category?: string
+  series?: string
 }
 
 export interface PublicClient {
@@ -29,6 +31,8 @@ export interface PublicClient {
   getWork(slug: string): Promise<PublicWorkDetail>
   listPosts(query?: PublicListQuery): Promise<PostList>
   getPost(slug: string): Promise<PublicPostDetail>
+  listSeries(): Promise<PublicSeriesDetail[]>
+  getSeries(slug: string): Promise<PublicSeriesDetail>
   getDefaultResume(): Promise<PublicResume>
   getResume(slug: string): Promise<PublicResume>
   listCategories(): Promise<Category[]>

@@ -1,11 +1,12 @@
 ---
 import FilterChips from '@/components/FilterChips.astro'
+import WorkCover from '@/components/WorkCover.astro'
 import BaseLayout from '@/layouts/BaseLayout.astro'
 import { getVars, publicClient } from '@/lib/client'
 import { fmtMonthDay, yearOf } from '@/lib/format'
 
 const client = await publicClient()
-const [posts, categories, { t }] = await Promise.all([client.listPosts({ size: 100 }), client.listCategories(), getVars()])
+const [posts, categories, tags, series, { t }] = await Promise.all([client.listPosts({ size: 100 }), client.listCategories(), client.listTags(), client.listSeries(), getVars()])
 
 const groups = new Map<number, typeof posts.items>()
 for (const p of posts.items) {
@@ -16,7 +17,11 @@ for (const p of posts.items) {
 }
 const years = [...groups.keys()].sort((a, b) => b - a)
 const usedCategories = new Set(posts.items.map((p) => p.category?.slug).filter(Boolean))
-const chips = categories.filter((c) => usedCategories.has(c.slug))
+const categoryChips = categories.filter((c) => usedCategories.has(c.slug))
+const usedTags = new Set(posts.items.flatMap((p) => p.tags.map((tag) => tag.slug)))
+const tagChips = tags.filter((tag) => usedTags.has(tag.slug))
+const activeTag = Astro.url.searchParams.get('tag') ?? ''
+const activeCategory = Astro.url.searchParams.get('category') ?? ''
 ---
 
 <BaseLayout title={t('blog.title')}>
@@ -29,7 +34,37 @@ const chips = categories.filter((c) => usedCategories.has(c.slug))
       </div>
     </div>
 
-    <FilterChips label={t('blog.filter_label')} chips={chips.map((c) => ({ value: c.slug, label: c.name }))} />
+    {series.length ? (
+      <section class="pt-10" aria-label={t('blog.series_label')}>
+        <h2 class="font-display text-[1.375rem] font-medium m-0">{t('blog.series_label')}</h2>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-5 mt-5">
+          {series.map((s) => (
+            <a class="group border border-line rounded-sm p-5 no-underline flex gap-4 items-start hover:border-accent" href={`/blog/series/${s.slug}/`}>
+              {s.cover_url ? (
+                <div class="w-[88px] flex-none">
+                  <WorkCover src={s.cover_url} alt={s.title} ratio="3/4" placeholder="" />
+                </div>
+              ) : null}
+              <div class="min-w-0">
+                <div class="flex flex-wrap items-center gap-2 text-[0.75rem] text-ink-muted">
+                  <span>{s.status === 'completed' ? t('blog.series_completed') : t('blog.series_ongoing')}</span>
+                  <span>·</span>
+                  <span>{t('blog.series_chapters').replace('{n}', String(s.post_count))}</span>
+                </div>
+                <h3 class="font-display text-[1.25rem] font-medium m-0 mt-2 group-hover:text-accent">{s.title}</h3>
+                {s.summary ? <p class="m-0 mt-2 text-[0.875rem] text-ink-muted line-clamp-2">{s.summary}</p> : null}
+                {s.latest ? <p class="m-0 mt-3 text-[0.8125rem] text-ink-muted">最新：{s.latest.title} →</p> : null}
+              </div>
+            </a>
+          ))}
+        </div>
+      </section>
+    ) : null}
+
+    <FilterChips label={t('blog.filter_label')} group="category" chips={categoryChips.map((c) => ({ value: c.slug, label: c.name }))} activeValue={activeCategory} />
+    {tagChips.length ? (
+      <FilterChips label={t('blog.tag_filter_label')} group="tag" chips={tagChips.map((tag) => ({ value: tag.slug, label: tag.name }))} activeValue={activeTag} />
+    ) : null}
 
     <ol class="list-none p-0 m-0" data-filter-list>
       {years.map((y) => (
@@ -37,9 +72,16 @@ const chips = categories.filter((c) => usedCategories.has(c.slug))
           <span class="font-display text-[1.25rem] text-ink-muted">{y}</span>
           <div>
             {groups.get(y)!.map((p) => (
-              <a class="flex items-baseline gap-4 py-2.5 no-underline group" href={`/blog/${p.slug}/`} data-tags={p.category ? p.category.slug : ''}>
+              <a
+                class="flex items-baseline gap-4 py-2.5 no-underline group"
+                href={`/blog/${p.slug}/`}
+                data-tags={[p.category?.slug, ...p.tags.map((tag) => tag.slug)].filter(Boolean).join(' ')}
+              >
                 <span class="text-[0.8125rem] text-ink-muted w-[92px] flex-none">{fmtMonthDay(p.published_at)}</span>
-                <span class="text-body flex-1 border-b border-transparent group-hover:text-accent group-hover:border-accent">{p.title}</span>
+                <span class="text-body flex-1 border-b border-transparent group-hover:text-accent group-hover:border-accent">
+                  {p.series ? <span class="text-[0.8125rem] text-ink-muted mr-2">[{p.series.title}]</span> : null}
+                  {p.title}
+                </span>
               </a>
             ))}
           </div>

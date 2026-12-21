@@ -32,9 +32,14 @@ async def test_public_work_neighbors(client: AsyncClient) -> None:
 
 
 async def test_public_post_neighbors(client: AsyncClient) -> None:
+    # 阅读正序：最新一篇 why-astro 左侧上一篇为 api-contract-habits，右侧无下一篇。
     body = (await client.get("/api/public/posts/why-astro")).json()
-    assert body["prev"] is None
-    assert body["next"]["slug"] == "api-contract-habits"
+    assert body["prev"]["slug"] == "api-contract-habits"
+    assert body["next"] is None
+
+    oldest = (await client.get("/api/public/posts/unocss-tokens")).json()
+    assert oldest["prev"] is None
+    assert oldest["next"]["slug"] == "freelance-year-one"
 
 
 async def test_public_resume_default_and_alt(client: AsyncClient) -> None:

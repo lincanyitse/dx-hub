@@ -57,6 +57,7 @@ const POST_DETAIL = {
   seo_description: null,
   prev: null,
   next: null,
+  chapters: [],
 }
 
 const RESUME = {
@@ -109,6 +110,7 @@ const server = createServer((req, res) => {
   if (req.method === 'GET' && url.pathname === '/api/public/works/stub-work') return send(res, 200, WORK_DETAIL)
   if (req.method === 'GET' && url.pathname === '/api/public/posts') return send(res, 200, page([POST]))
   if (req.method === 'GET' && url.pathname === '/api/public/posts/stub-post') return send(res, 200, POST_DETAIL)
+  if (req.method === 'GET' && url.pathname === '/api/public/series') return send(res, 200, { items: [] })
   if (req.method === 'GET' && url.pathname === '/api/public/resume') return send(res, 200, RESUME)
   if (req.method === 'GET' && url.pathname === '/api/public/resumes/english') {
     return send(res, 200, { ...RESUME, slug: 'english', name: 'STUB English', is_default: false, is_site_default: false })

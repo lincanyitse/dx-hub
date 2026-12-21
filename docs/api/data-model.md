@@ -67,13 +67,30 @@ ResumeLanguage zh-CN | en
 | body_md | text | NULL |
 | cover_url | text | NULL |
 | category_id | bigint | NULL, FK → categories(id) ON DELETE RESTRICT |
+| series_id | int | NULL, FK → post_series(id) ON DELETE SET NULL（所属专栏） |
+| series_order | int | NULL（专栏内章节序号，空值排最后） |
 | status | ContentStatus | NOT NULL DEFAULT draft |
 | published_at | timestamptz | NULL |
 | seo_title / seo_description | text | NULL |
 | created_at / updated_at | timestamptz | NOT NULL |
 
-索引：`UNIQUE(slug)`、`(status, published_at DESC)`、`(category_id)`。
-规则：`status = published` 时 `category_id` 必填，且 `published_at` 必填。
+索引：`UNIQUE(slug)`、`(status, published_at DESC)`、`(category_id)`、`(series_id)`。
+规则：`status = published` 时 `category_id` 必填，且 `published_at` 必填。普通文章公开详情按发布时间正序给上下篇（左旧右新）；专栏文章按 `(COALESCE(series_order, 2147483647), published_at, id)` 正序给上一章/下一章与完整目录。
+
+### post_series
+
+博客专栏 / 小说连载（后台「博客 → 专栏管理」维护，随备份按 `slug` 导出/恢复）。
+
+| 列 | 类型 | 约束 |
+| --- | --- | --- |
+| id | int identity | PK |
+| slug | varchar(80) | NOT NULL, UNIQUE |
+| title | varchar(120) | NOT NULL |
+| summary | text | NULL（专栏/小说简介） |
+| cover_url | text | NULL（封面图，可从媒体库选择） |
+| status | varchar(16) | `ongoing`（连载中）/ `completed`（已完结），默认 `ongoing` |
+| sort_order | int | NOT NULL DEFAULT 0 |
+| created_at / updated_at | timestamptz | NOT NULL |
 
 ### categories
 

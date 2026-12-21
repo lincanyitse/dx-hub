@@ -32,6 +32,9 @@ import type {
   PostImportRequest,
   PostImportResult,
   PostList,
+  PostSeriesInput,
+  PostSeriesOut,
+  PostSeriesUpdate,
   PostUpdate,
   ResumeCreate,
   ResumeDetail,
@@ -79,6 +82,7 @@ export interface PostListQuery {
   q?: string
   category?: string
   tag?: string
+  series?: string
 }
 
 export interface InquiryListQuery {
@@ -135,6 +139,10 @@ export interface AdminClient {
   deleteWork(id: number): Promise<void>
 
   listPosts(query?: PostListQuery): Promise<PostList>
+  listSeries(): Promise<PostSeriesOut[]>
+  createSeries(body: PostSeriesInput): Promise<PostSeriesOut>
+  updateSeries(id: number, body: PostSeriesUpdate): Promise<PostSeriesOut>
+  deleteSeries(id: number): Promise<void>
   getPost(id: number): Promise<PostDetail>
   createPost(body: PostCreate): Promise<PostDetail>
   importPosts(body: PostImportRequest): Promise<PostImportResult>

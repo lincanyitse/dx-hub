@@ -4,8 +4,10 @@ import type { GetStaticPaths } from 'astro'
 import DetailPager from '@/components/DetailPager.astro'
 import WorkCover from '@/components/WorkCover.astro'
 import BaseLayout from '@/layouts/BaseLayout.astro'
-import { getVars, publicClient } from '@/lib/client'
+import { getOptionalDefaultResume, getVars, publicClient } from '@/lib/client'
+import { SITE_URL } from '@/lib/env'
 import { renderMarkdown } from '@/lib/markdown'
+import { absoluteUrl, breadcrumbJsonLd, workJsonLd } from '@/lib/seo'
 
 export const getStaticPaths: GetStaticPaths = async () => {
   const client = await publicClient()
@@ -14,11 +16,30 @@ export const getStaticPaths: GetStaticPaths = async () => {
 }
 
 const client = await publicClient()
-const [work, { t }] = await Promise.all([client.getWork(Astro.params.slug!), getVars()])
+const [work, { t }, resume] = await Promise.all([client.getWork(Astro.params.slug!), getVars(), getOptionalDefaultResume(client)])
 const { html } = renderMarkdown(work.body_md)
+const description = work.seo_description ?? work.summary ?? t('site.description')
+const image = absoluteUrl(work.cover_url, SITE_URL)
+const authorName = resume?.full_name ?? t('site.name')
+const jsonLd = [
+  workJsonLd(work, { siteUrl: SITE_URL, authorName, description, image }),
+  breadcrumbJsonLd([
+    { name: t('nav.works'), url: new URL('/works/', SITE_URL).href },
+    { name: work.title, url: new URL(`/works/${work.slug}/`, SITE_URL).href },
+  ]),
+]
 ---
 
-<BaseLayout description={work.seo_description ?? work.summary ?? undefined} title={work.title}>
+<BaseLayout
+  description={work.seo_description ?? work.summary ?? undefined}
+  title={work.title}
+  ogType="article"
+  ogImage={image}
+  publishedAt={work.published_at}
+  modifiedAt={work.updated_at}
+  tags={work.tags.map((tag) => tag.name)}
+  jsonLd={jsonLd}
+>
   <div class="dx-wrap" data-track-view data-track-type="work" data-track-slug={work.slug} data-track-title={work.title}>
     <p class="my-[1em] pt-10">
       <a class="no-underline hover:text-accent" href="/works/">
@@ -28,7 +49,7 @@ const { html } = renderMarkdown(work.body_md)
 
     <div class="pt-16 pb-10 border-b border-line">
       <p class="dx-eyebrow">
-        {work.tags.map((t) => t.name).join(' · ')} · {work.year ?? ''}
+        {work.tags.map((tag) => tag.name).join(' · ')} · {work.year ?? ''}
       </p>
       <h1 class="font-display text-title mt-3">{work.title}</h1>
       {work.summary ? <p class="mt-3 text-ink-muted max-w-[52ch]">{work.summary}</p> : null}
@@ -61,4 +82,7 @@ const { html } = renderMarkdown(work.body_md)
 
     <DetailPager base="/works" prev={work.prev} next={work.next} />
   </div>
+  <script>
+    import '@/scripts/article'
+  </script>
 </BaseLayout>

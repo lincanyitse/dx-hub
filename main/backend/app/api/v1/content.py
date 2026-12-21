@@ -7,12 +7,12 @@ from datetime import timedelta
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Query, Request, Response
-from sqlalchemy import func, or_, select
+from sqlalchemy import func, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import require
 from app.core.errors import AppError
-from app.db.models import AdminUser, Post, Work
+from app.db.models import AdminUser, Post, PostSeries, Work
 from app.db.models import Category as CategoryModel
 from app.db.models import Tag as TagModel
 from app.db.session import get_session
@@ -25,7 +25,11 @@ from app.schemas.content import (
     PostImportItem,
     PostImportRequest,
     PostImportResult,
+    PostInput,
     PostList,
+    PostSeriesInput,
+    PostSeriesOut,
+    PostSeriesUpdate,
     PostUpdate,
     TagInput,
     WorkCreate,
@@ -41,6 +45,7 @@ from app.services.serialize import (
     category_out,
     post_detail,
     post_summary,
+    series_out,
     tag_out,
     utc_now,
     work_detail,
@@ -382,12 +387,116 @@ async def delete_work(
     return Response(status_code=204)
 
 
+# ---- post series ---------------------------------------------------------
+
+
+@router.get("/series", operation_id="adminListSeries", response_model=Items[PostSeriesOut])
+async def list_series(session: Session, _user: AdminUser = Depends(require("post:read"))) -> Items[PostSeriesOut]:
+    rows = (await session.execute(select(PostSeries).order_by(PostSeries.sort_order, PostSeries.id))).scalars().all()
+    count_stmt = select(Post.series_id, func.count(Post.id)).where(Post.series_id.is_not(None)).group_by(Post.series_id)
+    counts = dict((await session.execute(count_stmt)).all())
+    return Items(items=[series_out(s, counts.get(s.id, 0)) for s in rows])
+
+
+@router.post("/series", operation_id="adminCreateSeries", status_code=201, response_model=PostSeriesOut)
+async def create_series(
+    body: PostSeriesInput,
+    request: Request,
+    session: Session,
+    user: AdminUser = Depends(require("post:write")),
+) -> PostSeriesOut:
+    await ensure_unique(session, PostSeries.slug, body.slug, message="专栏 slug 已存在")
+    row = PostSeries(**body.model_dump())
+    session.add(row)
+    await logs.record(
+        session,
+        user=user,
+        user_email=user.email,
+        action="series.create",
+        summary=f"新建专栏 {row.title}",
+        target_type="post_series",
+        request=request,
+    )
+    await session.commit()
+    await session.refresh(row)
+    return series_out(row)
+
+
+@router.patch("/series/{id}", operation_id="adminUpdateSeries", response_model=PostSeriesOut)
+async def update_series(
+    id: int,
+    body: PostSeriesUpdate,
+    request: Request,
+    session: Session,
+    user: AdminUser = Depends(require("post:write")),
+) -> PostSeriesOut:
+    row = await load_or_404(session, PostSeries, id, "专栏")
+    if body.slug is not None and body.slug != row.slug:
+        await ensure_unique(session, PostSeries.slug, body.slug, exclude_id=id, message="专栏 slug 已存在")
+    for field in ("slug", "title", "summary", "cover_url", "status", "sort_order"):
+        if field in body.model_fields_set:
+            setattr(row, field, getattr(body, field))
+    await logs.record(
+        session,
+        user=user,
+        user_email=user.email,
+        action="series.update",
+        summary=f"更新专栏 {row.title}",
+        target_type="post_series",
+        target_id=id,
+        request=request,
+    )
+    await session.commit()
+    await session.refresh(row)
+    count = (await session.execute(select(func.count(Post.id)).where(Post.series_id == id))).scalar_one()
+    return series_out(row, count)
+
+
+@router.delete("/series/{id}", operation_id="adminDeleteSeries", status_code=204)
+async def delete_series(
+    id: int,
+    request: Request,
+    session: Session,
+    user: AdminUser = Depends(require("post:write")),
+) -> Response:
+    row = await load_or_404(session, PostSeries, id, "专栏")
+    # 仅解除文章关联，不删除文章；FK ON DELETE SET NULL 在数据库层兜底。
+    await session.execute(update(Post).where(Post.series_id == id).values(series_id=None, series_order=None))
+    await logs.record(
+        session,
+        user=user,
+        user_email=user.email,
+        action="series.delete",
+        summary=f"删除专栏 {row.title}",
+        target_type="post_series",
+        target_id=id,
+        request=request,
+    )
+    await session.delete(row)
+    await session.commit()
+    return Response(status_code=204)
+
+
 # ---- posts ---------------------------------------------------------------
 
 
 async def _load_category_for(session: AsyncSession, category_id: int | None) -> None:
     if category_id is not None and await session.get(CategoryModel, category_id) is None:
         raise AppError(422, "分类不存在")
+
+
+async def _load_series_for(session: AsyncSession, series_id: int | None) -> None:
+    if series_id is not None and await session.get(PostSeries, series_id) is None:
+        raise AppError(422, "专栏不存在")
+
+
+def _apply_series(body: PostInput, post: Post) -> None:
+    if "series_id" in body.model_fields_set:
+        post.series_id = body.series_id
+        if body.series_id is None and "series_order" not in body.model_fields_set:
+            post.series_order = None
+    if "series_order" in body.model_fields_set:
+        post.series_order = body.series_order
 
 
 def _apply_post(body: PostUpdate, post: Post) -> None:
@@ -473,6 +582,7 @@ async def import_posts(
 ) -> PostImportResult:
     _require_publish_permission(user, body)
     category = await _category_for_import(session, body.category_slug, body.category_name)
+    await _load_series_for(session, body.series_id)
     created = 0
     updated = 0
     imported: list[Post] = []
@@ -498,6 +608,9 @@ async def import_posts(
                 post.status = body.status
                 post.published_at = scheduled_at
             updated += 1
+        if body.series_id is not None:
+            post.series_id = body.series_id
+            post.series_order = index + 1
         imported.append(post)
     await session.flush()
     summary = f"批量导入 {len(body.items)} 章（新建 {created}、更新 {updated}）"
@@ -517,6 +630,7 @@ async def list_posts(
     q: str | None = Query(default=None, max_length=100),
     category: str | None = None,
     tag: str | None = None,
+    series: str | None = None,
     _user: AdminUser = Depends(require("post:read")),
 ) -> PostList:
     statement = select(Post)
@@ -533,6 +647,8 @@ async def list_posts(
         statement = statement.where(Post.category.has(CategoryModel.slug == category))
     if tag:
         statement = statement.where(Post.tags.any(TagModel.slug == tag))
+    if series:
+        statement = statement.where(Post.series.has(PostSeries.slug == series))
     total = (await session.execute(select(func.count()).select_from(statement.subquery()))).scalar_one()
     rows = (
         (
@@ -564,8 +680,10 @@ async def create_post(
     _require_publish_permission(user, body)
     await _unique_slug(session, Post, body.slug)
     await _load_category_for(session, body.category_id)
+    await _load_series_for(session, body.series_id)
     post = Post(slug=body.slug, title=body.title)
     _apply_post(PostUpdate(**body.model_dump(exclude={"tag_ids"})), post)
+    _apply_series(body, post)
     _validate_published(post)
     if body.tag_ids:
         post.tags = await _tags(session, body.tag_ids)
@@ -591,7 +709,10 @@ async def update_post(
     if body.slug is not None:
         await _unique_slug(session, Post, body.slug, exclude_id=id)
     await _load_category_for(session, body.category_id)
+    if "series_id" in body.model_fields_set:
+        await _load_series_for(session, body.series_id)
     _apply_post(body, post)
+    _apply_series(body, post)
     _validate_published(post)
     if body.tag_ids is not None:
         post.tags = await _tags(session, body.tag_ids)

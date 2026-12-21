@@ -73,7 +73,6 @@ document.addEventListener('keydown', (e) => {
 
 function applyFilter(chip: HTMLElement) {
   const group = chip.closest('[data-filter-group]')
-  const key = chip.dataset.filter ?? ''
   const list = document.querySelector<HTMLElement>('[data-filter-list]')
   if (!group || !list) return
 
@@ -84,16 +83,37 @@ function applyFilter(chip: HTMLElement) {
     c.classList.toggle('dx-chip', !on)
   })
 
+  const activeKeys = Array.from(document.querySelectorAll<HTMLElement>('[data-filter-group]'))
+    .map((g) => g.querySelector<HTMLElement>('[data-filter][aria-pressed="true"]')?.dataset.filter ?? '')
+    .filter(Boolean)
+
   let visible = 0
   list.querySelectorAll<HTMLElement>('[data-tags]').forEach((item) => {
     const tags = (item.dataset.tags ?? '').split(' ').filter(Boolean)
-    const show = !key || tags.includes(key)
+    const show = activeKeys.every((key) => tags.includes(key))
     item.hidden = !show
     if (show) visible += 1
   })
 
+  // 按年份分组的分组标题在全组无可见文章时一并隐藏。
+  list.querySelectorAll<HTMLElement>(':scope > li').forEach((li) => {
+    if (li.querySelector('[data-tags]')) li.hidden = !li.querySelector('[data-tags]:not([hidden])')
+  })
+
   const empty = document.querySelector<HTMLElement>('[data-filter-empty]')
   if (empty) empty.hidden = visible > 0
+}
+
+function initFiltersFromUrl() {
+  const params = new URLSearchParams(window.location.search)
+  document.querySelectorAll<HTMLElement>('[data-filter-group][data-filter-group]').forEach((group) => {
+    const key = group.dataset.filterGroup
+    if (!key) return
+    const value = params.get(key)
+    if (!value) return
+    const chip = group.querySelector<HTMLElement>(`[data-filter="${CSS.escape(value)}"]`)
+    if (chip) applyFilter(chip)
+  })
 }
 
 function initTracking() {
@@ -108,4 +128,7 @@ function initTracking() {
     )
 }
 
-if (typeof document !== 'undefined') initTracking()
+if (typeof document !== 'undefined') {
+  initTracking()
+  initFiltersFromUrl()
+}

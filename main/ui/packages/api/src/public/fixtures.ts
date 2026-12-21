@@ -78,26 +78,32 @@ export const workAstroTheme = workDetail(
 
 // ---- posts ---------------------------------------------------------------
 
-const publishedPosts = postsList.items.filter((p) => p.status === 'published')
-const postIndex = new Map(publishedPosts.map((p, i) => [p.slug, i]))
+// 阅读正序：较早发布的在左（prev），较晚发布的在右（next）；专栏文章按 series_order 正序。
+const publishedPosts = postsList.items
+  .filter((p) => p.status === 'published')
+  .slice()
+  .sort((a, b) => (a.published_at ?? '').localeCompare(b.published_at ?? '') || a.id - b.id)
 
-function postNeighbor(index: number, dir: -1 | 1) {
-  const p = publishedPosts[index + dir]
-  return p ? { slug: p.slug, title: p.title } : null
+function chapterSort(a: (typeof publishedPosts)[number], b: (typeof publishedPosts)[number]) {
+  return (a.series_order ?? 2147483647) - (b.series_order ?? 2147483647) || (a.published_at ?? '').localeCompare(b.published_at ?? '') || a.id - b.id
 }
 
 function postDetail(slug: string, body: string): PublicPostDetail {
-  const index = postIndex.get(slug)
-  if (index === undefined) throw new Error(`post fixture missing: ${slug}`)
-  const summary = publishedPosts[index]
+  const summary = publishedPosts.find((p) => p.slug === slug)
+  if (!summary) throw new Error(`post fixture missing: ${slug}`)
+  const siblings = summary.series_id ? publishedPosts.filter((p) => p.series_id === summary.series_id).sort(chapterSort) : publishedPosts
+  const index = siblings.findIndex((p) => p.slug === slug)
+  const prev = siblings[index - 1]
+  const next = siblings[index + 1]
   return {
     ...summary,
     body_md: post1.slug === slug ? post1.body_md : body,
     cover_url: null,
     seo_title: summary.title,
     seo_description: null,
-    prev: postNeighbor(index, -1),
-    next: postNeighbor(index, 1),
+    prev: prev ? { slug: prev.slug, title: prev.title } : null,
+    next: next ? { slug: next.slug, title: next.title } : null,
+    chapters: summary.series_id ? siblings.map((p) => ({ slug: p.slug, title: p.title })) : [],
   }
 }
 
@@ -158,6 +164,8 @@ export default defineConfig({
 \`\`\`
 
 颜色走 CSS 变量，明暗主题靠变量翻转，工具类不用改。
+
+![设计令牌变量示意图](data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAAAFklEQVR4nGNQTX5NEmIY1TCqYfhqAAB2SXMQ7mVTQgAAAABJRU5ErkJggg==)
 
 ## 结果
 

@@ -62,9 +62,10 @@ function connect(wsUrl) {
         loadWaiter?.()
       }
       if (msg.method === 'Network.responseReceived' && msg.params.response.status >= 400) {
-        // /404/ 自身返回 404 是预期行为。
-        if (!msg.params.response.url.endsWith('/404/')) {
-          failedRequests.push(`${msg.params.response.status} ${msg.params.response.url}`)
+        // /404/ 自身返回 404、纯静态预览下无后端的浏览上报 404 均为预期行为。
+        const url = msg.params.response.url
+        if (!url.endsWith('/404/') && !url.includes('/api/public/pageviews')) {
+          failedRequests.push(`${msg.params.response.status} ${url}`)
         }
       }
     })
@@ -101,6 +102,7 @@ async function main() {
   await client.send('Page.enable')
   await client.send('Runtime.enable')
   await client.send('Network.enable')
+  await client.send('Browser.grantPermissions', { permissions: ['clipboardReadWrite', 'clipboardSanitizedWrite'] }).catch(() => {})
   await client.send('Emulation.setDeviceMetricsOverride', { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false })
 
   const templates = [
@@ -109,6 +111,7 @@ async function main() {
     ['/works/self-serve-publisher/', '内容团队的自助发布台'],
     ['/blog/', '博客'],
     ['/blog/why-astro/', '为什么我把静态站换成了 Astro'],
+    ['/blog/series/frontend-notes/', '前端手记'],
     ['/resume/', '林澈'],
     ['/resumes/english/', 'Che Lin'],
     ['/contact/', '聊聊你的项目'],
@@ -155,7 +158,12 @@ async function main() {
   const engCount = await evaluate(client, `[...document.querySelectorAll('[data-tags]')].filter((el) => !el.hidden).length`)
   check('博客筛选工程类命中 2 条', engCount === 2, `实际 ${engCount}`)
 
-  // 上下篇
+  await goto(client, '/blog/?tag=typescript')
+  await new Promise((r) => setTimeout(r, 200))
+  const tagCount = await evaluate(client, `[...document.querySelectorAll('[data-filter-list] [data-tags]')].filter((el) => !el.hidden).length`)
+  check('博客 URL ?tag=typescript 预选命中 2 条', tagCount === 2, `实际 ${tagCount}`)
+
+  // 上下篇（阅读正序：左旧右新）
   await goto(client, '/works/self-serve-publisher/')
   const workPager = await evaluate(
     client,
@@ -167,11 +175,65 @@ async function main() {
   await goto(client, '/blog/why-astro/')
   const postPager = await evaluate(
     client,
-    `({ prev: document.querySelector('[data-prev]')?.getAttribute('href') ?? null, next: document.querySelector('[data-next]')?.getAttribute('href') ?? null, toc: document.querySelectorAll('nav[aria-label="目录"] a').length })`,
+    `({
+      prev: document.querySelector('[data-prev]')?.getAttribute('href') ?? null,
+      next: document.querySelector('[data-next]')?.getAttribute('href') ?? null,
+      toc: document.querySelectorAll('nav[aria-label="目录"] a').length,
+      jsonLd: [...document.querySelectorAll('script[type="application/ld+json"]')].map((s) => JSON.parse(s.textContent)['@type']),
+      ogType: document.querySelector('meta[property="og:type"]')?.content,
+    })`,
   )
-  check('文章首篇 prev 为空', postPager.prev === null, String(postPager.prev))
-  check('文章首篇 next = api-contract-habits', postPager.next === '/blog/api-contract-habits/', String(postPager.next))
+  check('最新文章 prev = api-contract-habits', postPager.prev === '/blog/api-contract-habits/', String(postPager.prev))
+  check('最新文章 next 为空', postPager.next === null, String(postPager.next))
   check('文章 TOC 有条目', postPager.toc > 0, String(postPager.toc))
+  check(
+    '文章页 JSON-LD 含 BlogPosting 与 BreadcrumbList',
+    postPager.jsonLd.includes('BlogPosting') && postPager.jsonLd.includes('BreadcrumbList'),
+    JSON.stringify(postPager.jsonLd),
+  )
+  check('文章页 og:type=article', postPager.ogType === 'article', String(postPager.ogType))
+
+  await goto(client, '/')
+  const homeLd = await evaluate(client, `[...document.querySelectorAll('script[type="application/ld+json"]')].map((s) => JSON.parse(s.textContent)['@type'])`)
+  check('首页 JSON-LD 含 WebSite 与 Person', homeLd.includes('WebSite') && homeLd.includes('Person'), JSON.stringify(homeLd))
+
+  // 专栏 / 连载章节
+  await goto(client, '/blog/series/frontend-notes/')
+  const seriesChapters = await evaluate(client, `[...document.querySelectorAll('[data-series-chapters] a')].map((a) => a.getAttribute('href'))`)
+  check(
+    '专栏目录按章节正序排列',
+    seriesChapters.length === 2 && seriesChapters[0] === '/blog/unocss-tokens/' && seriesChapters[1] === '/blog/api-contract-habits/',
+    JSON.stringify(seriesChapters),
+  )
+  await goto(client, '/blog/unocss-tokens/')
+  const chapterNav = await evaluate(
+    client,
+    `({
+      prev: document.querySelector('[data-prev]')?.getAttribute('href') ?? null,
+      next: document.querySelector('[data-next]')?.getAttribute('href') ?? null,
+      chapters: document.querySelectorAll('.series-chapters ol a').length,
+      current: document.querySelector('.series-chapters [aria-current="page"]')?.getAttribute('href'),
+    })`,
+  )
+  check('专栏第 1 章 prev 为空、next 指向第 2 章', chapterNav.prev === null && chapterNav.next === '/blog/api-contract-habits/', JSON.stringify(chapterNav))
+  check('文章页展示本专栏目录并高亮当前章', chapterNav.chapters === 2 && chapterNav.current === '/blog/unocss-tokens/', JSON.stringify(chapterNav))
+
+  // 灯箱与代码复制
+  await evaluate(client, `document.querySelector('.prose-img-zoomable').click()`)
+  const lightboxOpen = await evaluate(client, `!!document.querySelector('.lightbox[role="dialog"]')`)
+  check('点击图片打开灯箱', lightboxOpen)
+  await evaluate(client, `document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))`)
+  const lightboxClosed = await evaluate(client, `!document.querySelector('.lightbox')`)
+  check('Esc 关闭灯箱', lightboxClosed)
+  const copyBox = await evaluate(
+    client,
+    `(() => { const r = document.querySelector('.code-copy').getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 } })()`,
+  )
+  await client.send('Input.dispatchMouseEvent', { type: 'mousePressed', x: copyBox.x, y: copyBox.y, button: 'left', clickCount: 1 })
+  await client.send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: copyBox.x, y: copyBox.y, button: 'left', clickCount: 1 })
+  await new Promise((r) => setTimeout(r, 250))
+  const copyLabel = await evaluate(client, `document.querySelector('.code-copy').textContent`)
+  check('代码块复制按钮有反馈', copyLabel === '已复制', String(copyLabel))
 
   // 简历
   await goto(client, '/resumes/english/')
@@ -243,7 +305,7 @@ async function main() {
 
   // 375px 无横向溢出 + 抽屉
   await client.send('Emulation.setDeviceMetricsOverride', { width: 375, height: 812, deviceScaleFactor: 2, mobile: true })
-  for (const path of ['/', '/works/', '/blog/', '/works/self-serve-publisher/', '/blog/why-astro/', '/resume/', '/contact/', '/search/', '/404/']) {
+  for (const path of ['/', '/works/', '/blog/', '/blog/series/frontend-notes/', '/works/self-serve-publisher/', '/blog/why-astro/', '/resume/', '/contact/', '/search/', '/404/']) {
     await goto(client, path)
     const overflow = await evaluate(client, `document.documentElement.scrollWidth > document.documentElement.clientWidth`)
     check(`375px ${path} 无横向溢出`, !overflow)
