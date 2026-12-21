@@ -12,9 +12,8 @@ import logging
 from datetime import datetime
 from typing import Any
 
-from sqlalchemy import inspect, select, text, update
+from sqlalchemy import delete, insert, inspect, select, text, update
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy.orm import selectinload
 from sqlalchemy.orm.attributes import flag_modified
 
 from app.core.config import Settings
@@ -30,6 +29,7 @@ from app.db.models import (
     Permission,
     Post,
     PostSeries,
+    PostTag,
     Resume,
     Role,
     RolePermission,
@@ -37,6 +37,7 @@ from app.db.models import (
     SystemVar,
     Tag,
     Work,
+    WorkTag,
 )
 from app.schemas.backup import (
     BackupCategory,
@@ -449,7 +450,8 @@ def _apply_work_fields(work: Work, item: BackupWork, categories_ignored: None = 
 async def _restore_works(
     session: AsyncSession, data: BackupData, tags: dict[str, Tag], created: BackupCounts, updated: BackupCounts
 ) -> None:
-    existing = {w.slug: w for w in (await session.execute(select(Work).options(selectinload(Work.tags)))).scalars().all()}
+    existing = {w.slug: w for w in (await session.execute(select(Work))).scalars().all()}
+    pairs: list[tuple[Work, BackupWork]] = []
     for item in data.works:
         missing = [slug for slug in item.tags if slug not in tags]
         if missing:
@@ -463,9 +465,15 @@ async def _restore_works(
         else:
             _apply_work_fields(work, item)
             updated.works += 1
-        await session.flush()
-        work.tags = [tags[slug] for slug in item.tags]
+        pairs.append((work, item))
     await session.flush()
+    # 直接同步关联表：新建对象 flush 后集合仍是未加载态，给 ORM relationship 赋值会触发同步懒加载（MissingGreenlet）。
+    work_ids = [work.id for work, _ in pairs]
+    if work_ids:
+        await session.execute(delete(WorkTag).where(WorkTag.work_id.in_(work_ids)))
+        links = [{"work_id": work.id, "tag_id": tags[slug].id} for work, item in pairs for slug in dict.fromkeys(item.tags)]
+        if links:
+            await session.execute(insert(WorkTag).values(links))
 
 
 async def _restore_series(session: AsyncSession, data: BackupData, created: BackupCounts, updated: BackupCounts) -> dict[str, PostSeries]:
@@ -500,7 +508,8 @@ async def _restore_posts(
     created: BackupCounts,
     updated: BackupCounts,
 ) -> None:
-    existing = {p.slug: p for p in (await session.execute(select(Post).options(selectinload(Post.tags)))).scalars().all()}
+    existing = {p.slug: p for p in (await session.execute(select(Post))).scalars().all()}
+    pairs: list[tuple[Post, BackupPost]] = []
     for item in data.posts:
         if item.category is not None and item.category not in categories:
             raise AppError(422, f"文章「{item.slug}」引用了不存在的分类：{item.category}")
@@ -529,9 +538,14 @@ async def _restore_posts(
         if item.created_at is not None:
             post.created_at = item.created_at
         _restore_updated_at(post, item.updated_at)
-        await session.flush()
-        post.tags = [tags[slug] for slug in item.tags]
+        pairs.append((post, item))
     await session.flush()
+    post_ids = [post.id for post, _ in pairs]
+    if post_ids:
+        await session.execute(delete(PostTag).where(PostTag.post_id.in_(post_ids)))
+        links = [{"post_id": post.id, "tag_id": tags[slug].id} for post, item in pairs for slug in dict.fromkeys(item.tags)]
+        if links:
+            await session.execute(insert(PostTag).values(links))
 
 
 async def _restore_resumes(session: AsyncSession, data: BackupData, created: BackupCounts, updated: BackupCounts) -> None:
@@ -656,7 +670,9 @@ async def _restore_inquiries(session: AsyncSession, data: BackupData, created: B
         _restore_updated_at(match, item.updated_at)
         await session.flush()
 
-        existing_notes: set[tuple[datetime | None, str]] = {(n.created_at, n.body) for n in match.notes}
+        existing_notes: set[tuple[datetime | None, str]] = set(
+            (await session.execute(select(InquiryNote.created_at, InquiryNote.body).where(InquiryNote.inquiry_id == match.id))).all()
+        )
         for note in item.notes:
             if (note.created_at, note.body) in existing_notes:
                 continue

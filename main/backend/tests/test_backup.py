@@ -6,10 +6,10 @@ import copy
 from datetime import UTC, datetime, timedelta
 
 from httpx import AsyncClient
-from sqlalchemy import select
+from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.db.models import OperationLog, Post, Resume, Work
+from app.db.models import Inquiry, InquiryNote, OperationLog, Post, PostTag, Resume, Work, WorkTag
 from tests.conftest import auth, login
 
 
@@ -126,6 +126,53 @@ async def test_restore_logs_action(client: AsyncClient, db_session: AsyncSession
         )
     ).scalar_one()
     assert "导入备份" in log.summary
+
+
+async def test_restore_into_empty_content_with_tags_and_inquiry_notes(client: AsyncClient, db_session: AsyncSession) -> None:
+    backup = await _export(client)
+    tag_slugs = [t["slug"] for t in backup["data"]["tags"]]
+    work = backup["data"]["works"][0]
+    work["tags"] = [tag_slugs[0], tag_slugs[1]]
+    post = backup["data"]["posts"][0]
+    post["tags"] = [tag_slugs[1]]
+    backup["data"]["inquiries"] = [
+        {
+            "name": "备份访客",
+            "email": "backup-visitor@example.com",
+            "project_type": "consulting",
+            "budget": "待定",
+            "message": "想咨询合作",
+            "status": "new",
+            "notes": [{"body": "首次跟进记录"}],
+        }
+    ]
+
+    for table in (WorkTag, PostTag, InquiryNote, Inquiry, Post, Work):
+        await db_session.execute(delete(table))
+    await db_session.flush()
+
+    headers = auth(await login(client))
+    db_session.expunge_all()
+    res = await client.post("/api/admin/backup/restore", headers=headers, json=backup)
+    assert res.status_code == 200, res.text
+    assert res.json()["created"]["works"] == len(backup["data"]["works"])
+    assert res.json()["created"]["posts"] == len(backup["data"]["posts"])
+    assert res.json()["created"]["inquiries"] == 1
+
+    db_session.expunge_all()
+    work_row = (await db_session.execute(select(Work).where(Work.slug == work["slug"]))).scalar_one()
+    assert sorted(t.slug for t in work_row.tags) == sorted(work["tags"])
+    post_row = (await db_session.execute(select(Post).where(Post.slug == post["slug"]))).scalar_one()
+    assert [t.slug for t in post_row.tags] == post["tags"]
+    assert (await db_session.execute(select(InquiryNote.body))).scalars().all() == ["首次跟进记录"]
+
+    # 再次导入缩减标签，验证旧关联被替换而非累加。
+    work["tags"] = [tag_slugs[2]]
+    res2 = await client.post("/api/admin/backup/restore", headers=headers, json=backup)
+    assert res2.status_code == 200, res2.text
+    db_session.expunge_all()
+    work_row = (await db_session.execute(select(Work).where(Work.slug == work["slug"]))).scalar_one()
+    assert [t.slug for t in work_row.tags] == [tag_slugs[2]]
 
 
 async def test_restore_switches_default_resume(client: AsyncClient, db_session: AsyncSession) -> None:
