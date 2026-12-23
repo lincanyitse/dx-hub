@@ -39,11 +39,13 @@ export function validateInquiry(values: InquiryValues): ApiIssue[] {
   return issues
 }
 
+export type InquirySubmitBody = InquiryValues & { website: string }
+
 /**
  * Browser entry for the contact form. The mock branch is inlined (rather than
  * importing ./mock) so this module never pulls the fixtures into the bundle.
  */
-export async function submitInquiry(mode: 'mock' | 'http', baseUrl: string, body: InquiryValues): Promise<{ id: number; created_at: string }> {
+export async function submitInquiry(mode: 'mock' | 'http', baseUrl: string, body: InquirySubmitBody): Promise<{ id: number; created_at: string }> {
   if (mode === 'http') {
     const { createHttpPublicClient } = await import('./http')
     return createHttpPublicClient({ mode: 'http', baseUrl }).submitInquiry(body)

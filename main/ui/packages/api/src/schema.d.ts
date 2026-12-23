@@ -1731,6 +1731,11 @@ export interface components {
             project_type: string;
             budget: string;
             message: string;
+            /**
+             * @description 蜜罐字段，正常访客留空；非空时静默丢弃
+             * @default
+             */
+            website: string;
         };
         InquiryCreated: {
             id: number;
@@ -4477,6 +4482,7 @@ export interface operations {
                 };
             };
             422: components["responses"]["ValidationError"];
+            429: components["responses"]["TooManyRequests"];
         };
     };
     adminListMedia: {

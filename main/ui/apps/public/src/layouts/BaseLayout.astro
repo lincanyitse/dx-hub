@@ -30,7 +30,7 @@ const brand = t('site.name')
 const fullTitle = !withBrand ? title : brandFirst ? `${brand} — ${title}` : title ? `${title} — ${brand}` : brand
 const metaDescription = description ?? t('site.description')
 const canonical = new URL(Astro.url.pathname, Astro.site ?? SITE_URL).href
-const imageUrl = absoluteUrl(ogImage, SITE_URL)
+const imageUrl = absoluteUrl(ogImage || t('site.og_image') || '/og-default.png', SITE_URL)
 const blocks = jsonLd ? (Array.isArray(jsonLd) ? jsonLd : [jsonLd]) : []
 ---
 
@@ -38,7 +38,8 @@ const blocks = jsonLd ? (Array.isArray(jsonLd) ? jsonLd : [jsonLd]) : []
 <html lang="zh-CN">
   <head>
     <meta charset="utf-8" />
-    <link rel="icon" href="data:," />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="alternate icon" href="/favicon.ico" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="referrer" content="strict-origin-when-cross-origin" />
     <title>{fullTitle}</title>

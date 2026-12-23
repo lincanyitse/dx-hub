@@ -5,7 +5,7 @@ from __future__ import annotations
 from datetime import datetime
 from typing import Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, EmailStr, Field
 
 from app.schemas.common import ContentStatus, InquiryStatus, Page, ResumeLanguage
 
@@ -342,10 +342,11 @@ class InquiryUpdate(BaseModel):
 
 class InquiryCreate(BaseModel):
     name: str = Field(min_length=1, max_length=80)
-    email: str
+    email: EmailStr
     project_type: str = Field(min_length=1, max_length=50)
     budget: str = Field(min_length=1, max_length=50)
     message: str = Field(min_length=1, max_length=5000)
+    website: str = Field(default="", max_length=200)
 
 
 class InquiryCreated(BaseModel):

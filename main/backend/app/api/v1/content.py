@@ -38,7 +38,7 @@ from app.schemas.content import (
     WorkUpdate,
 )
 from app.schemas.content import Tag as TagOut
-from app.services import logs
+from app.services import logs, site_builder
 from app.services.authz import effective_permissions, has_permission
 from app.services.repository import ensure_unique, load_or_404
 from app.services.serialize import (
@@ -91,7 +91,7 @@ async def create_category(
     category = CategoryModel(slug=body.slug, name=body.name, sort_order=body.sort_order or 0)
     session.add(category)
     await logs.record(session, user=user, user_email=user.email, action="category.create", summary=f"新建分类 {body.name}", request=request)
-    await session.commit()
+    await site_builder.commit_and_notify(session)
     await session.refresh(category)
     return category_out(category)
 
@@ -129,7 +129,7 @@ async def update_category(
         target_id=id,
         request=request,
     )
-    await session.commit()
+    await site_builder.commit_and_notify(session)
     return category_out(category)
 
 
@@ -155,7 +155,7 @@ async def delete_category(
         request=request,
     )
     await session.delete(category)
-    await session.commit()
+    await site_builder.commit_and_notify(session)
     return Response(status_code=204)
 
 
@@ -187,7 +187,7 @@ async def create_tag(
     tag = TagModel(slug=body.slug, name=body.name, color=body.color)
     session.add(tag)
     await logs.record(session, user=user, user_email=user.email, action="tag.create", summary=f"新建标签 {body.name}", request=request)
-    await session.commit()
+    await site_builder.commit_and_notify(session)
     await session.refresh(tag)
     return tag_out(tag)
 
@@ -221,7 +221,7 @@ async def update_tag(
         target_id=id,
         request=request,
     )
-    await session.commit()
+    await site_builder.commit_and_notify(session)
     return tag_out(tag)
 
 
@@ -244,7 +244,7 @@ async def delete_tag(
         request=request,
     )
     await session.delete(tag)
-    await session.commit()
+    await site_builder.commit_and_notify(session)
     return Response(status_code=204)
 
 
@@ -328,7 +328,7 @@ async def create_work(
         work.tags = await _tags(session, body.tag_ids)
     session.add(work)
     await logs.record(session, user=user, user_email=user.email, action="work.create", summary=f"新建作品 {body.title}", request=request)
-    await session.commit()
+    await site_builder.commit_and_notify(session)
     await session.refresh(work)
     return work_detail(work)
 
@@ -359,7 +359,7 @@ async def update_work(
         target_id=id,
         request=request,
     )
-    await session.commit()
+    await site_builder.commit_and_notify(session)
     await session.refresh(work)
     return work_detail(work)
 
@@ -385,7 +385,7 @@ async def delete_work(
         request=request,
     )
     await session.delete(work)
-    await session.commit()
+    await site_builder.commit_and_notify(session)
     return Response(status_code=204)
 
 
@@ -419,7 +419,7 @@ async def create_series(
         target_type="post_series",
         request=request,
     )
-    await session.commit()
+    await site_builder.commit_and_notify(session)
     await session.refresh(row)
     return series_out(row)
 
@@ -448,7 +448,7 @@ async def update_series(
         target_id=id,
         request=request,
     )
-    await session.commit()
+    await site_builder.commit_and_notify(session)
     await session.refresh(row)
     count = (await session.execute(select(func.count(Post.id)).where(Post.series_id == id))).scalar_one()
     return series_out(row, count)
@@ -475,7 +475,7 @@ async def delete_series(
         request=request,
     )
     await session.delete(row)
-    await session.commit()
+    await site_builder.commit_and_notify(session)
     return Response(status_code=204)
 
 
@@ -617,7 +617,7 @@ async def import_posts(
     await session.flush()
     summary = f"批量导入 {len(body.items)} 章（新建 {created}、更新 {updated}）"
     await logs.record(session, user=user, user_email=user.email, action="post.import", summary=summary, request=request)
-    await session.commit()
+    await site_builder.commit_and_notify(session)
     for post in imported:
         await session.refresh(post)
     return PostImportResult(created=created, updated=updated, items=[post_summary(p) for p in imported])
@@ -691,7 +691,7 @@ async def create_post(
         post.tags = await _tags(session, body.tag_ids)
     session.add(post)
     await logs.record(session, user=user, user_email=user.email, action="post.create", summary=f"新建文章 {body.title}", request=request)
-    await session.commit()
+    await site_builder.commit_and_notify(session)
     await session.refresh(post)
     return post_detail(post)
 
@@ -723,7 +723,7 @@ async def update_post(
     await logs.record(
         session, user=user, user_email=user.email, action=action, summary=summary, target_type="post", target_id=id, request=request
     )
-    await session.commit()
+    await site_builder.commit_and_notify(session)
     await session.refresh(post)
     return post_detail(post)
 
@@ -749,5 +749,5 @@ async def delete_post(
         request=request,
     )
     await session.delete(post)
-    await session.commit()
+    await site_builder.commit_and_notify(session)
     return Response(status_code=204)

@@ -312,23 +312,36 @@ async def test_error_bodies_match_contract_shape(client: AsyncClient) -> None:
 
 
 async def test_inquiry_notification_respects_smtp_config(client: AsyncClient, monkeypatch) -> None:
+    import threading
+
     from app.core.config import get_settings
     from app.services import notify
 
-    sent: list[tuple[str, object]] = []
-    monkeypatch.setattr(notify, "_send", lambda settings, message: sent.append((message["To"], message["Subject"])))
+    sent: list[tuple[object, object, object, object]] = []
+    send_threads: list[int] = []
+    main_thread = threading.get_ident()
+
+    def fake_send(settings, message) -> None:  # noqa: ANN001
+        send_threads.append(threading.get_ident())
+        sent.append((message["To"], message["Subject"], message["Reply-To"], message.get_payload()))
+
+    monkeypatch.setattr(notify, "_send", fake_send)
 
     payload = {"name": "通知", "email": "notify@example.com", "project_type": "内容站 / 博客", "budget": "2 万以内", "message": "测试通知"}
-    await client.post("/api/public/inquiries", json=payload)
+    res1 = await client.post("/api/public/inquiries", json=payload)
+    assert res1.status_code == 201
     assert sent == []  # 未配置 SMTP 时静默跳过
 
     settings = get_settings()
     monkeypatch.setattr(settings, "smtp_host", "smtp.example.com")
     monkeypatch.setattr(settings, "smtp_from", "dx-hub <no-reply@example.com>")
-    await client.post("/api/public/inquiries", json=payload)
-    assert [to for to, _ in sent] == [settings.owner_email, "notify@example.com"]
-    assert "新询盘" in sent[0][1]
-    assert "已收到" in sent[1][1]
+    res2 = await client.post("/api/public/inquiries", json=payload)
+    assert res2.status_code == 201
+    assert [to for to, _, _, _ in sent] == [settings.owner_email]
+    assert "新询盘" in str(sent[0][1])
+    assert sent[0][2] == "notify@example.com"
+    assert "测试通知" in str(sent[0][3])
+    assert send_threads and all(tid != main_thread for tid in send_threads)
 
 
 async def test_media_upload_and_delete(client: AsyncClient, db_session, tmp_path, monkeypatch) -> None:

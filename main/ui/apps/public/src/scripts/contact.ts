@@ -1,4 +1,4 @@
-import { ApiError, submitInquiry, validateInquiry, type InquiryValues } from '@dx-hub/api/public'
+import { ApiError, submitInquiry, validateInquiry, type InquirySubmitBody } from '@dx-hub/api/public'
 
 import { API_BASE_URL, API_MODE } from '@/lib/env'
 
@@ -7,7 +7,7 @@ const success = document.querySelector<HTMLElement>('[data-form-success]')
 const formError = document.querySelector<HTMLElement>('[data-form-error]')
 const submit = document.querySelector<HTMLButtonElement>('[data-submit]')
 
-function read(): InquiryValues {
+function read(): InquirySubmitBody {
   const data = new FormData(form!)
   return {
     name: String(data.get('name') ?? '').trim(),
@@ -15,6 +15,7 @@ function read(): InquiryValues {
     project_type: String(data.get('project_type') ?? '').trim(),
     budget: String(data.get('budget') ?? '').trim(),
     message: String(data.get('message') ?? '').trim(),
+    website: String(data.get('website') ?? ''),
   }
 }
 
@@ -62,6 +63,8 @@ form?.addEventListener('submit', async (e) => {
   } catch (err) {
     if (err instanceof ApiError && err.status === 422 && err.issues.length) {
       for (const issue of err.issues) setFieldError(String(issue.loc[issue.loc.length - 1]), issue.msg)
+    } else if (err instanceof ApiError && err.status === 429) {
+      showError('提交太频繁了，请 1 分钟后再试，或直接发邮件联系。')
     } else {
       showError(err instanceof Error ? err.message : (form?.dataset.failed ?? '提交失败，请稍后重试或直接发邮件。'))
     }

@@ -13,7 +13,7 @@ from app.core.errors import AppError
 from app.db.models import AdminUser, Resume
 from app.db.session import get_session
 from app.schemas.content import ResumeCreate, ResumeDetail, ResumeList, ResumeUpdate
-from app.services import logs
+from app.services import logs, site_builder
 from app.services.repository import ensure_unique, load_or_404
 from app.services.serialize import resume_detail, resume_summary
 
@@ -49,7 +49,7 @@ async def create_resume(
     resume = Resume(**body.model_dump(), is_default=not has_any)
     session.add(resume)
     await logs.record(session, user=user, user_email=user.email, action="resume.create", summary=f"新建简历 {body.name}", request=request)
-    await session.commit()
+    await site_builder.commit_and_notify(session)
     await session.refresh(resume)
     return resume_detail(resume)
 
@@ -78,7 +78,7 @@ async def update_resume(
         target_id=id,
         request=request,
     )
-    await session.commit()
+    await site_builder.commit_and_notify(session)
     await session.refresh(resume)
     return resume_detail(resume)
 
@@ -106,7 +106,7 @@ async def delete_resume(
         request=request,
     )
     await session.delete(resume)
-    await session.commit()
+    await site_builder.commit_and_notify(session)
     return Response(status_code=204)
 
 
@@ -130,6 +130,6 @@ async def set_default(
         target_id=id,
         request=request,
     )
-    await session.commit()
+    await site_builder.commit_and_notify(session)
     await session.refresh(resume)
     return resume_detail(resume)

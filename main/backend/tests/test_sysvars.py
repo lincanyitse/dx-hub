@@ -113,10 +113,10 @@ async def test_sysvar_notify_brand_and_fingerprint(client: AsyncClient, db_sessi
     payload = {"name": "访客", "email": "visitor@example.com", "project_type": "内容站 / 博客", "budget": "2 万以内", "message": "测试"}
     inq = await client.post("/api/public/inquiries", json=payload)
     assert inq.status_code == 201
+    assert len(sent) == 1
     assert sent[0][1].startswith("[Example Site]")
-    assert sent[1][1] == "已收到你的询盘 — Example Site"
 
-    # 内容指纹：SystemVar 在 _FINGERPRINT_TIMESTAMPED 中，max(greatest(created_at, updated_at)) 晚于上次成功构建时判定有变更。
+    # 内容指纹：SystemVar 在 _FINGERPRINT_TIMESTAMPED 中，快照指纹随其 updated_at 变化而变化。
     from sqlalchemy import func
 
     assert SystemVar in site_builder._FINGERPRINT_TIMESTAMPED

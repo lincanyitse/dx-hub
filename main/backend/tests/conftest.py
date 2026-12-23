@@ -79,6 +79,8 @@ def embedded_database() -> Iterator[str]:
     os.environ["APP_ENV"] = "test"
     os.environ["JWT_SECRET"] = "test-secret-key-must-be-32b-long"
     os.environ["RATE_LIMIT_PER_MINUTE"] = "0"
+    os.environ["INQUIRY_RATE_LIMIT_PER_MINUTE"] = "0"
+    os.environ["INQUIRY_RATE_LIMIT_PER_HOUR"] = "0"
     get_settings.cache_clear()
     reset_engine()
     command.upgrade(Config("alembic.ini"), "head")

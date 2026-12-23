@@ -15,7 +15,7 @@ from app.db.session import get_session
 from app.schemas.system import DictItem as DictItemOut
 from app.schemas.system import DictItemInput, DictItemList, DictTypeInput, DictTypeList
 from app.schemas.system import DictType as DictTypeOut
-from app.services import logs
+from app.services import logs, site_builder
 from app.services.repository import ensure_unique, load_or_404
 
 router = APIRouter(prefix="/admin/dict-types", tags=["System"])
@@ -81,7 +81,7 @@ async def create_type(
     await logs.record(
         session, user=user, user_email=user.email, action="dict_type.create", summary=f"新建字典类型 {row.name}", request=request
     )
-    await session.commit()
+    await site_builder.commit_and_notify(session)
     await session.refresh(row)
     return _type_out(row, 0)
 
@@ -116,7 +116,7 @@ async def update_type(
         target_id=id,
         request=request,
     )
-    await session.commit()
+    await site_builder.commit_and_notify(session)
     await session.refresh(row)
     count = (await session.execute(select(func.count()).select_from(DictItem).where(DictItem.type_id == id))).scalar_one()
     return _type_out(row, count)
@@ -143,7 +143,7 @@ async def delete_type(
         request=request,
     )
     await session.delete(row)
-    await session.commit()
+    await site_builder.commit_and_notify(session)
     return Response(status_code=204)
 
 
@@ -196,7 +196,7 @@ async def create_item(
         target_id=id,
         request=request,
     )
-    await session.commit()
+    await site_builder.commit_and_notify(session)
     await session.refresh(row)
     return _item_out(row)
 
@@ -240,7 +240,7 @@ async def update_item(
         target_id=item_id,
         request=request,
     )
-    await session.commit()
+    await site_builder.commit_and_notify(session)
     await session.refresh(row)
     return _item_out(row)
 
@@ -268,5 +268,5 @@ async def delete_item(
         request=request,
     )
     await session.delete(row)
-    await session.commit()
+    await site_builder.commit_and_notify(session)
     return Response(status_code=204)

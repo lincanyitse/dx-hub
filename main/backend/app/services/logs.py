@@ -5,11 +5,8 @@ from __future__ import annotations
 from fastapi import Request
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.requests import client_ip
 from app.db.models import AdminUser, OperationLog
-
-
-def client_ip(request: Request) -> str | None:
-    return request.client.host if request.client else None
 
 
 def user_agent(request: Request) -> str | None:

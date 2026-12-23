@@ -9,6 +9,7 @@ from __future__ import annotations
 DEFAULT_SYSTEM_VARS: tuple[tuple[str, str, str, str, str, str | None], ...] = (
     ("site.name", "站点名称", "site", "text", "dx-hub", "页头、标题后缀、后台品牌默认引用"),
     ("site.description", "默认 SEO 描述", "site", "textarea", "个人简历、博客与自由职业作品展示。", "页面未单独设置 description 时使用"),
+    ("site.og_image", "默认分享图 (OG)", "site", "text", "", "页面未单独设置封面图时的 og:image，留空使用内置 /og-default.png"),
     ("site.rss_title", "RSS 标题", "site", "text", "dx-hub", None),
     ("site.rss_description", "RSS 描述", "site", "textarea", "工程实践、工具选择，以及踩过的坑。", None),
     ("nav.works", "导航 · 作品", "nav", "text", "作品", None),

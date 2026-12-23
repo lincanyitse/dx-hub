@@ -37,6 +37,9 @@ class Settings(BaseSettings):
     jwt_secret: str = "dev-only-change-me-please-32b"
     access_token_ttl_minutes: int = 720
     rate_limit_per_minute: int = 60
+    # 公开询盘提交限流：分钟桶防连点/脚本突发，小时桶防持续刷接口；<=0 关闭对应窗口。
+    inquiry_rate_limit_per_minute: int = 3
+    inquiry_rate_limit_per_hour: int = 20
     seed_password: str = "dxhub-dev-2026"
     # SMTP 未配置时询盘邮件通知静默跳过，不影响提交。
     smtp_host: str = ""

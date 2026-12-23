@@ -172,6 +172,29 @@ function serveAdmin(urlPath, res) {
   sendAdminIndex(res)
 }
 
+function isPrivateOrLoopback(ip) {
+  const v4 = ip.startsWith('::ffff:') ? ip.slice(7) : ip
+  if (v4.includes('.')) {
+    const parts = v4.split('.').map(Number)
+    if (parts.length !== 4 || parts.some((n) => Number.isInteger(n) === false || n < 0 || n > 255)) return false
+    const [a, b] = parts
+    return a === 0 || a === 10 || a === 127 || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168) || (a === 169 && b === 254)
+  }
+  const lower = ip.toLowerCase()
+  return lower === '::1' || lower === '::' || lower.startsWith('fc') || lower.startsWith('fd') || lower.startsWith('fe80:')
+}
+
+function resolveClientIp(req) {
+  const rawPeer = req.socket.remoteAddress || ''
+  const peer = rawPeer.startsWith('::ffff:') ? rawPeer.slice(7) : rawPeer
+  const rawXff = req.headers['x-forwarded-for']
+  const xff = typeof rawXff === 'string' ? rawXff : Array.isArray(rawXff) ? rawXff[0] : ''
+  const first = (xff || '').split(',', 1)[0].trim()
+  // 对端是内网/回环反向代理（Traefik / Nginx）时才信任它带来的 XFF；公网直连忽略外部伪造头。
+  if (first && isPrivateOrLoopback(peer)) return first
+  return peer || 'unknown'
+}
+
 function proxyApi(req, res) {
   const target = new URL(API_UPSTREAM)
   const upstream = httpRequest(
@@ -180,7 +203,7 @@ function proxyApi(req, res) {
       port: target.port || 80,
       path: req.url,
       method: req.method,
-      headers: { ...req.headers, host: target.host },
+      headers: { ...req.headers, host: target.host, 'x-forwarded-for': resolveClientIp(req) },
     },
     (upstreamRes) => {
       const headers = { ...upstreamRes.headers, 'x-content-type-options': 'nosniff' }

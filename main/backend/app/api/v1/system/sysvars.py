@@ -19,7 +19,7 @@ from app.schemas.system import (
     SystemVarUpdate,
     validate_var_value,
 )
-from app.services import logs
+from app.services import logs, site_builder
 from app.services.repository import ensure_unique, load_or_404
 
 router = APIRouter(prefix="/admin/sysvars", tags=["System"])
@@ -91,7 +91,7 @@ async def create_sysvar(
         target_id=row.code,
         request=request,
     )
-    await session.commit()
+    await site_builder.commit_and_notify(session)
     await session.refresh(row)
     return _out(row)
 
@@ -129,7 +129,7 @@ async def update_sysvar(
         target_id=row.code,
         request=request,
     )
-    await session.commit()
+    await site_builder.commit_and_notify(session)
     await session.refresh(row)
     return _out(row)
 
@@ -155,5 +155,5 @@ async def delete_sysvar(
         request=request,
     )
     await session.delete(row)
-    await session.commit()
+    await site_builder.commit_and_notify(session)
     return Response(status_code=204)

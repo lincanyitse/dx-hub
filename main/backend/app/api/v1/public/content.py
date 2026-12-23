@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 import time
 from collections import defaultdict
 from typing import Annotated
@@ -54,7 +55,7 @@ from app.schemas.system import (
 )
 from app.services.analytics import normalize_source
 from app.services.notify import notify_inquiry
-from app.services.rate_limit import limit_public
+from app.services.rate_limit import client_ip, limit_inquiry, limit_public
 from app.services.serialize import (
     category_out,
     post_detail,
@@ -69,6 +70,7 @@ from app.services.serialize import (
 from app.services.storage import resolve_storage_config, s3_private_redirect
 
 router = APIRouter(prefix="/public", tags=["Public"])
+logger = logging.getLogger(__name__)
 
 Session = Annotated[AsyncSession, Depends(get_session)]
 PageQuery = Annotated[int, Query(ge=1)]
@@ -347,7 +349,7 @@ async def track_page_view(
     session: Session,
 ) -> Response:
     limit_public(request)
-    ip = request.client.host if request.client else "unknown"
+    ip = client_ip(request) or "unknown"
     if not _record_view_seen(ip, body.target_type, body.slug, time.monotonic()):
         return Response(status_code=204)
     now = utc_now()
@@ -404,13 +406,17 @@ async def get_media_redirect(
 
 
 @router.post("/inquiries", operation_id="publicCreateInquiry", status_code=201, response_model=InquiryCreated)
-async def create_inquiry(body: InquiryCreate, session: Session) -> InquiryCreated:
-    inquiry = Inquiry(**body.model_dump())
+async def create_inquiry(request: Request, body: InquiryCreate, session: Session) -> InquiryCreated:
+    limit_inquiry(request)
+    if body.website.strip():
+        logger.info("inquiry honeypot triggered, dropping silently")
+        return InquiryCreated(id=0, created_at=utc_now())
+    inquiry = Inquiry(**body.model_dump(exclude={"website"}))
     session.add(inquiry)
     await session.commit()
     await session.refresh(inquiry)
     site_name = (
         await session.execute(select(SystemVar.value).where(SystemVar.code == "site.name", SystemVar.status == "enabled"))
     ).scalar_one_or_none() or "dx-hub"
-    notify_inquiry(get_settings(), inquiry, site_name=site_name)
+    await notify_inquiry(get_settings(), inquiry, site_name=site_name)
     return InquiryCreated(id=inquiry.id, created_at=inquiry.created_at)

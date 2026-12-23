@@ -217,7 +217,9 @@ export function SitePage() {
                   <span>
                     启用定时重建
                     <span className="hint" style={{ display: 'block' }}>
-                      {form.schedule_enabled ? '已启用' : '已关闭'}
+                      {form.schedule_enabled
+                        ? '已启用周期性兜底重建；内容修改仍会在约 20 秒防抖后自动重建'
+                        : '已关闭周期性重建；内容修改约 20 秒防抖后自动重建，定时内容到点自动解锁'}
                     </span>
                   </span>
                 </label>

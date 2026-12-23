@@ -281,6 +281,8 @@ async function main() {
 
   // 联系表单：空提交
   await goto(client, '/contact/')
+  const honeypotHidden = await evaluate(client, `(() => { const input = document.querySelector('[name="website"]'); return !!input && input.getClientRects().length === 0 })()`)
+  check('联系表单蜜罐字段对访客不可见', honeypotHidden)
   await evaluate(client, `document.querySelector('[data-contact-form]').requestSubmit()`)
   const emptyErrors = await evaluate(client, `[...document.querySelectorAll('[data-error-for]')].filter((el) => !el.hidden).length`)
   check('空提交显示字段错误', emptyErrors >= 3, `实际 ${emptyErrors}`)
@@ -322,15 +324,23 @@ async function main() {
   const override = await evaluate(client, `({ theme: document.documentElement.dataset.theme, stored: localStorage.getItem('dxh.ui.theme') })`)
   check('?theme= 覆盖但不落库', override.theme === other && override.stored === expected, JSON.stringify(override))
 
-  // RSS 与 Sitemap
+  // 图标、默认 OG 图、RSS 与 Sitemap
+  await goto(client, '/')
+  const iconHref = await evaluate(client, `document.querySelector('link[rel="icon"]')?.getAttribute('href')`)
+  check('favicon 指向品牌 SVG 图标', iconHref === '/favicon.svg', String(iconHref))
+  const defaultOg = await evaluate(client, `document.querySelector('meta[property="og:image"]')?.getAttribute('content')`)
+  check('无封面页面输出默认 og:image', Boolean(defaultOg && defaultOg.endsWith('/og-default.png')), String(defaultOg))
+
   for (const [path, marker] of [
-    ['/rss.xml', '<rss version="2.0">'],
+    ['/rss.xml', '<rss version="2.0"'],
     ['/sitemap.xml', '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'],
   ]) {
     const res = await fetch(BASE + path)
     const text = await res.text()
     check(`${path} 可访问`, res.ok && text.includes(marker), `HTTP ${res.status}`)
   }
+  const rssXml = await (await fetch(BASE + '/rss.xml')).text()
+  check('RSS 条目包含摘要与 HTML 全文', rssXml.includes('<description>') && rssXml.includes('<content:encoded><![CDATA['))
 
   // 搜索：输入关键词命中静态索引
   await goto(client, '/search/?q=astro')

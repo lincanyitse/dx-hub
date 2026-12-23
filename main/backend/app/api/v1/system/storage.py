@@ -72,7 +72,7 @@ async def update_storage_settings(
     )
     await session.commit()
     await session.refresh(row)
-    site_builder.wake_scheduler()
+    site_builder.notify_content_changed()
     return candidate.to_out(row.updated_at)
 
 

@@ -1925,6 +1925,8 @@ paths:
                 $ref: '#/components/schemas/InquiryCreated'
         '422':
           $ref: '#/components/responses/ValidationError'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
 
   /api/admin/media:
     get:
@@ -3542,6 +3544,11 @@ components:
           type: string
           minLength: 1
           maxLength: 5000
+        website:
+          type: string
+          maxLength: 200
+          default: ''
+          description: 蜜罐字段，正常访客留空；非空时静默丢弃
 
     InquiryCreated:
       type: object

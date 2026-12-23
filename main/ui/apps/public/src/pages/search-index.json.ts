@@ -1,6 +1,7 @@
 import type { APIRoute } from 'astro'
 
 import { publicClient } from '@/lib/client'
+import { plainSummary } from '@/lib/markdown'
 
 interface SearchIndexItem {
   type: 'post' | 'work'
@@ -10,15 +11,6 @@ interface SearchIndexItem {
   url: string
   tags: string[]
   category: string | null
-}
-
-function plainSummary(value: string | null | undefined): string {
-  if (!value) return ''
-  const text = value
-    .replace(/```[\s\S]*?```|`[^`]*`|<[^>]+>|[#>*_\-[\]()!]/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim()
-  return text.length > 160 ? `${text.slice(0, 160)}…` : text
 }
 
 export const GET: APIRoute = async () => {

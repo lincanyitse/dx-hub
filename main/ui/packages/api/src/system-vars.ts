@@ -2,6 +2,7 @@
 export const DEFAULT_SYSTEM_VARS: Record<string, string> = {
   'site.name': 'dx-hub',
   'site.description': '个人简历、博客与自由职业作品展示。',
+  'site.og_image': '',
   'site.rss_title': 'dx-hub',
   'site.rss_description': '工程实践、工具选择，以及踩过的坑。',
   'nav.works': '作品',
