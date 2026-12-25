@@ -77,7 +77,7 @@ class RolePermission(Base):
 class Menu(TimestampMixin, Base):
     __tablename__ = "menus"
     __table_args__ = (
-        CheckConstraint("menu_type IN ('directory','menu','button')", name="menus_type_check"),
+        CheckConstraint("menu_type IN ('module','group','service','button')", name="menus_type_check"),
         Index("ix_menus_parent_sort", "parent_id", "sort_order"),
     )
 

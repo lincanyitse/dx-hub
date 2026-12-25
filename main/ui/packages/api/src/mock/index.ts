@@ -72,7 +72,7 @@ const now = () => new Date().toISOString().replace(/\.\d{3}Z$/, 'Z')
 // mock 没有构建器，统一返回未配置。
 const UNCONFIGURED_SITE = { enabled: false, building: false } as const
 
-const MENU_KEY = 'dxh.mock.menus'
+const MENU_KEY = 'dxh.mock.menus.v2'
 
 function loadMenuTree(): NavigationTree['items'] {
   try {
@@ -225,7 +225,7 @@ export function createMockClient(options: ClientOptions): AdminClient {
     return nodes
       .filter((n) => !n.hidden && (!n.permission_code || can(n.permission_code)))
       .map((n) => ({ ...n, children: visibleMenus(n.children ?? []) }))
-      .filter((n) => n.menu_type !== 'directory' || n.children.length > 0)
+      .filter((n) => (n.menu_type !== 'module' && n.menu_type !== 'group') || n.children.length > 0)
   }
 
   function loginUser(req: LoginRequest): CurrentUser {

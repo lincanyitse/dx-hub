@@ -32,7 +32,6 @@
   --shadow-lg: 0 8px 24px rgb(16 24 40 / 0.12);
   --header-h: 56px;
   --sidebar-w: 232px;
-  --subnav-w: 176px;
 }
 
 html[data-theme='dark'] {

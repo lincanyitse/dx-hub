@@ -16,10 +16,55 @@ body {
 }
 
 html[data-layout='topnav'] .shell-app {
-  grid-template-columns: 1fr;
+  grid-template-rows: var(--header-h) 1fr;
+  grid-template-columns: var(--sidebar-w) 1fr;
   grid-template-areas:
-    'header'
-    'main';
+    'header header'
+    'sidebar main';
+}
+
+html[data-layout='topnav'] .shell-sidebar {
+  height: calc(100vh - var(--header-h));
+}
+
+.sidenav-scope {
+  padding: 16px 16px 12px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--sidebar-hover-text);
+  border-bottom: 1px solid rgb(255 255 255 / 0.1);
+}
+
+.shell-mobile-toggle {
+  display: none;
+  width: 34px;
+  height: 34px;
+  place-items: center;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  flex: none;
+}
+
+.drawer-backdrop {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgb(16 24 40 / 0.45);
+  z-index: 650;
+}
+
+.drawer-backdrop.is-open {
+  display: block;
+}
+
+.shell-breadcrumb-bar {
+  display: none;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 14px;
 }
 
 /* ---------- Sidebar shell ---------- */
@@ -222,58 +267,14 @@ html[data-layout='topnav'] .shell-app {
   font-weight: 600;
 }
 
-.shell-subnav {
-  grid-area: subnav;
-  background: var(--surface);
-  border-right: 1px solid var(--line);
-  padding: 16px 10px;
-  min-height: 0;
-}
-
-.shell-subnav a {
-  display: block;
-  padding: 8px 12px;
-  border-left: 2px solid transparent;
-  color: var(--text-secondary);
-  text-decoration: none;
-  font-size: 13px;
-  border-radius: 0 6px 6px 0;
-}
-
-.shell-subnav a:hover {
-  background: var(--surface-muted);
-  color: var(--text);
-}
-
-.shell-subnav a.is-active {
-  background: var(--accent-soft);
-  color: var(--accent);
-  border-left-color: var(--accent);
-  font-weight: 600;
-}
-
-/* topnav shell grid, applied only when a subnav exists */
-html[data-layout='topnav'] .shell-app.has-subnav {
-  grid-template-areas: 'header header' 'subnav main';
-  grid-template-columns: var(--subnav-w) 1fr;
-}
-
-html[data-layout='topnav'] .shell-app.has-subnav .shell-subnav {
-  display: block;
-}
-
-html[data-layout='topnav'] body:not(.has-subnav) .shell-subnav {
-  display: none;
-}
-
 /* Shell visibility */
 html[data-layout='sidebar'] .shell-topnav,
-html[data-layout='sidebar'] .shell-subnav {
+html[data-layout='sidebar'] .shell-breadcrumb-bar {
   display: none;
 }
 
-html[data-layout='topnav'] .shell-sidebar {
-  display: none;
+html[data-layout='topnav'] .shell-breadcrumb-bar {
+  display: flex;
 }
 
 /* ---------- Header bar (sidebar shell) / shared header actions ---------- */
@@ -1356,34 +1357,30 @@ table.data td.num {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  html[data-layout='sidebar'] .shell-app {
+  html[data-layout] .shell-app {
     grid-template-columns: 1fr;
+  }
+
+  html[data-layout='sidebar'] .shell-app {
     grid-template-areas: 'header' 'main';
   }
 
-  html[data-layout='sidebar'] .shell-sidebar {
+  html[data-layout='topnav'] .shell-app {
+    grid-template-areas: 'header' 'main';
+  }
+
+  html[data-layout] .shell-sidebar {
     display: none;
   }
 
-  html[data-layout='sidebar'] .shell-sidebar.is-drawer {
+  html[data-layout] .shell-sidebar.is-drawer {
     display: flex;
     position: fixed;
     inset: 0 auto 0 0;
     width: 260px;
+    height: 100vh;
     z-index: 700;
     box-shadow: var(--shadow-lg);
-  }
-
-  .drawer-backdrop {
-    display: none;
-    position: fixed;
-    inset: 0;
-    background: rgb(16 24 40 / 0.45);
-    z-index: 650;
-  }
-
-  .drawer-backdrop.is-open {
-    display: block;
   }
 
   .shell-mobile-toggle {
@@ -1400,32 +1397,6 @@ table.data td.num {
 
   .editor-pane {
     min-height: 320px;
-  }
-
-  html[data-layout='topnav'] .shell-app.has-subnav {
-    grid-template-areas: 'header' 'subnav' 'main';
-    grid-template-columns: 1fr;
-  }
-
-  html[data-layout='topnav'] .shell-subnav {
-    display: flex;
-    gap: 4px;
-    overflow-x: auto;
-    border-right: 0;
-    border-bottom: 1px solid var(--line);
-    padding: 8px 16px;
-  }
-
-  html[data-layout='topnav'] .shell-subnav a {
-    white-space: nowrap;
-    border-left: 0;
-    border-bottom: 2px solid transparent;
-    border-radius: 6px 6px 0 0;
-  }
-
-  html[data-layout='topnav'] .shell-subnav a.is-active {
-    border-left-color: transparent;
-    border-bottom-color: var(--accent);
   }
 }
 

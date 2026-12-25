@@ -9,8 +9,8 @@ import { useNavigation } from '@/layout/NavigationProvider'
 import { formatApiError } from '@/lib/errors'
 import { useAsync } from '@/lib/useAsync'
 
-const TYPE_LABEL = { directory: '目录', menu: '菜单', button: '按钮' }
-const TYPE_CLASS = { directory: 'pill--draft', menu: 'pill--published', button: '' }
+const TYPE_LABEL = { module: '模块', group: '分组', service: '服务', button: '按钮' }
+const TYPE_CLASS = { module: 'pill--published', group: 'pill--new', service: '', button: 'pill--closed' }
 
 interface EditDraft {
   id: number
@@ -23,7 +23,7 @@ interface EditDraft {
   hidden: boolean
 }
 
-// Tree shows directories and menus; buttons are listed in the right-hand table of their parent.
+// 树展示 模块 → 分组 → 服务 三层；按钮权限点列在所属服务的右侧表格里。
 function flatten(nodes: MenuNode[], depth = 0, out: (MenuNode & { depth: number })[] = []) {
   for (const n of nodes) {
     if (n.menu_type === 'button') continue
@@ -85,7 +85,7 @@ export function MenusPage() {
     try {
       await client.updateMenu(draft.id, {
         label: draft.label.trim(),
-        path: draft.menu_type === 'menu' ? draft.path.trim() || null : null,
+        path: draft.menu_type === 'service' ? draft.path.trim() || null : null,
         permission_code: draft.permission_code ? (draft.permission_code as PermissionCode) : null,
         sort_order: Number(draft.sort_order) || 0,
         hidden: draft.hidden,
@@ -105,7 +105,7 @@ export function MenusPage() {
       <div className="page-head">
         <div>
           <h1 className="page-title">菜单</h1>
-          <p className="page-sub">导航由菜单树驱动；隐藏的菜单不出现在导航中。按钮节点的权限码决定页面内操作按钮是否显示。</p>
+          <p className="page-sub">导航按「模块 → 分组 → 服务」组织（顶栏模式显示模块与当前模块分组，侧栏模式只显示全部分组与服务）；按钮权限点挂在服务下，控制页面内按钮显隐。</p>
         </div>
       </div>
 
@@ -227,7 +227,7 @@ export function MenusPage() {
               <label htmlFor="m-label">标签</label>
               <input id="m-label" onChange={(e) => setDraft({ ...draft, label: e.target.value })} value={draft.label} />
             </div>
-            {draft.menu_type === 'menu' ? (
+            {draft.menu_type === 'service' ? (
               <div className="field">
                 <label htmlFor="m-path">路径</label>
                 <input id="m-path" onChange={(e) => setDraft({ ...draft, path: e.target.value })} value={draft.path} />

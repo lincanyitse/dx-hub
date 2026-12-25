@@ -1,24 +1,37 @@
 import type { ReactNode } from 'react'
-import { Link } from 'react-router'
 
-import type { NavItem } from './nav'
+export interface BreadcrumbProps {
+  moduleLabel?: string | null
+  groupLabel?: string | null
+  serviceLabel?: string | null
+  crumb?: string
+}
 
-export function ShellHeader({ group, page, actions, crumb }: { group: NavItem | null; page: NavItem | null; actions: ReactNode; crumb?: string }) {
-  const label = crumb ?? page?.label ?? group?.label ?? ''
+export function Breadcrumb({ moduleLabel, groupLabel, serviceLabel, crumb }: BreadcrumbProps) {
+  const parts = [moduleLabel, groupLabel, crumb ?? serviceLabel].filter((x): x is string => Boolean(x))
+  return (
+    <div className="breadcrumb">
+      {parts.length === 0 ? (
+        <span className="current">管理后台</span>
+      ) : (
+        parts.map((part, idx) => (
+          <span key={`${part}-${idx}`} style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+            {idx > 0 ? <span className="sep">/</span> : null}
+            <span className={idx === parts.length - 1 ? 'current' : undefined}>{part}</span>
+          </span>
+        ))
+      )}
+    </div>
+  )
+}
 
+export function ShellHeader({ moduleLabel, groupLabel, serviceLabel, crumb, actions, onMenuClick }: BreadcrumbProps & { actions: ReactNode; onMenuClick: () => void }) {
   return (
     <header className="shell-header">
-      <div className="breadcrumb">
-        {group && page && group !== page ? (
-          <>
-            {group.to ? <Link to={group.to}>{group.label}</Link> : <span>{group.label}</span>}
-            <span className="sep">/</span>
-            <span className="current">{label}</span>
-          </>
-        ) : (
-          <span className="current">{label}</span>
-        )}
-      </div>
+      <button className="shell-mobile-toggle" aria-label="打开导航菜单" onClick={onMenuClick} type="button">
+        ☰
+      </button>
+      <Breadcrumb crumb={crumb} groupLabel={groupLabel} moduleLabel={moduleLabel} serviceLabel={serviceLabel} />
       <div className="header-actions">{actions}</div>
     </header>
   )

@@ -1,51 +1,22 @@
-import { useMemo } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Outlet, useLocation } from 'react-router'
 
 import { useLayout } from './LayoutProvider'
-import { findGroup, toNav, type NavItem } from './nav'
+import { buildNavData, resolveActive, writeLastService, type NavTreeData } from './nav'
 import { useNavigation } from './NavigationProvider'
-import { ShellHeader } from './ShellHeader'
+import { Breadcrumb, ShellHeader } from './ShellHeader'
 import { ShellSidebar } from './ShellSidebar'
-import { ShellSubnav } from './ShellSubnav'
 import { ShellTopnav } from './ShellTopnav'
 import { ThemeToggle } from './ThemeToggle'
 import { useAuth } from '@/auth/useAuth'
 
-/** Route → nav code, so the shell can highlight the current module. */
-function codeForPath(pathname: string): string | null {
-  if (pathname === '/works' || pathname.startsWith('/works/')) return 'works'
-  if (pathname === '/posts' || pathname.startsWith('/posts/')) return 'blog'
-  if (pathname.startsWith('/page-templates')) return 'page-templates'
-  if (pathname.startsWith('/page-columns')) return 'page-columns'
-  if (pathname.startsWith('/column-contents')) return 'column-contents'
-  if (pathname.startsWith('/site-nav')) return 'site-nav'
-  if (pathname === '/media' || pathname.startsWith('/media/')) return 'media'
-  if (pathname === '/inquiries' || pathname.startsWith('/inquiries/')) return 'inquiry-list'
-  if (pathname === '/resumes' || pathname.startsWith('/resumes/')) return 'resume-list'
-  if (pathname.startsWith('/system/users')) return 'users'
-  if (pathname.startsWith('/system/roles')) return 'roles'
-  if (pathname.startsWith('/system/menus')) return 'menus'
-  if (pathname.startsWith('/system/dicts')) return 'dicts'
-  if (pathname.startsWith('/system/logs')) return 'logs'
-  if (pathname.startsWith('/system/site')) return 'site'
-  if (pathname.startsWith('/system/backup')) return 'backup'
-  if (pathname.startsWith('/system/vars')) return 'sysvars'
-  if (pathname.startsWith('/system/storage')) return 'storage'
-  return null
-}
-
+/** 新建/编辑子页面的面包屑末级名称覆盖；模块/分组归属仍由服务路由前缀自动推导。 */
 const CRUMB: Record<string, string> = {
   '/works/new': '新建作品',
   '/posts/new': '新建文章',
   '/resumes/new': '新建简历',
   '/system/users/new': '新建用户',
   '/system/roles/new': '新建角色',
-}
-
-function useNavItems(): NavItem[] {
-  const { user } = useAuth()
-  const { tree } = useNavigation()
-  return useMemo(() => (tree ? toNav(tree, user) : []), [tree, user])
 }
 
 function LayoutSwitch() {
@@ -63,12 +34,26 @@ function LayoutSwitch() {
 
 export function AdminShell() {
   const { user, logout } = useAuth()
+  const { layout } = useLayout()
   const location = useLocation()
-  const items = useNavItems()
+  const { tree } = useNavigation()
+  const [drawerOpen, setDrawerOpen] = useState(false)
 
-  const currentCode = codeForPath(location.pathname)
-  const group = findGroup(items, currentCode)
-  const page = group?.children.find((c) => c.code === currentCode) ?? (group?.to ? group : null)
+  const navData: NavTreeData = useMemo(() => (tree ? buildNavData(tree, user) : { modules: [], groups: [] }), [tree, user])
+  const active = useMemo(() => resolveActive(navData, location.pathname), [navData, location.pathname])
+  const currentModule = active.module ?? navData.modules[0] ?? null
+  const activeGroup = active.group ?? null
+  const activeService = active.service ?? null
+
+  useEffect(() => {
+    if (active.module && active.service?.to) writeLastService(active.module.code, active.service.to)
+  }, [active.module, active.service])
+
+  useEffect(() => {
+    setDrawerOpen(false)
+  }, [location.pathname])
+
+  const closeDrawer = () => setDrawerOpen(false)
 
   const actions = (
     <>
@@ -84,15 +69,40 @@ export function AdminShell() {
     </>
   )
 
-  const hasSubnav = (group?.children.length ?? 0) > 1
+  const isTopnav = layout === 'topnav'
+  const crumb = CRUMB[location.pathname]
 
   return (
-    <div className={'shell-app' + (hasSubnav ? ' has-subnav' : '')}>
-      <ShellSidebar currentCode={currentCode} items={items} />
-      <ShellHeader actions={actions} crumb={CRUMB[location.pathname]} group={group} page={page} />
-      <ShellTopnav actions={actions} currentCode={currentCode} items={items} />
-      <ShellSubnav currentCode={currentCode} group={group} />
+    <div className="shell-app">
+      <ShellSidebar
+        activeGroupCode={activeGroup?.code ?? null}
+        activeServiceCode={activeService?.code ?? null}
+        brandTo="/"
+        directServices={isTopnav ? currentModule?.directServices : undefined}
+        drawerOpen={drawerOpen}
+        groups={isTopnav ? (currentModule?.groups ?? []) : navData.groups}
+        onCloseDrawer={closeDrawer}
+        scopeKey={isTopnav ? `topnav:${currentModule?.code ?? 'none'}` : 'sidebar:all'}
+        scopeLabel={isTopnav && currentModule ? currentModule.label : null}
+        showBrand={!isTopnav}
+      />
+      <ShellHeader
+        actions={actions}
+        crumb={crumb}
+        groupLabel={activeGroup?.label ?? null}
+        moduleLabel={active.module?.label ?? null}
+        onMenuClick={() => setDrawerOpen(true)}
+        serviceLabel={activeService?.label ?? null}
+      />
+      <ShellTopnav actions={actions} activeModuleCode={currentModule?.code ?? null} modules={navData.modules} />
+      <div className={'drawer-backdrop' + (drawerOpen ? ' is-open' : '')} onClick={closeDrawer} aria-hidden="true" />
       <main className="shell-main">
+        <div className="shell-breadcrumb-bar">
+          <button className="shell-mobile-toggle" aria-label="打开导航菜单" onClick={() => setDrawerOpen(true)} type="button">
+            ☰
+          </button>
+          <Breadcrumb crumb={crumb} groupLabel={activeGroup?.label ?? null} moduleLabel={active.module?.label ?? null} serviceLabel={activeService?.label ?? null} />
+        </div>
         <Outlet />
       </main>
     </div>

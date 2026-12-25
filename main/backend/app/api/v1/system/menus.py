@@ -57,12 +57,44 @@ def _tree(menus: list[Menu], visible_only: bool = False, permissions: set[str] |
         nodes: list[MenuNode] = []
         for menu in by_parent.get(parent_id, []):
             children = build(menu.id)
-            if visible_only and menu.menu_type == "directory" and not children:
+            if visible_only and menu.menu_type in ("module", "group") and not children:
                 continue
             nodes.append(_node(menu, children))
         return nodes
 
     return build(None)
+
+
+_ALLOWED_CHILD_TYPES: dict[str, set[str]] = {
+    "module": {"group"},
+    "group": {"service"},
+    "service": {"button"},
+    "button": set(),
+}
+_TYPE_LABELS = {"module": "模块", "group": "分组", "service": "服务", "button": "按钮权限点"}
+_EXPECTED_PARENT_TYPE = {"group": "module", "service": "group", "button": "service"}
+
+
+async def _validate_menu_spec(session: AsyncSession, menu_type: str, parent_id: int | None, path: str | None) -> str | None:
+    """校验模块/分组/服务/按钮的严格三层挂载规则，返回规整后的 path（非服务一律 None）。"""
+    if menu_type == "module":
+        if parent_id is not None:
+            raise AppError(422, "模块必须是一级节点，不能指定上级")
+        return None
+    label = _TYPE_LABELS.get(menu_type, menu_type)
+    if parent_id is None:
+        raise AppError(422, f"{label}必须指定上级节点")
+    parent = await session.get(Menu, parent_id)
+    if parent is None:
+        raise AppError(404, "上级菜单不存在")
+    expected = _EXPECTED_PARENT_TYPE.get(menu_type)
+    if parent.menu_type != expected:
+        raise AppError(422, f"{label}的父节点必须是{_TYPE_LABELS.get(expected or '', '')}")
+    if menu_type == "service":
+        if not path or not path.strip():
+            raise AppError(422, "服务类型必须提供 path")
+        return path.strip()
+    return None
 
 
 async def _all_menus(session: AsyncSession) -> list[Menu]:
@@ -107,17 +139,14 @@ async def create_menu(
 ) -> MenuNode:
     if not body.code or not body.label or not body.menu_type:
         raise AppError(422, "code、label、menu_type 必填")
-    if body.menu_type == "menu" and not body.path:
-        raise AppError(422, "menu 类型必须提供 path")
+    clean_path = await _validate_menu_spec(session, body.menu_type, body.parent_id, body.path)
     await ensure_unique(session, Menu.code, body.code, message="菜单 code 已存在")
-    if body.parent_id is not None:
-        await load_or_404(session, Menu, body.parent_id, "上级菜单")
     menu = Menu(
         parent_id=body.parent_id,
         code=body.code,
         menu_type=body.menu_type,
         label=body.label,
-        path=body.path,
+        path=clean_path,
         icon=body.icon,
         sort_order=body.sort_order or 0,
         permission_code=body.permission_code,
@@ -141,27 +170,31 @@ async def update_menu(
     menu = await _load(session, id)
     if body.code is not None and body.code != menu.code:
         raise AppError(409, "菜单 code 不可修改")
-    if body.parent_id is not None:
-        if body.parent_id == id or body.parent_id in _descendants(await _all_menus(session), id):
+    fields = body.model_fields_set
+    new_type = body.menu_type if body.menu_type is not None else menu.menu_type
+    new_parent_id = body.parent_id if "parent_id" in fields else menu.parent_id
+    raw_path = body.path if "path" in fields else menu.path
+    if new_parent_id is not None and new_parent_id != menu.parent_id:
+        if new_parent_id == id or new_parent_id in _descendants(await _all_menus(session), id):
             raise AppError(409, "上级菜单不能是自身或后代")
-        await load_or_404(session, Menu, body.parent_id, "上级菜单")
-        menu.parent_id = body.parent_id
-    if body.menu_type is not None:
-        menu.menu_type = body.menu_type
+    if new_type != menu.menu_type:
+        child_types = set((await session.execute(select(Menu.menu_type).where(Menu.parent_id == id))).scalars().all())
+        if not child_types <= _ALLOWED_CHILD_TYPES.get(new_type, set()):
+            raise AppError(422, "存在与目标类型层级不兼容的子节点，请先调整子节点")
+    clean_path = await _validate_menu_spec(session, new_type, new_parent_id, raw_path)
+    menu.menu_type = new_type
+    menu.parent_id = new_parent_id
+    menu.path = clean_path
     if body.label is not None:
         menu.label = body.label
-    if body.path is not None:
-        menu.path = body.path
     if body.icon is not None:
         menu.icon = body.icon
     if body.sort_order is not None:
         menu.sort_order = body.sort_order
-    if body.permission_code is not None:
+    if "permission_code" in fields:
         menu.permission_code = body.permission_code
     if body.hidden is not None:
         menu.hidden = body.hidden
-    if menu.menu_type == "menu" and not menu.path:
-        raise AppError(422, "menu 类型必须提供 path")
     await logs.record(
         session,
         user=user,

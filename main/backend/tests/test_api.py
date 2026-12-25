@@ -170,16 +170,21 @@ async def test_navigation_filters_and_menu_crud(client: AsyncClient) -> None:
     top_level = [n["code"] for n in navigation["items"]]
     assert "system" not in top_level
     assert "content" in top_level
+    assert "workbench" in top_level
 
     admin = await login(client)
     menus = (await client.get("/api/admin/menus", headers=auth(admin))).json()["items"]
     system = next(n for n in menus if n["code"] == "system")
-    assert "users" in [c["code"] for c in system["children"]]
+    assert system["menu_type"] == "module"
+    assert all(c["menu_type"] == "group" for c in system["children"])
+    assert any("users" in [sc["code"] for sc in g["children"]] for g in system["children"])
 
+    grp_config = _find_node(menus, "grp-config")
+    assert grp_config is not None
     created = await client.post(
         "/api/admin/menus",
         headers=auth(admin),
-        json={"code": "reports", "menu_type": "menu", "label": "报表", "path": "reports.html", "parent_id": system["id"]},
+        json={"code": "reports", "menu_type": "service", "label": "报表", "path": "reports.html", "parent_id": grp_config["id"]},
     )
     assert created.status_code == 201
     menu_id = created.json()["id"]

@@ -248,22 +248,23 @@ ResumeLanguage zh-CN | en
 | id | bigint identity | PK |
 | parent_id | bigint | NULL, FK menus(id) ON DELETE RESTRICT |
 | code | text | NOT NULL, UNIQUE |
-| menu_type | MenuType | NOT NULL（`directory` / `menu` / `button`） |
+| menu_type | MenuType | NOT NULL（`module` / `group` / `service` / `button`） |
 | label | text | NOT NULL |
-| path | text | NULL（`menu` 类型必填） |
+| path | text | NULL（`service` 类型必填） |
 | icon | text | NULL |
 | sort_order | integer | NOT NULL DEFAULT 0 |
 | permission_code | text | NULL, FK permissions(code) |
 | hidden | boolean | NOT NULL DEFAULT false |
 | created_at / updated_at | timestamptz | NOT NULL |
 
-三层结构与若依一致：
+四层结构（模块 → 分组 → 服务 → 按钮）：
 
-- `directory` 目录：只作分组，无 `path`；子级可为目录、菜单。
-- `menu` 菜单：可跳转的页面，必须有 `path`，可挂 `button` 子项。
-- `button` 按钮：页面内操作，只提供权限码，**不出现在导航中**。
+- `module` 模块：一级节点（`parent_id` 为 NULL），无 `path`，只包含分组；顶栏模式下作为顶栏模块导航，侧栏模式下不显示模块层。
+- `group` 分组：父节点必须是 `module`，无 `path`，只包含服务；侧栏模式下侧边栏直接展示全部分组及各分组下的服务。
+- `service` 服务：父节点必须是 `group`，必须有 `path`，对应具体功能页面路由，可挂 `button` 子项。
+- `button` 按钮：页面内操作，只提供权限码，**不出现在导航链接中**（保留在 `/api/admin/navigation` 服务节点的 `children` 中供权限点判断）。
 
-规则：`parent_id` 不得指向自身或后代；存在子节点时删除返回 409；`hidden` 目录/菜单不出现在 `/api/admin/navigation`；权限过滤后为空的目录不返回。
+规则：`parent_id` 不得指向自身或后代；存在子节点时删除返回 409；`hidden` 节点不出现在 `/api/admin/navigation`；权限过滤后为空的模块/分组不返回。
 
 ### dict_types / dict_items
 

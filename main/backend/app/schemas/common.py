@@ -39,8 +39,9 @@ class ResumeLanguage(StrEnum):
 
 
 class MenuType(StrEnum):
-    directory = "directory"
-    menu = "menu"
+    module = "module"
+    group = "group"
+    service = "service"
     button = "button"
 
 

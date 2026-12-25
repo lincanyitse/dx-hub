@@ -151,6 +151,24 @@ class BackupMenu(BaseModel):
     hidden: bool = False
     updated_at: AwareDateTime | None = None
 
+    @model_validator(mode="before")
+    @classmethod
+    def _migrate_legacy_menu_type(cls, data: Any) -> Any:
+        """兼容旧版备份里的 directory/menu 类型：顶层 directory→module，其余 directory→group，menu→service。"""
+        if not isinstance(data, dict):
+            return data
+        raw = data.get("menu_type")
+        if isinstance(raw, MenuType):
+            return data
+        mapped = raw
+        if raw == "menu":
+            mapped = "service"
+        elif raw == "directory":
+            mapped = "module" if not data.get("parent") else "group"
+        if mapped != raw:
+            return {**data, "menu_type": mapped}
+        return data
+
 
 class BackupDictItem(BaseModel):
     value: str = Field(min_length=1, max_length=50)

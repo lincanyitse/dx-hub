@@ -2313,12 +2313,12 @@ export interface components {
             items: components["schemas"]["Permission"][];
         };
         /**
-         * @description 目录：仅分组，无路径；菜单：可跳转页面；按钮：页面内操作，
-         *     以 permission_code 控制对应按钮是否显示（不出现在侧栏导航中，
-         *     但会出现在导航树与菜单管理树的子节点里）。
+         * @description 模块：顶栏模块（侧栏模式不显示模块层），仅包含分组；分组：模块下的分组，仅包含服务；
+         *     服务：可跳转的具体功能页面（服务导航叶子）；按钮：页面内操作权限点，
+         *     以 permission_code 控制对应按钮是否显示（不出现在导航链接中，但保留在树节点的 children 中）。
          * @enum {string}
          */
-        MenuType: "directory" | "menu" | "button";
+        MenuType: "module" | "group" | "service" | "button";
         MenuNode: {
             id: number;
             parent_id?: number | null;
