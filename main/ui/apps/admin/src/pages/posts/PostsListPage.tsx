@@ -48,12 +48,12 @@ export function PostsListPage() {
 
   const query: PostListQuery = {
     page: Number(params.get('page') ?? '1') || 1,
-    size: inSeries ? (params.get('size') === '100' ? 100 : 50) : parseFlatSize(params.get('size')),
+    size: inSeries ? (params.get('size') === '100' ? 100 : 50) : ungrouped && !params.get('size') ? 50 : parseFlatSize(params.get('size')),
     status: (params.get('status') as PostListQuery['status']) || undefined,
     q: params.get('q') || undefined,
     series: seriesSlug || undefined,
     ungrouped: ungrouped || undefined,
-    order: inSeries ? 'chapter' : 'published_desc',
+    order: inSeries || ungrouped ? 'chapter' : 'published_desc',
   }
 
   const { data, error, loading, reload } = useAsync(
@@ -385,7 +385,11 @@ export function PostsListPage() {
               <option value="draft">草稿</option>
             </select>
             <span className="muted" style={{ fontSize: 12 }}>
-              {inSeries ? '按章节序号正序排列（与公开阅读顺序一致）' : ungrouped ? '尚未关联到任何专栏的文章资源' : '全部文章资源（按发布时间倒序）'}
+              {inSeries
+                ? '按章节序号正序排列（与公开阅读顺序一致）'
+                : ungrouped
+                  ? '未关联文章按发布时间正序：从上到下的顺序就是批量关联时的编号顺序'
+                  : '全部文章资源（按发布时间倒序）'}
             </span>
           </div>
 
@@ -428,7 +432,7 @@ export function PostsListPage() {
                   disabled={batchBusy || !batchTarget}
                   onClick={() =>
                     void runBatch(
-                      Array.from(selectedIds).map((id) => ({ id, series_id: Number(batchTarget) })),
+                      pageItems.filter((p) => selectedIds.has(p.id)).map((p) => ({ id: p.id, series_id: Number(batchTarget) })),
                       '已建立专栏关联（未指定序号的文章已自动排到专栏末尾）',
                     )
                   }
@@ -443,7 +447,7 @@ export function PostsListPage() {
                   disabled={batchBusy}
                   onClick={() =>
                     void runBatch(
-                      Array.from(selectedIds).map((id) => ({ id, series_id: null })),
+                      pageItems.filter((p) => selectedIds.has(p.id)).map((p) => ({ id: p.id, series_id: null })),
                       '已解除所选文章的专栏关联',
                     )
                   }
