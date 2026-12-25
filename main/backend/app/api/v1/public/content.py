@@ -5,7 +5,7 @@ from __future__ import annotations
 import logging
 import time
 from collections import defaultdict
-from typing import Annotated
+from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, Query, Request, Response
 from fastapi.responses import RedirectResponse
@@ -44,6 +44,7 @@ from app.schemas.content import (
     WorkList,
 )
 from app.schemas.content import Tag as TagOut
+from app.schemas.page_modules import PublicPageModuleList
 from app.schemas.system import (
     PageViewCreate,
     PublicDictGroup,
@@ -53,6 +54,7 @@ from app.schemas.system import (
     PublicSystemVar,
     PublicSystemVars,
 )
+from app.services import page_modules as page_module_service
 from app.services.analytics import normalize_source
 from app.services.notify import notify_inquiry
 from app.services.rate_limit import client_ip, limit_inquiry, limit_public
@@ -246,6 +248,18 @@ async def get_resume(slug: str, session: Session) -> PublicResume:
     if resume is None:
         raise AppError(404, "简历不存在")
     return _public_resume(resume, resume.is_default)
+
+
+@router.get("/page-modules", operation_id="publicListPageModules", response_model=PublicPageModuleList)
+async def list_page_modules(
+    request: Request,
+    session: Session,
+    page: Annotated[Literal["home", "blog"], Query()],
+) -> PublicPageModuleList:
+    limit_public(request)
+    await page_module_service.ensure_default_page_modules(session, page)
+    rows = await page_module_service.list_modules(session, page, public=True)
+    return page_module_service.to_public_list(rows)
 
 
 # ---- taxonomy ------------------------------------------------------------

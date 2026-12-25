@@ -220,5 +220,19 @@ export const permissionsList = {
       group_name: '系统',
       sort_order: 18,
     },
+    {
+      code: 'page:read',
+      name: '查看页面模板',
+      group_code: 'content',
+      group_name: '内容',
+      sort_order: 17,
+    },
+    {
+      code: 'page:manage',
+      name: '维护页面模板',
+      group_code: 'content',
+      group_name: '内容',
+      sort_order: 18,
+    },
   ],
 } satisfies PermissionList

@@ -95,6 +95,7 @@ LOG_ACTIONS = (
     "post.delete",
     "post.publish",
     "post.import",
+    "post.batch_update",
     "category.create",
     "category.update",
     "category.delete",
@@ -137,6 +138,7 @@ LOG_ACTIONS = (
     "series.delete",
     "storage.update",
     "storage.test",
+    "page_modules.update",
 )
 
 PermissionCode = Literal[ALL_PERMISSION_CODES]  # type: ignore[valid-type]

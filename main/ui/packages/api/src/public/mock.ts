@@ -1,5 +1,6 @@
 import { ApiError } from '../client'
 import { categoriesList } from '../mock/fixtures/categories.list'
+import { DEFAULT_PAGE_MODULE_INPUTS } from '../mock/fixtures/page-modules'
 import { postsList } from '../mock/fixtures/posts.list'
 import { resume1 } from '../mock/fixtures/resume.1'
 import { seriesList } from '../mock/fixtures/series.list'
@@ -158,6 +159,18 @@ export function createMockPublicClient(): PublicClient {
           .systemVars()
           .filter((v) => v.status === 'enabled' && v.is_public)
           .map((v) => ({ code: v.code, value: MOCK_BRAND[v.code] ?? v.value })),
+      }
+    },
+
+    async listPageModules(page) {
+      return {
+        items: DEFAULT_PAGE_MODULE_INPUTS[page].map((item, index) => ({
+          id: index + 1,
+          module_type: item.module_type,
+          title: item.title ?? null,
+          sort_order: index,
+          config: { ...item.config },
+        })),
       }
     },
 

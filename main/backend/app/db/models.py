@@ -430,3 +430,19 @@ class SiteBuildRun(Base):
     error: Mapped[str | None] = mapped_column(Text)
     triggered_by: Mapped[str | None] = mapped_column(String(255))
     fingerprint: Mapped[str | None] = mapped_column(String(64))
+
+
+class PageModule(TimestampMixin, Base):
+    __tablename__ = "page_modules"
+    __table_args__ = (
+        CheckConstraint("page_key IN ('home','blog')", name="page_modules_page_key_check"),
+        Index("ix_page_modules_page_sort", "page_key", "sort_order"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    page_key: Mapped[str] = mapped_column(String(16))
+    module_type: Mapped[str] = mapped_column(String(32))
+    title: Mapped[str | None] = mapped_column(String(80))
+    enabled: Mapped[bool] = mapped_column(Boolean, default=True, server_default=text("true"))
+    sort_order: Mapped[int] = mapped_column(Integer, default=0)
+    config: Mapped[dict] = mapped_column(JSON, default=dict, server_default=text("'{}'::json"))

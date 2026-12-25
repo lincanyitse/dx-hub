@@ -6,6 +6,7 @@ import type {
   PageViewCreate,
   PostList,
   PublicDicts,
+  PublicPageModuleList,
   PublicPostDetail,
   PublicResume,
   PublicSeriesDetail,
@@ -40,6 +41,7 @@ export interface PublicClient {
   listDicts(): Promise<PublicDicts>
   getSystemVars(): Promise<PublicSystemVars>
   getSiteInfo(): Promise<PublicSiteInfo>
+  listPageModules(page: 'home' | 'blog'): Promise<PublicPageModuleList>
   trackPageView(body: PageViewCreate): Promise<void>
   submitInquiry(body: InquiryCreate): Promise<InquiryCreated>
 }

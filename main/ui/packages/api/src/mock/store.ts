@@ -1,4 +1,18 @@
-import type { Category, DictItem, DictType, InquiryDetail, PostDetail, PostSeriesOut, ResumeDetail, RoleDetail, SystemVar, Tag, UserDetail, WorkDetail } from '../types'
+import type {
+  AdminPageModule,
+  Category,
+  DictItem,
+  DictType,
+  InquiryDetail,
+  PostDetail,
+  PostSeriesOut,
+  ResumeDetail,
+  RoleDetail,
+  SystemVar,
+  Tag,
+  UserDetail,
+  WorkDetail,
+} from '../types'
 import { categoriesList } from './fixtures/categories.list'
 import { dictItemsList } from './fixtures/dict-items.list'
 import { dictTypesList } from './fixtures/dict-types.list'
@@ -21,7 +35,12 @@ import { user2 } from './fixtures/user.2'
 import { work1 } from './fixtures/work.1'
 import { worksList } from './fixtures/works.list'
 
+export interface StoredPageModule extends AdminPageModule {
+  page_key: string
+}
+
 export interface Store {
+  pageModules: StoredPageModule[]
   works: WorkDetail[]
   posts: PostDetail[]
   resumes: ResumeDetail[]
@@ -95,6 +114,7 @@ function seed(): Store {
   const roles: RoleDetail[] = [clone(role1), clone(role2), clone(role3)]
 
   return {
+    pageModules: [] as StoredPageModule[],
     works,
     posts,
     resumes,
@@ -122,6 +142,7 @@ export function loadStore(): Store {
       const saved = JSON.parse(raw) as Store
       if (!saved.systemVars) saved.systemVars = seed().systemVars
       if (!saved.series) saved.series = seed().series
+      if (!saved.pageModules) saved.pageModules = []
       return saved
     }
   } catch {

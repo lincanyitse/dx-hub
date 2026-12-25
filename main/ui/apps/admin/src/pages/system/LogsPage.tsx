@@ -17,6 +17,8 @@ const ACTIONS: LogAction[] = [
   'post.update',
   'post.publish',
   'post.delete',
+  'post.batch_update',
+  'page_modules.update',
   'resume.create',
   'resume.update',
   'resume.delete',

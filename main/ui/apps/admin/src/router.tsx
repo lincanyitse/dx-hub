@@ -10,6 +10,7 @@ import { InquiryDetailPage } from '@/pages/inquiries/InquiryDetailPage'
 import { LoginPage } from '@/pages/login/LoginPage'
 import { MediaLibraryPage } from '@/pages/media/MediaLibraryPage'
 import { NotFoundPage } from '@/pages/NotFoundPage'
+import { PageModulesPage } from '@/pages/PageModulesPage'
 import { PostEditorPage } from '@/pages/posts/PostEditorPage'
 import { PostsListPage } from '@/pages/posts/PostsListPage'
 import { ResumeEditorPage } from '@/pages/resumes/ResumeEditorPage'
@@ -95,6 +96,14 @@ export const router = createBrowserRouter(
               element: (
                 <RequirePermission codes={['post:read']}>
                   <PostsListPage />
+                </RequirePermission>
+              ),
+            },
+            {
+              path: '/page-modules',
+              element: (
+                <RequirePermission codes={['page:read']}>
+                  <PageModulesPage />
                 </RequirePermission>
               ),
             },

@@ -53,6 +53,7 @@ import { authMe } from './fixtures/auth.me'
 import { authMeEditor } from './fixtures/auth.me.editor'
 import { logsList } from './fixtures/logs.list'
 import { mediaList } from './fixtures/media.list'
+import { buildDefaultAdminModules } from './fixtures/page-modules'
 import { MOCK_BRAND, MOCK_SITE_SETTINGS } from './runtime'
 import { loadStore, persist, staticData } from './store'
 import { page } from './util'
@@ -574,7 +575,12 @@ export function createMockClient(options: ClientOptions): AdminClient {
         .filter((p) => (!query.category ? true : p.category?.slug === query.category))
         .filter((p) => (!query.tag ? true : p.tags.some((t) => t.slug === query.tag)))
         .filter((p) => (!query.series ? true : p.series?.slug === query.series))
-        .sort((a, b) => (b.published_at ?? '').localeCompare(a.published_at ?? '') || b.id - a.id)
+        .filter((p) => (query.series || !query.ungrouped ? true : !p.series_id))
+        .sort((a, b) =>
+          query.order === 'chapter'
+            ? (a.series_order ?? 2147483647) - (b.series_order ?? 2147483647) || (a.published_at ?? '').localeCompare(b.published_at ?? '') || a.id - b.id
+            : (b.published_at ?? '').localeCompare(a.published_at ?? '') || b.id - a.id,
+        )
       return delay(page(list, query.page, query.size))
     },
 
@@ -652,7 +658,11 @@ export function createMockClient(options: ClientOptions): AdminClient {
         status: body.status ?? 'draft',
         category: resolveCategory(body.category_id),
         ...resolveSeries(body.series_id),
-        series_order: body.series_id ? (body.series_order ?? null) : null,
+        series_order: !body.series_id
+          ? null
+          : 'series_order' in body && body.series_order !== undefined
+            ? body.series_order
+            : Math.max(0, ...store.posts.filter((x) => x.series_id === body.series_id).map((x) => x.series_order ?? 0)) + 1,
         tags: tagsFor(body.tag_ids),
         published_at: body.published_at ?? null,
         created_at: ts,
@@ -697,7 +707,7 @@ export function createMockClient(options: ClientOptions): AdminClient {
           if (seriesRef) {
             existing.series_id = seriesRef.series_id
             existing.series = seriesRef.series
-            existing.series_order = index + 1
+            existing.series_order = (body.start_order ?? 1) + index
           }
           if (body.reschedule) {
             existing.status = body.status ?? 'published'
@@ -715,7 +725,7 @@ export function createMockClient(options: ClientOptions): AdminClient {
             category: category ?? null,
             series_id: seriesRef?.series_id ?? null,
             series: seriesRef?.series ?? null,
-            series_order: seriesRef ? index + 1 : null,
+            series_order: seriesRef ? (body.start_order ?? 1) + index : null,
             tags: [],
             published_at: publishedAt,
             created_at: ts,
@@ -1070,6 +1080,102 @@ export function createMockClient(options: ClientOptions): AdminClient {
       log('role.set_permissions', 'role', String(id), `更新角色权限《${next.name}》`)
       persist(store)
       return delay(clone(next))
+    },
+
+    async batchUpdatePosts(body) {
+      requirePerm('post:write')
+      const ids = Array.from(new Set(body.items.map((it) => it.id)))
+      const itemsFound = ids.map((id) => store.posts.find((p) => p.id === id))
+      if (itemsFound.some((p) => !p)) throw new ApiError(404, '部分文章不存在或已被删除')
+      for (const it of body.items) {
+        if ('series_id' in it && it.series_id != null && !store.series.some((s) => s.id === it.series_id)) {
+          throw new ApiError(422, '专栏不存在')
+        }
+      }
+      const nextOrder: Record<number, number> = {}
+      for (const it of body.items) {
+        if ('series_id' in it && it.series_id != null) {
+          const sid = it.series_id
+          if (nextOrder[sid] === undefined) {
+            nextOrder[sid] = Math.max(0, ...store.posts.filter((p) => p.series_id === sid).map((p) => p.series_order ?? 0)) + 1
+          }
+        }
+      }
+      for (const it of body.items) {
+        const post = store.posts.find((p) => p.id === it.id)!
+        if ('series_id' in it) {
+          Object.assign(post, resolveSeries(it.series_id ?? null))
+          if (it.series_id == null) post.series_order = null
+          else if ('series_order' in it) post.series_order = it.series_order ?? null
+          else {
+            post.series_order = nextOrder[it.series_id]
+            nextOrder[it.series_id] += 1
+          }
+        } else if ('series_order' in it) {
+          post.series_order = it.series_order ?? null
+        }
+        post.updated_at = now()
+      }
+      log('post.batch_update', 'post', '', `批量更新 ${ids.length} 篇文章的专栏关联或章节序号`)
+      persist(store)
+      const items = ids.map((id) => store.posts.find((p) => p.id === id)!)
+      return delay({ updated: items.length, items: clone(items) })
+    },
+
+    async listPageModules(page) {
+      requirePerm('page:read')
+      if (!store.pageModules.some((m) => m.page_key === page)) {
+        const startId = Math.max(0, ...store.pageModules.map((m) => m.id)) + 1
+        for (const m of buildDefaultAdminModules(page, startId)) store.pageModules.push({ ...m, page_key: page })
+        persist(store)
+      }
+      const rows = store.pageModules
+        .filter((m) => m.page_key === page)
+        .sort((a, b) => a.sort_order - b.sort_order || a.id - b.id)
+        .map((m) => ({ id: m.id, module_type: m.module_type, title: m.title, enabled: m.enabled, sort_order: m.sort_order, config: m.config, updated_at: m.updated_at }))
+      return delay({ items: clone(rows) })
+    },
+
+    async savePageModules(body) {
+      requirePerm('page:manage')
+      if (body.page !== 'home' && body.page !== 'blog') throw new ApiError(422, 'page 只能是 home 或 blog')
+      const nativePages: Record<string, string> = { hero: 'home', nav_cards: 'home', post_timeline: 'blog' }
+      const seenNative = new Set<string>()
+      for (const item of body.items) {
+        const cfg = item.config ?? {}
+        const allowed = nativePages[item.module_type] ? [nativePages[item.module_type]] : ['home', 'blog']
+        if (!allowed.includes(body.page)) throw new ApiError(422, `模块「${item.module_type}」不适用于该页面`)
+        if (nativePages[item.module_type]) {
+          if (seenNative.has(item.module_type)) throw new ApiError(422, `模块「${item.module_type}」在同一页面最多添加一个`)
+          seenNative.add(item.module_type)
+        }
+        if (item.module_type === 'series_chapters' && !cfg.series_id) throw new ApiError(422, '专栏章节模块必须选择专栏')
+        if (item.module_type === 'post_list' && cfg.source === 'category' && !cfg.category) throw new ApiError(422, '按分类展示文章时必须选择分类')
+        if (item.module_type === 'post_list' && cfg.source === 'tag' && !cfg.tag) throw new ApiError(422, '按标签展示文章时必须选择标签')
+        if (item.module_type === 'work_list' && cfg.source === 'tag' && !cfg.tag) throw new ApiError(422, '按标签展示作品时必须选择标签')
+      }
+      let nextId = Math.max(0, ...store.pageModules.map((m) => m.id)) + 1
+      const ts = now()
+      store.pageModules = store.pageModules.filter((m) => m.page_key !== body.page)
+      body.items.forEach((item, index) => {
+        store.pageModules.push({
+          id: nextId++,
+          page_key: body.page,
+          module_type: item.module_type,
+          title: item.title?.trim() || null,
+          enabled: item.enabled ?? true,
+          sort_order: index,
+          config: { ...item.config },
+          updated_at: ts,
+        })
+      })
+      log('page_modules.update', 'page_modules', body.page, `更新页面模板：${body.page}（${body.items.length} 个模块）`)
+      persist(store)
+      const rows = store.pageModules
+        .filter((m) => m.page_key === body.page)
+        .sort((a, b) => a.sort_order - b.sort_order || a.id - b.id)
+        .map((m) => ({ id: m.id, module_type: m.module_type, title: m.title, enabled: m.enabled, sort_order: m.sort_order, config: m.config, updated_at: m.updated_at }))
+      return delay({ items: clone(rows) })
     },
 
     // ---- menus ----

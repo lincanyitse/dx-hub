@@ -1,0 +1,36 @@
+---
+interface Props {
+  t: (key: string) => string
+}
+const { t } = Astro.props
+const heroLines = t('home.hero_title').split('\n')
+---
+
+<section class="pt-[clamp(56px,10vw,112px)] pb-16">
+  <div class="dx-wrap">
+    <p class="dx-eyebrow">{t('home.hero_eyebrow')}</p>
+    <h1 class="font-display text-display mt-5">
+      {heroLines.map((line, i) => (
+        <>
+          {i > 0 && <br />}
+          {line}
+        </>
+      ))}
+    </h1>
+    <div class="mt-6 flex flex-wrap gap-x-5 gap-y-2 text-ink-muted text-[0.9375rem]">
+      <span>{t('home.meta_experience')}</span>
+      <span class="inline-flex items-center gap-2">
+        <span class="inline-block w-[7px] h-[7px] rounded-full bg-[#2f7d4f]"></span>
+        {t('home.meta_status')}
+      </span>
+    </div>
+    <div class="mt-9 flex flex-wrap gap-3">
+      <a class="dx-btn-primary" href="/works/">
+        {t('home.cta_works')}
+      </a>
+      <a class="dx-btn" href="/blog/">
+        {t('home.cta_blog')}
+      </a>
+    </div>
+  </div>
+</section>

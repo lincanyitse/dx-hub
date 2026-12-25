@@ -15,6 +15,7 @@ import { useAuth } from '@/auth/useAuth'
 function codeForPath(pathname: string): string | null {
   if (pathname === '/works' || pathname.startsWith('/works/')) return 'works'
   if (pathname === '/posts' || pathname.startsWith('/posts/')) return 'blog'
+  if (pathname.startsWith('/page-modules')) return 'page-modules'
   if (pathname === '/media' || pathname.startsWith('/media/')) return 'media'
   if (pathname === '/inquiries' || pathname.startsWith('/inquiries/')) return 'inquiry-list'
   if (pathname === '/resumes' || pathname.startsWith('/resumes/')) return 'resume-list'

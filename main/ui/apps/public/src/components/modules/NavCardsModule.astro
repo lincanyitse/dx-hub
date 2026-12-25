@@ -1,0 +1,25 @@
+---
+interface Props {
+  t: (key: string) => string
+}
+const { t } = Astro.props
+const entries = [
+  { href: '/resume/', num: '01', title: t('home.card_resume_title'), desc: t('home.card_resume_desc') },
+  { href: '/works/', num: '02', title: t('home.card_works_title'), desc: t('home.card_works_desc') },
+  { href: '/blog/', num: '03', title: t('home.card_blog_title'), desc: t('home.card_blog_desc') },
+  { href: '/contact/', num: '04', title: t('home.card_contact_title'), desc: t('home.card_contact_desc') },
+]
+---
+
+<section class="dx-wrap">
+  <div class="grid grid-cols-1 md:grid-cols-2 gap-px bg-line border-y border-line mb-24">
+    {entries.map((e) => (
+      <a class="group bg-paper p-7 pb-8 no-underline flex flex-col gap-2.5 min-h-[168px] hover:bg-accent-soft" href={e.href}>
+        <span class="font-display text-[0.875rem] text-ink-muted">{e.num}</span>
+        <span class="font-display text-[1.625rem] leading-tight font-medium">{e.title}</span>
+        <span class="text-ink-muted text-[0.9375rem] flex-1">{e.desc}</span>
+        <span class="text-[1.125rem]">→</span>
+      </a>
+    ))}
+  </div>
+</section>

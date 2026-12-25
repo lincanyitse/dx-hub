@@ -9,6 +9,7 @@ from __future__ import annotations
 import asyncio
 import contextlib
 import hashlib
+import json
 import logging
 from collections.abc import Coroutine
 from dataclasses import dataclass, fields
@@ -28,6 +29,7 @@ from app.db.models import (
     DictItem,
     DictType,
     Media,
+    PageModule,
     Post,
     PostSeries,
     PostTag,
@@ -321,6 +323,26 @@ async def compute_fingerprint(session: AsyncSession) -> str:
         parts.append(tuple(row))
 
     parts.append((await session.execute(select(func.count()).select_from(Media))).scalar_one())
+
+    # 页面模块模板：整页顺序、开关、标题与 config 都影响公开渲染；config 排序键规范化避免键序假变更。
+    module_rows = (
+        await session.execute(
+            select(
+                PageModule.page_key,
+                PageModule.sort_order,
+                PageModule.module_type,
+                PageModule.title,
+                PageModule.enabled,
+                PageModule.config,
+            ).order_by(PageModule.page_key, PageModule.sort_order, PageModule.id)
+        )
+    ).all()
+    parts.append(
+        tuple(
+            (pk, so, mt, title, enabled, json.dumps(cfg, sort_keys=True, ensure_ascii=False))
+            for pk, so, mt, title, enabled, cfg in module_rows
+        )
+    )
     return hashlib.sha256(repr(parts).encode("utf-8")).hexdigest()
 
 

@@ -1,0 +1,54 @@
+---
+import type { PublicPageModule, WorkSummary } from '@dx-hub/api'
+
+import WorkCover from '@/components/WorkCover.astro'
+import { publicClient } from '@/lib/client'
+
+interface Props {
+  module: PublicPageModule
+  t: (key: string) => string
+}
+
+const { module, t } = Astro.props
+const cfg = module.config
+const source = cfg.source ?? 'all'
+const limit = cfg.limit ?? 4
+const client = await publicClient()
+
+let items: WorkSummary[] = []
+if (source === 'selected') {
+  const slugs = cfg.work_slugs ?? []
+  const { items: all } = await client.listWorks({ size: 100 })
+  const bySlug = new Map(all.map((w) => [w.slug, w]))
+  items = slugs.map((s) => bySlug.get(s)).filter((w): w is WorkSummary => Boolean(w))
+} else if (source === 'tag' && cfg.tag) {
+  items = (await client.listWorks({ size: limit, tag: cfg.tag })).items
+} else if (source === 'all') {
+  items = (await client.listWorks({ size: limit })).items
+}
+
+const heading = module.title?.trim() || '精选作品'
+---
+
+{items.length ? (
+  <section class="dx-wrap pt-12 pb-10" aria-label={heading}>
+    <div class="flex flex-wrap items-end justify-between gap-4 border-b border-line pb-4">
+      <h2 class="font-display text-[1.625rem] leading-tight font-medium m-0">{heading}</h2>
+      <a class="text-[0.875rem] no-underline hover:underline" href="/works/">
+        查看全部作品 →
+      </a>
+    </div>
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-10 mt-6">
+      {items.map((w, i) => (
+        <a class="group no-underline flex flex-col gap-3.5" href={`/works/${w.slug}/`}>
+          <WorkCover src={w.cover_url} alt={w.title} placeholder={t('works.cover_placeholder')} eager={i < 2} />
+          <h3 class="font-display text-[1.375rem] leading-tight font-medium m-0 group-hover:text-accent">{w.title}</h3>
+          {w.summary ? <p class="text-[0.875rem] text-ink-muted m-0 line-clamp-2">{w.summary}</p> : null}
+          <p class="text-[0.8125rem] text-ink-muted m-0">
+            {w.year ?? '—'} · {w.tags.map((tag) => tag.name).join(' · ')}
+          </p>
+        </a>
+      ))}
+    </div>
+  </section>
+) : null}

@@ -1,0 +1,61 @@
+---
+import FilterChips from '@/components/FilterChips.astro'
+import { publicClient } from '@/lib/client'
+import { fmtMonthDay, yearOf } from '@/lib/format'
+
+interface Props {
+  t: (key: string) => string
+}
+
+const { t } = Astro.props
+const client = await publicClient()
+const [posts, categories, tags] = await Promise.all([client.listPosts({ size: 100 }), client.listCategories(), client.listTags()])
+
+const groups = new Map<number, typeof posts.items>()
+for (const p of posts.items) {
+  const y = yearOf(p.published_at) ?? 0
+  const list = groups.get(y) ?? []
+  list.push(p)
+  groups.set(y, list)
+}
+const years = [...groups.keys()].sort((a, b) => b - a)
+const usedCategories = new Set(posts.items.map((p) => p.category?.slug).filter(Boolean))
+const categoryChips = categories.filter((c) => usedCategories.has(c.slug))
+const usedTags = new Set(posts.items.flatMap((p) => p.tags.map((tag) => tag.slug)))
+const tagChips = tags.filter((tag) => usedTags.has(tag.slug))
+const activeTag = Astro.url.searchParams.get('tag') ?? ''
+const activeCategory = Astro.url.searchParams.get('category') ?? ''
+---
+
+<div class="dx-wrap">
+  <FilterChips label={t('blog.filter_label')} group="category" chips={categoryChips.map((c) => ({ value: c.slug, label: c.name }))} activeValue={activeCategory} />
+  {tagChips.length ? (
+    <FilterChips label={t('blog.tag_filter_label')} group="tag" chips={tagChips.map((tag) => ({ value: tag.slug, label: tag.name }))} activeValue={activeTag} />
+  ) : null}
+
+  <ol class="list-none p-0 m-0" data-filter-list>
+    {years.map((y) => (
+      <li class="grid grid-cols-1 md:grid-cols-[120px_1fr] gap-x-6 gap-y-2 py-7 border-b border-line">
+        <span class="font-display text-[1.25rem] text-ink-muted">{y}</span>
+        <div>
+          {groups.get(y)!.map((p) => (
+            <a
+              class="flex items-baseline gap-4 py-2.5 no-underline group"
+              href={`/blog/${p.slug}/`}
+              data-tags={[p.category?.slug, ...p.tags.map((tag) => tag.slug)].filter(Boolean).join(' ')}
+            >
+              <span class="text-[0.8125rem] text-ink-muted w-[92px] flex-none">{fmtMonthDay(p.published_at)}</span>
+              <span class="text-body flex-1 border-b border-transparent group-hover:text-accent group-hover:border-accent">
+                {p.series ? <span class="text-[0.8125rem] text-ink-muted mr-2">[{p.series.title}]</span> : null}
+                {p.title}
+              </span>
+            </a>
+          ))}
+        </div>
+      </li>
+    ))}
+  </ol>
+  <p class="text-ink-muted text-center py-12" data-filter-empty hidden>
+    {t('blog.empty')}
+  </p>
+</div>

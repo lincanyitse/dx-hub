@@ -207,6 +207,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/posts/batch-update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 批量关联/解绑专栏或调整章节序号
+         * @description 每项通过是否携带 series_id / series_order 字段决定改哪些字段；显式 series_id=null 解除关联并清空序号；设了 series_id 未传 series_order 时自动追加到专栏末尾。
+         */
+        post: operations["adminBatchUpdatePosts"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/posts/import": {
         parameters: {
             query?: never;
@@ -1084,6 +1104,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/public/page-modules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 公开站页面启用模块列表（SSG 构建期取数） */
+        get: operations["publicListPageModules"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/page-modules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 获取指定页面完整模块模板（含禁用模块） */
+        get: operations["adminListPageModules"];
+        /** 整页保存模块模板并触发公开站自动重建 */
+        put: operations["adminSavePageModules"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/media": {
         parameters: {
             query?: never;
@@ -1521,11 +1576,72 @@ export interface components {
             reschedule?: boolean;
             /** @description 可选：导入为指定专栏的连续章节（按排序自动编 1..N） */
             series_id?: number | null;
+            /**
+             * @description 导入到专栏时的起始章节序号（追加新批次时可设为已有最大序号+1）
+             * @default 1
+             */
+            start_order: number;
         };
         PostImportResult: {
             created: number;
             updated: number;
             items: components["schemas"]["PostSummary"][];
+        };
+        PostBatchUpdateItem: {
+            id: number;
+            series_id?: number | null;
+            series_order?: number | null;
+        };
+        PostBatchUpdateRequest: {
+            items: components["schemas"]["PostBatchUpdateItem"][];
+        };
+        PostBatchUpdateResult: {
+            updated: number;
+            items: components["schemas"]["PostSummary"][];
+        };
+        PageModuleConfig: {
+            source?: string | null;
+            series_id?: number | null;
+            series_ids?: number[] | null;
+            mode?: string | null;
+            category?: string | null;
+            tag?: string | null;
+            work_slugs?: string[] | null;
+            limit?: number | null;
+            show_intro?: boolean;
+        };
+        PageModuleInput: {
+            module_type: string;
+            title?: string | null;
+            enabled?: boolean;
+            config?: components["schemas"]["PageModuleConfig"];
+        };
+        PageModulesSaveRequest: {
+            page: string;
+            items: components["schemas"]["PageModuleInput"][];
+        };
+        AdminPageModule: {
+            id: number;
+            module_type: string;
+            title?: string | null;
+            enabled: boolean;
+            sort_order: number;
+            config: components["schemas"]["PageModuleConfig"];
+            /** Format: date-time */
+            updated_at: string;
+        };
+        PublicPageModule: {
+            id: number;
+            module_type: string;
+            title?: string | null;
+            sort_order: number;
+            config: components["schemas"]["PageModuleConfig"];
+        };
+        AdminPageModuleList: {
+            items: components["schemas"]["AdminPageModule"][];
+        };
+        PublicPageModuleList: {
+            items: components["schemas"]["PublicPageModule"][];
         };
         PostUpdate: components["schemas"]["PostInput"];
         PostList: components["schemas"]["PageMeta"] & {
@@ -1745,9 +1861,9 @@ export interface components {
         /** @enum {string} */
         EntityStatus: "enabled" | "disabled";
         /** @enum {string} */
-        PermissionCode: "dashboard:read" | "work:read" | "work:write" | "post:read" | "post:write" | "post:publish" | "taxonomy:read" | "taxonomy:write" | "resume:read" | "resume:write" | "inquiry:read" | "inquiry:update" | "user:read" | "user:manage" | "role:read" | "role:manage" | "menu:read" | "menu:manage" | "dict:read" | "dict:manage" | "log:read" | "site:read" | "site:rebuild" | "backup:read" | "backup:restore" | "media:read" | "media:write" | "sysvar:read" | "sysvar:manage" | "storage:read" | "storage:manage";
+        PermissionCode: "dashboard:read" | "work:read" | "work:write" | "post:read" | "post:write" | "post:publish" | "taxonomy:read" | "taxonomy:write" | "page:read" | "page:manage" | "resume:read" | "resume:write" | "inquiry:read" | "inquiry:update" | "user:read" | "user:manage" | "role:read" | "role:manage" | "menu:read" | "menu:manage" | "dict:read" | "dict:manage" | "log:read" | "site:read" | "site:rebuild" | "backup:read" | "backup:restore" | "media:read" | "media:write" | "sysvar:read" | "sysvar:manage" | "storage:read" | "storage:manage";
         /** @enum {string} */
-        LogAction: "auth.login" | "auth.init" | "work.create" | "work.update" | "work.delete" | "post.create" | "post.update" | "post.delete" | "post.publish" | "post.import" | "category.create" | "category.update" | "category.delete" | "tag.create" | "tag.update" | "tag.delete" | "resume.create" | "resume.update" | "resume.delete" | "resume.set_default" | "inquiry.update_status" | "inquiry.add_note" | "user.create" | "user.update" | "user.reset_password" | "user.change_status" | "role.create" | "role.update" | "role.delete" | "role.set_permissions" | "menu.create" | "menu.update" | "menu.delete" | "dict_type.create" | "dict_type.update" | "dict_type.delete" | "dict_item.create" | "dict_item.update" | "dict_item.delete" | "media.create" | "media.delete" | "site.rebuild" | "site.update_settings" | "backup.restore" | "sysvar.create" | "sysvar.update" | "sysvar.delete" | "series.create" | "series.update" | "series.delete" | "storage.update" | "storage.test";
+        LogAction: "auth.login" | "auth.init" | "work.create" | "work.update" | "work.delete" | "post.create" | "post.update" | "post.delete" | "post.publish" | "post.import" | "post.batch_update" | "category.create" | "category.update" | "category.delete" | "tag.create" | "tag.update" | "tag.delete" | "resume.create" | "resume.update" | "resume.delete" | "resume.set_default" | "inquiry.update_status" | "inquiry.add_note" | "user.create" | "user.update" | "user.reset_password" | "user.change_status" | "role.create" | "role.update" | "role.delete" | "role.set_permissions" | "menu.create" | "menu.update" | "menu.delete" | "dict_type.create" | "dict_type.update" | "dict_type.delete" | "dict_item.create" | "dict_item.update" | "dict_item.delete" | "media.create" | "media.delete" | "site.rebuild" | "site.update_settings" | "backup.restore" | "sysvar.create" | "sysvar.update" | "sysvar.delete" | "series.create" | "series.update" | "series.delete" | "storage.update" | "storage.test" | "page_modules.update";
         RoleRef: {
             id: number;
             code: string;
@@ -2641,6 +2757,10 @@ export interface operations {
                 tag?: components["parameters"]["TagSlug"];
                 /** @description 专栏 slug */
                 series?: components["parameters"]["SeriesSlug"];
+                /** @description 为 true 时只返回未关联专栏的文章（series 非空时以 series 为准） */
+                ungrouped?: boolean;
+                /** @description 排序方式；chapter 按章节序号正序（未编号排最后） */
+                order?: "published_desc" | "chapter";
             };
             header?: never;
             path?: never;
@@ -2683,6 +2803,34 @@ export interface operations {
                 };
             };
             401: components["responses"]["Unauthorized"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    adminBatchUpdatePosts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PostBatchUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description 批量更新结果 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PostBatchUpdateResult"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
             422: components["responses"]["ValidationError"];
         };
     };
@@ -4483,6 +4631,82 @@ export interface operations {
             };
             422: components["responses"]["ValidationError"];
             429: components["responses"]["TooManyRequests"];
+        };
+    };
+    publicListPageModules: {
+        parameters: {
+            query: {
+                page: "home" | "blog";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 启用的页面模块（按顺序） */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicPageModuleList"];
+                };
+            };
+            422: components["responses"]["ValidationError"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    adminListPageModules: {
+        parameters: {
+            query: {
+                page: "home" | "blog";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 页面模块列表 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminPageModuleList"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    adminSavePageModules: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PageModulesSaveRequest"];
+            };
+        };
+        responses: {
+            /** @description 保存后的模块列表 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminPageModuleList"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["ValidationError"];
         };
     };
     adminListMedia: {

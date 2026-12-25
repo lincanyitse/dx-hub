@@ -43,6 +43,33 @@ export const menusList = {
       hidden: false,
       children: [
         {
+          id: 190,
+          parent_id: 102,
+          code: 'page-modules',
+          menu_type: 'menu',
+          label: '页面模板',
+          path: 'page-modules.html',
+          icon: null,
+          sort_order: 4,
+          permission_code: 'page:read',
+          hidden: false,
+          children: [
+            {
+              id: 191,
+              parent_id: 190,
+              code: 'page-modules-save',
+              menu_type: 'button',
+              label: '保存页面模板',
+              path: null,
+              icon: null,
+              sort_order: 1,
+              permission_code: 'page:manage',
+              hidden: false,
+              children: [],
+            },
+          ],
+        },
+        {
           id: 103,
           parent_id: 102,
           code: 'works',

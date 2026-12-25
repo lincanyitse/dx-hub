@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
-import { Link, useNavigate, useParams } from 'react-router'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
 
 import { ApiError, type Category, type MediaAsset, type PostCreate, type PostDetail, type PostSeriesOut, type PostUpdate, type Tag } from '@dx-hub/api'
 import { toWechatHtml } from '@dx-hub/shared'
@@ -61,10 +61,13 @@ function fromDetail(p: PostDetail): FormState {
 export function PostEditorPage() {
   const { client } = useAuth()
   const { id } = useParams()
+  const [searchParams] = useSearchParams()
   const navigate = useNavigate()
   const isNew = !id
+  const urlSeriesId = Number(searchParams.get('series_id'))
+  const initialSeriesId = isNew && Number.isInteger(urlSeriesId) && urlSeriesId > 0 ? String(urlSeriesId) : ''
 
-  const [form, setForm] = useState<FormState>(EMPTY)
+  const [form, setForm] = useState<FormState>(() => ({ ...EMPTY, series_id: initialSeriesId }))
   const [tags, setTags] = useState<Tag[]>([])
   const [categories, setCategories] = useState<Category[]>([])
   const [series, setSeries] = useState<PostSeriesOut[]>([])
@@ -154,13 +157,22 @@ export function PostEditorPage() {
     setFieldErrors(errs)
     if (Object.keys(errs).length) return
 
+    const seriesIdNum = form.series_id ? Number(form.series_id) : null
+    const orderField: { series_order?: number | null } = !seriesIdNum
+      ? { series_order: null }
+      : form.series_order
+        ? { series_order: Number(form.series_order) }
+        : isNew
+          ? {} // 新建留空：省略该字段，由后端自动排到专栏末尾
+          : { series_order: null }
+
     const payload: PostCreate = {
       title: form.title.trim(),
       slug: form.slug.trim(),
       body_md: form.body_md || null,
       category_id: form.category_id ? Number(form.category_id) : null,
-      series_id: form.series_id ? Number(form.series_id) : null,
-      series_order: form.series_id && form.series_order ? Number(form.series_order) : null,
+      series_id: seriesIdNum,
+      ...orderField,
       status: status ?? form.status,
       published_at: localInputToIso(form.published_at),
       seo_title: form.seo_title.trim() || null,
@@ -350,7 +362,7 @@ export function PostEditorPage() {
               </select>
               {form.series_id ? (
                 <>
-                  <label htmlFor="series-order">章节序号（留空排最后）</label>
+                  <label htmlFor="series-order">章节序号（新建时留空自动排最后）</label>
                   <input id="series-order" min={1} onChange={(e) => set('series_order', e.target.value)} placeholder="如 1、2、3…" type="number" value={form.series_order} />
                 </>
               ) : null}

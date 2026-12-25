@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import re
 from datetime import timedelta
-from typing import Annotated
+from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, Query, Request, Response
 from sqlalchemy import func, or_, select, update
@@ -20,6 +20,8 @@ from app.schemas.common import ContentStatus, Items, PostStatusFilter
 from app.schemas.content import Category as CategoryOut
 from app.schemas.content import (
     CategoryInput,
+    PostBatchUpdateRequest,
+    PostBatchUpdateResult,
     PostCreate,
     PostDetail,
     PostImportItem,
@@ -612,7 +614,7 @@ async def import_posts(
             updated += 1
         if body.series_id is not None:
             post.series_id = body.series_id
-            post.series_order = index + 1
+            post.series_order = body.start_order + index
         imported.append(post)
     await session.flush()
     summary = f"批量导入 {len(body.items)} 章（新建 {created}、更新 {updated}）"
@@ -633,6 +635,8 @@ async def list_posts(
     category: str | None = None,
     tag: str | None = None,
     series: str | None = None,
+    ungrouped: bool = False,
+    order: Literal["published_desc", "chapter"] = "published_desc",
     _user: AdminUser = Depends(require("post:read")),
 ) -> PostList:
     statement = select(Post)
@@ -651,17 +655,79 @@ async def list_posts(
         statement = statement.where(Post.tags.any(TagModel.slug == tag))
     if series:
         statement = statement.where(Post.series.has(PostSeries.slug == series))
+    elif ungrouped:
+        statement = statement.where(Post.series_id.is_(None))
     total = (await session.execute(select(func.count()).select_from(statement.subquery()))).scalar_one()
+    order_by: tuple[object, ...]
+    if order == "chapter":
+        # 与公开站章节阅读顺序一致：series_order 升序（未编号排最后）、发布时间升序。
+        order_by = (func.coalesce(Post.series_order, 2147483647), Post.published_at.asc().nullslast(), Post.id.asc())
+    else:
+        order_by = (Post.published_at.desc().nullslast(), Post.id.desc())
     rows = (
-        (
-            await session.execute(
-                statement.order_by(Post.published_at.desc().nullslast(), Post.id.desc()).offset((page - 1) * size).limit(size)
-            )
-        )
-        .scalars()
-        .all()
+        (await session.execute(statement.order_by(*order_by).offset((page - 1) * size).limit(size))).scalars().all()
     )
     return PostList(items=[post_summary(p) for p in rows], total=total, page=page, size=size)
+
+
+@router.post("/posts/batch-update", operation_id="adminBatchUpdatePosts", response_model=PostBatchUpdateResult)
+async def batch_update_posts(
+    body: PostBatchUpdateRequest,
+    request: Request,
+    session: Session,
+    user: AdminUser = Depends(require("post:write")),
+) -> PostBatchUpdateResult:
+    ids: list[int] = []
+    seen: set[int] = set()
+    for item in body.items:
+        if item.id not in seen:
+            seen.add(item.id)
+            ids.append(item.id)
+    posts = list((await session.execute(select(Post).where(Post.id.in_(ids)))).scalars().all())
+    if len(posts) != len(ids):
+        raise AppError(404, "部分文章不存在或已被删除")
+    post_by_id = {p.id: p for p in posts}
+
+    target_series_ids = {item.series_id for item in body.items if "series_id" in item.model_fields_set and item.series_id is not None}
+    for sid in sorted(target_series_ids):
+        await _load_series_for(session, sid)
+
+    # 在修改前查询各目标专栏当前最大序号，用于自动追加编号。
+    next_order_by_series: dict[int, int] = {}
+    for sid in sorted(target_series_ids):
+        max_order = (await session.execute(select(func.max(Post.series_order)).where(Post.series_id == sid))).scalar_one()
+        next_order_by_series[sid] = (max_order or 0) + 1
+
+    for item in body.items:
+        post = post_by_id[item.id]
+        has_series = "series_id" in item.model_fields_set
+        has_order = "series_order" in item.model_fields_set
+        if has_series:
+            post.series_id = item.series_id
+            if item.series_id is None:
+                post.series_order = None
+            elif has_order:
+                post.series_order = item.series_order
+            else:
+                post.series_order = next_order_by_series[item.series_id]
+                next_order_by_series[item.series_id] += 1
+        elif has_order:
+            post.series_order = item.series_order
+
+    await logs.record(
+        session,
+        user=user,
+        user_email=user.email,
+        action="post.batch_update",
+        summary=f"批量更新 {len(ids)} 篇文章的专栏关联或章节序号",
+        target_type="post",
+        request=request,
+    )
+    await site_builder.commit_and_notify(session)
+    ordered_posts = [post_by_id[i] for i in ids]
+    for post in ordered_posts:
+        await session.refresh(post)
+    return PostBatchUpdateResult(updated=len(ordered_posts), items=[post_summary(p) for p in ordered_posts])
 
 
 @router.get("/posts/{id}", operation_id="adminGetPost", response_model=PostDetail)
@@ -686,6 +752,10 @@ async def create_post(
     post = Post(slug=body.slug, title=body.title)
     _apply_post(PostUpdate(**body.model_dump(exclude={"tag_ids"})), post)
     _apply_series(body, post)
+    if post.series_id is not None and "series_order" not in body.model_fields_set:
+        # 传了专栏但未指定序号时自动追加到专栏末尾；显式传 null 表示未编号番外。
+        max_order = (await session.execute(select(func.max(Post.series_order)).where(Post.series_id == post.series_id))).scalar_one()
+        post.series_order = (max_order or 0) + 1
     _validate_published(post)
     if body.tag_ids:
         post.tags = await _tags(session, body.tag_ids)

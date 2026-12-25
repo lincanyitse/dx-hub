@@ -25,6 +25,8 @@ export const authLogin = {
       'post:publish',
       'taxonomy:read',
       'taxonomy:write',
+      'page:read',
+      'page:manage',
       'resume:read',
       'resume:write',
       'inquiry:read',

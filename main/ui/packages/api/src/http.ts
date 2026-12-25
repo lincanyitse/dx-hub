@@ -13,6 +13,7 @@ import {
 } from './client'
 import { createRequester } from './http-core'
 import type {
+  AdminPageModuleList,
   BackupFile,
   BackupRestoreResult,
   Category,
@@ -36,6 +37,7 @@ import type {
   NavigationTree,
   OperationLogList,
   Permission,
+  PostBatchUpdateResult,
   PostDetail,
   PostImportResult,
   PostList,
@@ -131,6 +133,8 @@ export function createHttpClient(options: ClientOptions): AdminClient {
           category: query.category,
           tag: query.tag,
           series: query.series,
+          ungrouped: query.ungrouped ? 'true' : undefined,
+          order: query.order,
         },
       }),
     listSeries: () => items<PostSeriesOut>('/api/admin/series'),
@@ -140,6 +144,9 @@ export function createHttpClient(options: ClientOptions): AdminClient {
     getPost: (id) => request<PostDetail>(`/api/admin/posts/${id}`),
     createPost: (body) => request<PostDetail>('/api/admin/posts', { method: 'POST', body }),
     importPosts: (body) => request<PostImportResult>('/api/admin/posts/import', { method: 'POST', body }),
+    batchUpdatePosts: (body) => request<PostBatchUpdateResult>('/api/admin/posts/batch-update', { method: 'POST', body }),
+    listPageModules: (page) => request<AdminPageModuleList>('/api/admin/page-modules', { query: { page } }),
+    savePageModules: (body) => request<AdminPageModuleList>('/api/admin/page-modules', { method: 'PUT', body }),
     updatePost: (id, body) => request<PostDetail>(`/api/admin/posts/${id}`, { method: 'PATCH', body }),
     deletePost: (id) => request<void>(`/api/admin/posts/${id}`, { method: 'DELETE' }),
 

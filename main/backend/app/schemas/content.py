@@ -206,10 +206,29 @@ class PostImportRequest(BaseModel):
     reschedule: bool = False
     # 可选：导入为指定专栏的连续章节（按排序自动编 1..N）。
     series_id: int | None = None
+    # 导入到专栏时的起始章节序号（默认 1），方便向已有专栏追加新批次章节。
+    start_order: int = Field(default=1, ge=1, le=100000)
 
 
 class PostImportResult(BaseModel):
     created: int
+    updated: int
+    items: list[PostSummary]
+
+
+class PostBatchUpdateItem(BaseModel):
+    """批量更新单篇文章的专栏关联或章节序号；通过 model_fields_set 区分未传与显式 null。"""
+
+    id: int
+    series_id: int | None = None
+    series_order: int | None = Field(default=None, ge=1)
+
+
+class PostBatchUpdateRequest(BaseModel):
+    items: list[PostBatchUpdateItem] = Field(min_length=1, max_length=200)
+
+
+class PostBatchUpdateResult(BaseModel):
     updated: int
     items: list[PostSummary]
 

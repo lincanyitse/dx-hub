@@ -1,4 +1,5 @@
 import type {
+  AdminPageModuleList,
   BackupFile,
   BackupRestoreResult,
   Category,
@@ -25,8 +26,11 @@ import type {
   MenuTree,
   NavigationTree,
   OperationLogList,
+  PageModulesSaveRequest,
   Permission,
   PermissionCode,
+  PostBatchUpdateRequest,
+  PostBatchUpdateResult,
   PostCreate,
   PostDetail,
   PostImportRequest,
@@ -83,6 +87,8 @@ export interface PostListQuery {
   category?: string
   tag?: string
   series?: string
+  ungrouped?: boolean
+  order?: 'published_desc' | 'chapter'
 }
 
 export interface InquiryListQuery {
@@ -146,6 +152,9 @@ export interface AdminClient {
   getPost(id: number): Promise<PostDetail>
   createPost(body: PostCreate): Promise<PostDetail>
   importPosts(body: PostImportRequest): Promise<PostImportResult>
+  batchUpdatePosts(body: PostBatchUpdateRequest): Promise<PostBatchUpdateResult>
+  listPageModules(page: 'home' | 'blog'): Promise<AdminPageModuleList>
+  savePageModules(body: PageModulesSaveRequest): Promise<AdminPageModuleList>
   updatePost(id: number, body: PostUpdate): Promise<PostDetail>
   deletePost(id: number): Promise<void>
 

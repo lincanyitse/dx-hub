@@ -12,6 +12,8 @@ PERMISSION_CODES: dict[str, tuple[str, str, str, int]] = {
     "post:publish": ("发布文章", "content", "内容", 14),
     "taxonomy:read": ("查看分类与标签", "content", "内容", 15),
     "taxonomy:write": ("维护分类与标签", "content", "内容", 16),
+    "page:read": ("查看页面模板", "content", "内容", 17),
+    "page:manage": ("维护页面模板", "content", "内容", 18),
     "resume:read": ("查看简历", "resume", "简历", 20),
     "resume:write": ("维护简历", "resume", "简历", 21),
     "inquiry:read": ("查看询盘", "inquiry", "询盘", 30),

@@ -10,6 +10,8 @@ import { localInputToIso } from '@/lib/format'
 interface Props {
   onClose: () => void
   onImported: () => void
+  defaultSeriesId?: number | null
+  defaultStartOrder?: number
 }
 
 interface PickedFile {
@@ -38,7 +40,7 @@ function chapterOrder(file: PickedFile): number {
   return match ? Number(match[1]) : 1_000_000
 }
 
-export function PostImportDialog({ onClose, onImported }: Props) {
+export function PostImportDialog({ onClose, onImported, defaultSeriesId, defaultStartOrder }: Props) {
   const { client } = useAuth()
   const [files, setFiles] = useState<PickedFile[]>([])
   const [categoryName, setCategoryName] = useState('小说')
@@ -48,7 +50,8 @@ export function PostImportDialog({ onClose, onImported }: Props) {
   const [intervalMinutes, setIntervalMinutes] = useState(1440)
   const [reschedule, setReschedule] = useState(false)
   const [series, setSeries] = useState<PostSeriesOut[]>([])
-  const [seriesId, setSeriesId] = useState('')
+  const [seriesId, setSeriesId] = useState(defaultSeriesId ? String(defaultSeriesId) : '')
+  const [startOrder, setStartOrder] = useState(String(defaultStartOrder ?? 1))
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [result, setResult] = useState<PostImportResult | null>(null)
@@ -92,6 +95,7 @@ export function PostImportDialog({ onClose, onImported }: Props) {
         status,
         reschedule,
         series_id: seriesId ? Number(seriesId) : null,
+        start_order: Math.max(1, Number(startOrder) || 1),
       }
       setResult(await client.importPosts(body))
       onImported()
@@ -159,9 +163,16 @@ export function PostImportDialog({ onClose, onImported }: Props) {
               </option>
             ))}
           </select>
-          <span className="hint">选择后按上方章节顺序自动编号为第 1..N 章，公开站可按上一章/下一章连续阅读。</span>
+          <span className="hint">选择后按下方起始章节序号自动编号，公开站可按上一章/下一章连续阅读。</span>
         </div>
 
+        {seriesId ? (
+          <div className="field">
+            <label htmlFor="import-start-order">起始章节序号</label>
+            <input id="import-start-order" min={1} onChange={(e) => setStartOrder(e.target.value)} type="number" value={startOrder} />
+            <span className="hint">本次文件按顺序编为起始序号起的连续序号（追加新批次时填「当前最大序号 + 1」避免撞号）；默认不重置已有章节的发布时间。</span>
+          </div>
+        ) : null}
         <div className="field-row">
           <div className="field">
             <label htmlFor="import-status">状态</label>

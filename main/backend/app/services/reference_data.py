@@ -110,6 +110,23 @@ MENUS: list[dict] = [
         "permission_code": "media:read",
     },
     {
+        "code": "page-modules",
+        "menu_type": "menu",
+        "label": "页面模板",
+        "path": "page-modules.html",
+        "parent": "content",
+        "sort_order": 4,
+        "permission_code": "page:read",
+    },
+    {
+        "code": "page-modules-save",
+        "menu_type": "button",
+        "label": "保存页面模板",
+        "parent": "page-modules",
+        "sort_order": 1,
+        "permission_code": "page:manage",
+    },
+    {
         "code": "media-upload",
         "menu_type": "button",
         "label": "上传媒体",

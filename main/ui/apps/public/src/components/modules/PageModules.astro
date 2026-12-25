@@ -1,0 +1,36 @@
+---
+import HeroModule from './HeroModule.astro'
+import NavCardsModule from './NavCardsModule.astro'
+import PostListModule from './PostListModule.astro'
+import PostTimelineModule from './PostTimelineModule.astro'
+import SeriesChaptersModule from './SeriesChaptersModule.astro'
+import SeriesListModule from './SeriesListModule.astro'
+import WorkListModule from './WorkListModule.astro'
+import { getVars, publicClient } from '@/lib/client'
+
+interface Props {
+  page: 'home' | 'blog'
+}
+
+const { page } = Astro.props
+const client = await publicClient()
+const [{ items: modules }, { t }] = await Promise.all([client.listPageModules(page), getVars()])
+
+const needSeries = modules.some((m) => m.module_type === 'series_list' || m.module_type === 'series_chapters')
+const allSeries = needSeries ? await client.listSeries() : []
+const seriesById = new Map(allSeries.map((s) => [s.id, s]))
+---
+
+{modules.map((mod) => {
+  if (mod.module_type === 'hero') return <HeroModule t={t} />
+  if (mod.module_type === 'nav_cards') return <NavCardsModule t={t} />
+  if (mod.module_type === 'series_list') return <SeriesListModule module={mod} allSeries={allSeries} t={t} />
+  if (mod.module_type === 'series_chapters') {
+    const found = mod.config.series_id ? (seriesById.get(mod.config.series_id) ?? null) : null
+    return <SeriesChaptersModule module={mod} series={found} t={t} />
+  }
+  if (mod.module_type === 'post_list') return <PostListModule module={mod} t={t} />
+  if (mod.module_type === 'post_timeline') return <PostTimelineModule t={t} />
+  if (mod.module_type === 'work_list') return <WorkListModule module={mod} t={t} />
+  return null
+})}

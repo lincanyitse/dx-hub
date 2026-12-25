@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from fastapi import APIRouter
 
-from app.api.v1 import auth, content, health, inquiries, resumes
+from app.api.v1 import auth, content, health, inquiries, page_modules, resumes
 from app.api.v1.public import content as public_content
 from app.api.v1.system import backup, dashboard, dicts, logs, media, menus, roles, site, storage, sysvars, users
 
@@ -12,6 +12,7 @@ router = APIRouter(prefix="/api")
 router.include_router(health.router)
 router.include_router(auth.router)
 router.include_router(content.router)
+router.include_router(page_modules.router)
 router.include_router(resumes.router)
 router.include_router(inquiries.router)
 router.include_router(users.router)
