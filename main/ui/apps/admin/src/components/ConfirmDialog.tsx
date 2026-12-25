@@ -3,6 +3,7 @@ export function ConfirmDialog({
   title,
   message,
   confirmLabel = '确认删除',
+  danger = true,
   busy,
   onCancel,
   onConfirm,
@@ -11,6 +12,7 @@ export function ConfirmDialog({
   title: string
   message: string
   confirmLabel?: string
+  danger?: boolean
   busy?: boolean
   onCancel: () => void
   onConfirm: () => void
@@ -37,7 +39,7 @@ export function ConfirmDialog({
           <button className="btn" onClick={onCancel} type="button">
             取消
           </button>
-          <button className="btn btn--danger" disabled={busy} onClick={onConfirm} type="button">
+          <button className={danger ? 'btn btn--danger' : 'btn btn--primary'} disabled={busy} onClick={onConfirm} type="button">
             {confirmLabel}
           </button>
         </div>

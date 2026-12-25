@@ -9,7 +9,6 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import require
-from app.core.errors import AppError
 from app.db.models import AdminUser, PageColumn, PageColumnItem, PageTemplate
 from app.db.session import get_session
 from app.schemas.page_templates import (
@@ -21,7 +20,7 @@ from app.schemas.page_templates import (
 )
 from app.services import logs, site_builder
 from app.services import page_layouts as service
-from app.services.repository import load_or_404
+from app.services.repository import apply_sort_order, load_or_404
 
 router = APIRouter(prefix="/admin/page-columns", tags=["PageColumns"])
 
@@ -67,7 +66,6 @@ async def admin_create_page_column(
     await logs.record(
         session,
         user=user,
-        user_email=user.email,
         action="page_modules.update",
         summary=f"在模板「{tpl.name}」新建子栏目「{row.name}」",
         target_type="page_column",
@@ -86,27 +84,14 @@ async def admin_order_page_columns(
     session: Session,
     user: AdminUser = Depends(require("page:manage")),
 ) -> PageColumnListOut:
-    if len(set(body.ids)) != len(body.ids):
-        raise AppError(422, "排序列表存在重复项")
-    rows = list((await session.execute(select(PageColumn).where(PageColumn.id.in_(body.ids)))).scalars().all())
-    if len(rows) != len(set(body.ids)):
-        raise AppError(422, "排序列表包含不存在的子栏目，请刷新后重试")
-    tids = {r.template_id for r in rows}
-    if len(tids) != 1:
-        raise AppError(422, "排序列表必须属于同一套模板")
-    template_id = next(iter(tids))
-    all_ids = set((await session.execute(select(PageColumn.id).where(PageColumn.template_id == template_id))).scalars().all())
-    if all_ids != set(body.ids):
-        raise AppError(422, "排序列表与当前子栏目不一致，请刷新后重试")
-    by_id = {r.id: r for r in rows}
-    for index, cid in enumerate(body.ids):
-        by_id[cid].sort_order = index
+    template_id = await apply_sort_order(
+        session, PageColumn, body.ids, label="子栏目", scope_field="template_id", scope_label="套模板"
+    )
     await logs.record(
         session,
         user=user,
-        user_email=user.email,
         action="page_modules.update",
-        summary=f"调整模板 #{template_id} 的子栏目顺序（{len(rows)} 个）",
+        summary=f"调整模板 #{template_id} 的子栏目顺序（{len(body.ids)} 个）",
         target_type="page_template",
         target_id=template_id,
         request=request,
@@ -141,7 +126,6 @@ async def admin_update_page_column(
     await logs.record(
         session,
         user=user,
-        user_email=user.email,
         action="page_modules.update",
         summary=f"编辑子栏目「{row.name}」",
         target_type="page_column",
@@ -167,7 +151,6 @@ async def admin_delete_page_column(
     await logs.record(
         session,
         user=user,
-        user_email=user.email,
         action="page_modules.update",
         summary=f"删除子栏目「{row.name}」及其内容关联记录",
         target_type="page_column",

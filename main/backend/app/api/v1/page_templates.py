@@ -97,6 +97,7 @@ async def admin_create_page_template(
         items_by_col: dict[int, list[PageColumnItem]] = {}
         for item in src_items:
             items_by_col.setdefault(item.column_id, []).append(item)
+        col_id_map: dict[int, PageColumn] = {}
         for sc in src_cols:
             nc = PageColumn(
                 template_id=tpl.id,
@@ -108,11 +109,13 @@ async def admin_create_page_template(
                 config=dict(sc.config or {}),
             )
             session.add(nc)
-            await session.flush()
+            col_id_map[sc.id] = nc
+        await session.flush()
+        for sc in src_cols:
             for item in items_by_col.get(sc.id, []):
                 session.add(
                     PageColumnItem(
-                        column_id=nc.id,
+                        column_id=col_id_map[sc.id].id,
                         target_type=item.target_type,
                         target_id=item.target_id,
                         sort_order=item.sort_order,
@@ -129,7 +132,6 @@ async def admin_create_page_template(
     await logs.record(
         session,
         user=user,
-        user_email=user.email,
         action="page_modules.update",
         summary=summary,
         target_type="page_template",
@@ -162,7 +164,6 @@ async def admin_update_page_template(
     await logs.record(
         session,
         user=user,
-        user_email=user.email,
         action="page_modules.update",
         summary=f"编辑模板「{tpl.name}」",
         target_type="page_template",
@@ -193,7 +194,6 @@ async def admin_activate_page_template(
     await logs.record(
         session,
         user=user,
-        user_email=user.email,
         action="page_modules.update",
         summary=f"切换{service.PAGE_LABELS[tpl.page_key]}当前使用模板为「{tpl.name}」",
         target_type="page_template",
@@ -221,7 +221,6 @@ async def admin_delete_page_template(
     await logs.record(
         session,
         user=user,
-        user_email=user.email,
         action="page_modules.update",
         summary=f"删除模板「{tpl.name}」（连带清理 {nav_count} 条关联导航项）",
         target_type="page_template",

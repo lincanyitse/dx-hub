@@ -1,4 +1,4 @@
-import type { LayoutType, PageColumnOut, SectionConfig, TargetType } from '@dx-hub/api'
+import { NATIVE_LAYOUT_PAGES, type LayoutType, type PageColumnOut, type TargetType } from '@dx-hub/api'
 
 export const LAYOUT_TYPE_LABELS: Record<string, string> = {
   list: '条目列表',
@@ -6,12 +6,6 @@ export const LAYOUT_TYPE_LABELS: Record<string, string> = {
   hero: '首屏简介',
   nav_cards: '入口卡片',
   post_timeline: '文章时间线',
-}
-
-export const NATIVE_LAYOUT_PAGES: Partial<Record<LayoutType, 'home' | 'blog'>> = {
-  hero: 'home',
-  nav_cards: 'home',
-  post_timeline: 'blog',
 }
 
 export const TARGET_TYPE_LABELS: Record<TargetType, string> = {
@@ -45,22 +39,6 @@ export function moveItem<T>(list: T[], index: number, delta: number): T[] {
 
 export function pageKeyLabel(key: string): string {
   return key === 'home' ? '首页' : '博客页'
-}
-
-export function templateUrl(t: { is_active: boolean; page_key: string; code: string }): string {
-  if (t.is_active && t.page_key === 'home') return '/'
-  if (t.is_active && t.page_key === 'blog') return '/blog/'
-  return `/pages/${t.code}/`
-}
-
-export function fullConfig(c?: SectionConfig | null): Required<SectionConfig> {
-  return {
-    show_title: c?.show_title ?? true,
-    limit: c?.limit ?? null,
-    show_summary: c?.show_summary ?? false,
-    more_url: c?.more_url ?? null,
-    more_text: c?.more_text ?? null,
-  }
 }
 
 export function targetAdminLink(targetType: string, targetId: number, slug: string | null): string {

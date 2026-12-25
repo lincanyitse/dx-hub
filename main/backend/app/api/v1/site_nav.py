@@ -5,7 +5,6 @@ from __future__ import annotations
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Request, Response
-from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import require
@@ -15,7 +14,7 @@ from app.db.session import get_session
 from app.schemas.page_templates import OrderedIdsRequest, SiteNavItemInput, SiteNavItemListOut, SiteNavItemOut, SiteNavItemUpdate
 from app.services import logs, site_builder
 from app.services import page_layouts as service
-from app.services.repository import load_or_404
+from app.services.repository import apply_sort_order, load_or_404, next_sort_order
 
 router = APIRouter(prefix="/admin/site-nav", tags=["SiteNav"])
 
@@ -59,23 +58,20 @@ async def admin_create_site_nav_item(
     user: AdminUser = Depends(require("page:manage")),
 ) -> SiteNavItemOut:
     tid, u = await _validate_target_pair(session, body.template_id, body.url)
-    max_order = int(
-        (await session.execute(select(func.coalesce(func.max(SiteNavItem.sort_order), -1)).select_from(SiteNavItem))).scalar_one()
-    )
+    max_order = await next_sort_order(session, SiteNavItem)
     row = SiteNavItem(
         label=body.label.strip(),
         template_id=tid,
         url=u,
         target_blank=body.target_blank,
         enabled=body.enabled,
-        sort_order=max_order + 1,
+        sort_order=max_order,
     )
     session.add(row)
     await session.flush()
     await logs.record(
         session,
         user=user,
-        user_email=user.email,
         action="site_nav.update",
         summary=f"新增导航项「{row.label}」",
         target_type="site_nav_item",
@@ -93,21 +89,12 @@ async def admin_order_site_nav(
     session: Session,
     user: AdminUser = Depends(require("page:manage")),
 ) -> SiteNavItemListOut:
-    if len(set(body.ids)) != len(body.ids):
-        raise AppError(422, "排序列表存在重复项")
-    rows = list((await session.execute(select(SiteNavItem).where(SiteNavItem.id.in_(body.ids)))).scalars().all())
-    all_ids = set((await session.execute(select(SiteNavItem.id))).scalars().all())
-    if len(rows) != len(set(body.ids)) or all_ids != set(body.ids):
-        raise AppError(422, "排序列表与当前导航项不一致，请刷新后重试")
-    by_id = {r.id: r for r in rows}
-    for index, iid in enumerate(body.ids):
-        by_id[iid].sort_order = index
+    await apply_sort_order(session, SiteNavItem, body.ids, label="导航项")
     await logs.record(
         session,
         user=user,
-        user_email=user.email,
         action="site_nav.update",
-        summary=f"调整导航顺序（{len(rows)} 项）",
+        summary=f"调整导航顺序（{len(body.ids)} 项）",
         target_type="site_nav_item",
         request=request,
     )
@@ -143,7 +130,6 @@ async def admin_update_site_nav_item(
     await logs.record(
         session,
         user=user,
-        user_email=user.email,
         action="site_nav.update",
         summary=f"编辑导航项「{row.label}」",
         target_type="site_nav_item",
@@ -165,7 +151,6 @@ async def admin_delete_site_nav_item(
     await logs.record(
         session,
         user=user,
-        user_email=user.email,
         action="site_nav.update",
         summary=f"删除导航项「{row.label}」",
         target_type="site_nav_item",

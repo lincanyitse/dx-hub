@@ -13,7 +13,6 @@ export interface ShellSidebarProps {
   /** 顶栏模式下显示当前模块名小标题；侧栏模式传 null（只显示分组与服务）。 */
   scopeLabel: string | null
   scopeKey: string
-  brandTo: string
   drawerOpen?: boolean
   onCloseDrawer?: () => void
   /** 顶栏模式下品牌已在顶栏展示，左侧栏不重复显示品牌块。 */
@@ -27,7 +26,6 @@ export function ShellSidebar({
   activeServiceCode,
   scopeLabel,
   scopeKey,
-  brandTo,
   drawerOpen = false,
   onCloseDrawer,
   showBrand = true,
@@ -43,7 +41,7 @@ export function ShellSidebar({
   return (
     <aside className={'shell-sidebar' + (drawerOpen ? ' is-drawer' : '')}>
       {showBrand ? (
-        <Link className="shell-sidebar__brand" onClick={onCloseDrawer} to={brandTo}>
+        <Link className="shell-sidebar__brand" onClick={onCloseDrawer} to="/">
           <span className="shell-sidebar__mark">{brand.slice(0, 1).toUpperCase()}</span>
           {brand}
         </Link>
@@ -55,8 +53,8 @@ export function ShellSidebar({
           activeServiceCode={activeServiceCode}
           directServices={directServices}
           groups={groups}
+          key={scopeKey}
           onNavigate={onCloseDrawer}
-          scopeKey={scopeKey}
         />
       </nav>
       <div className="shell-sidebar__foot">{brand} admin</div>

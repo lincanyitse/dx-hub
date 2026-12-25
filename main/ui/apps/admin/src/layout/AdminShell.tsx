@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Outlet, useLocation } from 'react-router'
+import { Outlet, useLocation, useMatches } from 'react-router'
 
 import { useLayout } from './LayoutProvider'
 import { buildNavData, resolveActive, writeLastService, type NavTreeData } from './nav'
@@ -9,15 +9,6 @@ import { ShellSidebar } from './ShellSidebar'
 import { ShellTopnav } from './ShellTopnav'
 import { ThemeToggle } from './ThemeToggle'
 import { useAuth } from '@/auth/useAuth'
-
-/** 新建/编辑子页面的面包屑末级名称覆盖；模块/分组归属仍由服务路由前缀自动推导。 */
-const CRUMB: Record<string, string> = {
-  '/works/new': '新建作品',
-  '/posts/new': '新建文章',
-  '/resumes/new': '新建简历',
-  '/system/users/new': '新建用户',
-  '/system/roles/new': '新建角色',
-}
 
 function LayoutSwitch() {
   const { layout, setLayout } = useLayout()
@@ -36,6 +27,7 @@ export function AdminShell() {
   const { user, logout } = useAuth()
   const { layout } = useLayout()
   const location = useLocation()
+  const matches = useMatches()
   const { tree } = useNavigation()
   const [drawerOpen, setDrawerOpen] = useState(false)
 
@@ -70,14 +62,15 @@ export function AdminShell() {
   )
 
   const isTopnav = layout === 'topnav'
-  const crumb = CRUMB[location.pathname]
+  const crumb = matches.reduce<string | undefined>((found, m) => (m.handle as { crumb?: string } | undefined)?.crumb ?? found, undefined)
+  const breadcrumb = <Breadcrumb crumb={crumb} groupLabel={activeGroup?.label ?? null} moduleLabel={active.module?.label ?? null} serviceLabel={activeService?.label ?? null} />
+  const openDrawer = () => setDrawerOpen(true)
 
   return (
     <div className="shell-app">
       <ShellSidebar
         activeGroupCode={activeGroup?.code ?? null}
         activeServiceCode={activeService?.code ?? null}
-        brandTo="/"
         directServices={isTopnav ? currentModule?.directServices : undefined}
         drawerOpen={drawerOpen}
         groups={isTopnav ? (currentModule?.groups ?? []) : navData.groups}
@@ -86,22 +79,15 @@ export function AdminShell() {
         scopeLabel={isTopnav && currentModule ? currentModule.label : null}
         showBrand={!isTopnav}
       />
-      <ShellHeader
-        actions={actions}
-        crumb={crumb}
-        groupLabel={activeGroup?.label ?? null}
-        moduleLabel={active.module?.label ?? null}
-        onMenuClick={() => setDrawerOpen(true)}
-        serviceLabel={activeService?.label ?? null}
-      />
+      <ShellHeader actions={actions} breadcrumb={breadcrumb} onMenuClick={openDrawer} />
       <ShellTopnav actions={actions} activeModuleCode={currentModule?.code ?? null} modules={navData.modules} />
       <div className={'drawer-backdrop' + (drawerOpen ? ' is-open' : '')} onClick={closeDrawer} aria-hidden="true" />
       <main className="shell-main">
         <div className="shell-breadcrumb-bar">
-          <button className="shell-mobile-toggle" aria-label="打开导航菜单" onClick={() => setDrawerOpen(true)} type="button">
+          <button className="shell-mobile-toggle" aria-label="打开导航菜单" onClick={openDrawer} type="button">
             ☰
           </button>
-          <Breadcrumb crumb={crumb} groupLabel={activeGroup?.label ?? null} moduleLabel={active.module?.label ?? null} serviceLabel={activeService?.label ?? null} />
+          {breadcrumb}
         </div>
         <Outlet />
       </main>

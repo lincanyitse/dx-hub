@@ -25,13 +25,13 @@ export function Breadcrumb({ moduleLabel, groupLabel, serviceLabel, crumb }: Bre
   )
 }
 
-export function ShellHeader({ moduleLabel, groupLabel, serviceLabel, crumb, actions, onMenuClick }: BreadcrumbProps & { actions: ReactNode; onMenuClick: () => void }) {
+export function ShellHeader({ breadcrumb, actions, onMenuClick }: { breadcrumb: ReactNode; actions: ReactNode; onMenuClick: () => void }) {
   return (
     <header className="shell-header">
       <button className="shell-mobile-toggle" aria-label="打开导航菜单" onClick={onMenuClick} type="button">
         ☰
       </button>
-      <Breadcrumb crumb={crumb} groupLabel={groupLabel} moduleLabel={moduleLabel} serviceLabel={serviceLabel} />
+      {breadcrumb}
       <div className="header-actions">{actions}</div>
     </header>
   )

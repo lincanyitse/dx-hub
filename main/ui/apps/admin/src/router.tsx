@@ -79,6 +79,7 @@ export const router = createBrowserRouter(
             },
             {
               path: '/works/new',
+              handle: { crumb: '新建作品' },
               element: (
                 <RequirePermission codes={['work:read']}>
                   <WorkEditorPage />
@@ -140,6 +141,7 @@ export const router = createBrowserRouter(
             },
             {
               path: '/posts/new',
+              handle: { crumb: '新建文章' },
               element: (
                 <RequirePermission codes={['post:read']}>
                   <PostEditorPage />
@@ -191,6 +193,7 @@ export const router = createBrowserRouter(
             },
             {
               path: '/resumes/new',
+              handle: { crumb: '新建简历' },
               element: (
                 <RequirePermission codes={['resume:read']}>
                   <ResumeEditorPage />
@@ -216,6 +219,7 @@ export const router = createBrowserRouter(
             },
             {
               path: '/system/users/new',
+              handle: { crumb: '新建用户' },
               element: (
                 <RequirePermission codes={['user:manage']}>
                   <UserEditorPage />
@@ -240,6 +244,7 @@ export const router = createBrowserRouter(
             },
             {
               path: '/system/roles/new',
+              handle: { crumb: '新建角色' },
               element: (
                 <RequirePermission codes={['role:manage']}>
                   <RoleEditorPage />

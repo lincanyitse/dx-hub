@@ -1,12 +1,13 @@
 import type { ReactNode } from 'react'
 import { Link } from 'react-router'
 
-import { moduleLinkTo, moduleTargetTo, type ModuleItem } from './nav'
+import { moduleLinkTo, moduleTargetTo, readLastServiceMap, type ModuleItem } from './nav'
 import { useSystemVars } from '@/lib/useSystemVars'
 
 export function ShellTopnav({ modules, activeModuleCode, actions }: { modules: ModuleItem[]; activeModuleCode: string | null; actions: ReactNode }) {
   const { t } = useSystemVars()
   const brand = t('admin.brand_name')
+  const lastMap = readLastServiceMap()
 
   return (
     <header className="shell-topnav">
@@ -16,7 +17,7 @@ export function ShellTopnav({ modules, activeModuleCode, actions }: { modules: M
       </Link>
       <nav className="shell-topnav__links" aria-label="模块导航">
         {modules.map((m) => {
-          const target = moduleLinkTo(m)
+          const target = moduleLinkTo(m, lastMap)
           if (!target) {
             return (
               <span className="is-disabled" key={m.code} title="该模块暂无可用服务">

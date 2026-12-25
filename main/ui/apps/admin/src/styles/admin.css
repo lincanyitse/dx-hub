@@ -24,7 +24,16 @@ html[data-layout='topnav'] .shell-app {
 }
 
 html[data-layout='topnav'] .shell-sidebar {
+  --sidebar-bg: var(--surface);
+  --sidebar-text: var(--text-secondary);
+  --sidebar-hover-bg: var(--surface-muted);
+  --sidebar-hover-text: var(--text);
+  --sidebar-active-bg: var(--accent-soft);
+  --sidebar-active-text: var(--accent);
+  --sidebar-group: var(--text-secondary);
+  --sidebar-border: var(--line);
   height: calc(100vh - var(--header-h));
+  border-right: 1px solid var(--line);
 }
 
 .sidenav-scope {
@@ -32,7 +41,7 @@ html[data-layout='topnav'] .shell-sidebar {
   font-size: 14px;
   font-weight: 600;
   color: var(--sidebar-hover-text);
-  border-bottom: 1px solid rgb(255 255 255 / 0.1);
+  border-bottom: 1px solid var(--sidebar-border);
 }
 
 .shell-mobile-toggle {
@@ -69,6 +78,7 @@ html[data-layout='topnav'] .shell-sidebar {
 
 /* ---------- Sidebar shell ---------- */
 .shell-sidebar {
+  --sidebar-border: rgb(255 255 255 / 0.08);
   grid-area: sidebar;
   background: var(--sidebar-bg);
   color: var(--sidebar-text);
@@ -203,7 +213,7 @@ html[data-layout='topnav'] .shell-sidebar {
   padding: 14px 18px;
   font-size: 11px;
   color: var(--sidebar-group);
-  border-top: 1px solid rgb(255 255 255 / 0.08);
+  border-top: 1px solid var(--sidebar-border);
 }
 
 /* ---------- Topnav shell: primary header nav + secondary left column ---------- */

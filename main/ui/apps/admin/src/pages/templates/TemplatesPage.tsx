@@ -202,29 +202,16 @@ export function TemplatesPage() {
         title="删除模板"
       />
 
-      {activating ? (
-        <div
-          aria-label="设为当前使用模板"
-          aria-modal="true"
-          role="dialog"
-          style={{ position: 'fixed', inset: 0, display: 'grid', placeItems: 'center', background: 'rgb(16 24 40 / 0.45)', zIndex: 900 }}
-        >
-          <div className="card" style={{ padding: 24, maxWidth: 420, width: 'calc(100% - 32px)' }}>
-            <h2 style={{ fontSize: 16, marginTop: 0 }}>切换当前使用模板</h2>
-            <p className="muted">
-              确定将「{activating.name}」设为{pageKeyLabel(activating.page_key)}的当前使用模板吗？切换后公开站将按该模板自动重建（约 20 秒防抖后触发）。
-            </p>
-            <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
-              <button className="btn" onClick={() => setActivating(null)} type="button">
-                取消
-              </button>
-              <button className="btn btn--primary" disabled={busy} onClick={() => void doActivate()} type="button">
-                {busy ? '切换中…' : '确认切换'}
-              </button>
-            </div>
-          </div>
-        </div>
-      ) : null}
+      <ConfirmDialog
+        busy={busy}
+        confirmLabel="确认切换"
+        danger={false}
+        message={activating ? `确定将「${activating.name}」设为${pageKeyLabel(activating.page_key)}的当前使用模板吗？切换后公开站将按该模板自动重建（约 20 秒防抖后触发）。` : ''}
+        onCancel={() => setActivating(null)}
+        onConfirm={() => void doActivate()}
+        open={activating !== null}
+        title="切换当前使用模板"
+      />
     </>
   )
 }

@@ -17,9 +17,9 @@ async def record(
     session: AsyncSession,
     *,
     user: AdminUser | None,
-    user_email: str,
     action: str,
     summary: str,
+    user_email: str | None = None,
     request: Request | None = None,
     target_type: str | None = None,
     target_id: int | str | None = None,
@@ -27,7 +27,7 @@ async def record(
     session.add(
         OperationLog(
             user_id=user.id if user else None,
-            user_email=user_email,
+            user_email=user_email if user_email is not None else (user.email if user else ""),
             action=action,
             target_type=target_type,
             target_id=str(target_id) if target_id is not None else None,

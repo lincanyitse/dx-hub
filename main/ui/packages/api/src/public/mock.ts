@@ -1,13 +1,13 @@
 import { ApiError } from '../client'
 import { categoriesList } from '../mock/fixtures/categories.list'
-import { sectionConfig } from '../mock/fixtures/page-templates'
 import { postsList } from '../mock/fixtures/posts.list'
 import { resume1 } from '../mock/fixtures/resume.1'
 import { seriesList } from '../mock/fixtures/series.list'
 import { tagsList } from '../mock/fixtures/tags.list'
 import { worksList } from '../mock/fixtures/works.list'
 import { page } from '../mock/util'
-import type { Category, InquiryCreate, InquiryCreated, PostSeriesOut, PublicResume, PublicSeriesDetail, Tag } from '../types'
+import { defaultTemplateSeed, resolveTemplateUrl, sectionConfig } from '../pageTemplates'
+import type { Category, InquiryCreate, InquiryCreated, PostSeriesOut, PublicResume, PublicSectionItem, PublicSeriesDetail, Tag } from '../types'
 import type { PublicClient, PublicListQuery } from './client'
 import { publicPostDetails, publicWorkDetails } from './fixtures'
 import { validateInquiry } from './inquiry'
@@ -163,58 +163,66 @@ export function createMockPublicClient(): PublicClient {
     },
 
     async getPageLayout(params) {
-      const isHome = 'page' in params ? params.page === 'home' : params.code !== 'default-blog'
-      const tpl = isHome
-        ? { template_id: 1, template_code: 'default-home', template_name: '默认首页模板', template_description: null, page_key: 'home', url: '/' }
-        : { template_id: 2, template_code: 'default-blog', template_name: '默认博客模板', template_description: null, page_key: 'blog', url: '/blog/' }
-      if (isHome) {
-        return {
-          ...tpl,
-          sections: [
-            { id: 1, layout_type: 'hero', name: '首屏简介', description: null, config: sectionConfig(), items: [] },
-            { id: 2, layout_type: 'nav_cards', name: '入口卡片', description: null, config: sectionConfig(), items: [] },
-          ],
-        }
-      }
       const seriesRows = seriesList.items as PostSeriesOut[]
-      const seriesItems = seriesRows
-        .map((s) => {
-          const chapters = visiblePosts.filter((p) => p.series_id === s.id)
-          return { s, count: chapters.length }
+      const seed = defaultTemplateSeed(seriesRows)
+      const tpl =
+        'page' in params
+          ? (seed.pageTemplates.find((t) => t.page_key === params.page && t.is_active) ?? seed.pageTemplates[0])
+          : (seed.pageTemplates.find((t) => t.code === params.code) ?? seed.pageTemplates[0])
+      const seriesById = new Map(seriesRows.map((s) => [s.id, s]))
+      const sections = seed.pageColumns
+        .filter((c) => c.template_id === tpl.id && c.enabled)
+        .sort((a, b) => a.sort_order - b.sort_order || a.id - b.id)
+        .flatMap((c) => {
+          let items: PublicSectionItem[] = []
+          if (c.layout_type === 'list' || c.layout_type === 'grid') {
+            const linked = seed.pageColumnItems.filter((ci) => ci.column_id === c.id).sort((a, b) => a.sort_order - b.sort_order || a.id - b.id)
+            for (const ci of linked) {
+              if (ci.target_type !== 'series') continue
+              const s = seriesById.get(ci.target_id)
+              if (!s) continue
+              const count = visiblePosts.filter((p) => p.series_id === s.id).length
+              if (count === 0) continue
+              items.push({
+                target_type: 'series',
+                id: s.id,
+                slug: s.slug,
+                title: s.title,
+                url: `/blog/series/${s.slug}/`,
+                cover_url: s.cover_url ?? null,
+                summary: s.summary ?? null,
+                meta: `${s.status === 'completed' ? '已完结' : '连载中'} · ${count} 章`,
+              })
+            }
+            if (c.config.limit != null) items = items.slice(0, c.config.limit)
+            if (!items.length) return []
+          }
+          return [{ id: c.id, layout_type: c.layout_type, name: c.name, description: c.description, config: sectionConfig(c.config), items }]
         })
-        .filter(({ count }) => count > 0)
-        .map(({ s, count }) => ({
-          target_type: 'series',
-          id: s.id,
-          slug: s.slug,
-          title: s.title,
-          url: `/blog/series/${s.slug}/`,
-          cover_url: s.cover_url ?? null,
-          summary: s.summary ?? null,
-          meta: `${s.status === 'completed' ? '已完结' : '连载中'} · ${count} 章`,
-        }))
-      const sections = [
-        ...(seriesItems.length ? [{ id: 3, layout_type: 'grid', name: '专栏连载', description: null, config: sectionConfig(), items: seriesItems }] : []),
-        { id: 4, layout_type: 'post_timeline', name: '文章时间线', description: null, config: sectionConfig(), items: [] },
-      ]
-      return { ...tpl, sections }
+      return {
+        template_id: tpl.id,
+        template_code: tpl.code,
+        template_name: tpl.name,
+        template_description: tpl.description,
+        page_key: tpl.page_key,
+        url: resolveTemplateUrl(tpl),
+        sections,
+      }
     },
 
     async listPublicPageTemplates() {
-      return [
-        { code: 'default-home', name: '默认首页模板' },
-        { code: 'default-blog', name: '默认博客模板' },
-      ]
+      return defaultTemplateSeed([]).pageTemplates.map((t) => ({ code: t.code, name: t.name }))
     },
 
     async getNavigation() {
-      return [
-        { label: '作品', url: '/works/', target_blank: false },
-        { label: '简历', url: '/resume/', target_blank: false },
-        { label: '博客', url: '/blog/', target_blank: false },
-        { label: '联系', url: '/contact/', target_blank: false },
-        { label: '搜索', url: '/search/', target_blank: false },
-      ]
+      const { siteNav, pageTemplates } = defaultTemplateSeed([])
+      const tplById = new Map(pageTemplates.map((t) => [t.id, t]))
+      return siteNav
+        .filter((n) => n.enabled)
+        .map((n) => {
+          const tpl = n.template_id != null ? tplById.get(n.template_id) : undefined
+          return { label: n.label, url: tpl ? resolveTemplateUrl(tpl) : (n.url ?? '/'), target_blank: n.target_blank }
+        })
     },
 
     async getSiteInfo() {

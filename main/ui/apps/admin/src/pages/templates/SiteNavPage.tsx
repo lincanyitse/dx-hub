@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 
 import type { SiteNavItemOut } from '@dx-hub/api'
 
@@ -13,7 +13,7 @@ import { useAsync } from '@/lib/useAsync'
 export function SiteNavPage() {
   const { client } = useAuth()
   const { data, loading, error: loadError, reload, setData } = useAsync(() => (client ? client.listSiteNav() : Promise.resolve([])), [client])
-  const [rows, setRows] = useState<SiteNavItemOut[]>([])
+  const rows = data ?? []
   const [dirtyOrder, setDirtyOrder] = useState(false)
   const [dialog, setDialog] = useState<{ initial: SiteNavItemOut | null } | null>(null)
   const [deleting, setDeleting] = useState<SiteNavItemOut | null>(null)
@@ -21,17 +21,12 @@ export function SiteNavPage() {
   const [error, setError] = useState<string | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
 
-  useEffect(() => {
-    if (data && !dirtyOrder) setRows(data)
-  }, [data, dirtyOrder])
-
   async function saveOrder() {
     if (!client) return
     setBusy(true)
     setError(null)
     try {
       const updated = await client.orderSiteNav(rows.map((r) => r.id))
-      setRows(updated)
       setData(updated)
       setDirtyOrder(false)
       setNotice('导航顺序已保存，公开站约 20 秒自动重建后生效。')
@@ -47,7 +42,7 @@ export function SiteNavPage() {
     setError(null)
     try {
       const saved = await client.updateSiteNavItem(item.id, { enabled: !item.enabled })
-      setRows((prev) => prev.map((r) => (r.id === saved.id ? saved : r)))
+      setData((prev) => (prev ?? []).map((r) => (r.id === saved.id ? saved : r)))
     } catch (err) {
       setError(formatApiError(err, '更新显示状态失败'))
     }
@@ -60,6 +55,7 @@ export function SiteNavPage() {
     try {
       await client.deleteSiteNavItem(deleting.id)
       setDeleting(null)
+      setDirtyOrder(false)
       reload()
     } catch (err) {
       setError(formatApiError(err, '删除导航失败'))
@@ -131,7 +127,7 @@ export function SiteNavPage() {
                         className="btn btn--sm"
                         disabled={idx === 0 || busy}
                         onClick={() => {
-                          setRows((prev) => moveItem(prev, idx, -1))
+                          setData((prev) => moveItem(prev ?? [], idx, -1))
                           setDirtyOrder(true)
                         }}
                         title="上移"
@@ -143,7 +139,7 @@ export function SiteNavPage() {
                         className="btn btn--sm"
                         disabled={idx === rows.length - 1 || busy}
                         onClick={() => {
-                          setRows((prev) => moveItem(prev, idx, 1))
+                          setData((prev) => moveItem(prev ?? [], idx, 1))
                           setDirtyOrder(true)
                         }}
                         title="下移"

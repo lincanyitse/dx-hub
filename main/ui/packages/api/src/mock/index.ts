@@ -11,6 +11,7 @@ import {
   type UserListQuery,
   type WorkListQuery,
 } from '../client'
+import { CONTENT_LAYOUTS, isSafeUrl, NATIVE_LAYOUT_PAGES, resolveTemplateUrl, sectionConfig } from '../pageTemplates'
 import type {
   Category,
   ColumnItemOut,
@@ -58,7 +59,6 @@ import { authMe } from './fixtures/auth.me'
 import { authMeEditor } from './fixtures/auth.me.editor'
 import { logsList } from './fixtures/logs.list'
 import { mediaList } from './fixtures/media.list'
-import { CONTENT_LAYOUTS, isSafeUrl, NATIVE_LAYOUT_PAGES, resolveTemplateUrl, sectionConfig } from './fixtures/page-templates'
 import { MOCK_BRAND, MOCK_SITE_SETTINGS } from './runtime'
 import { loadStore, persist, staticData } from './store'
 import { page } from './util'
@@ -241,23 +241,66 @@ export function createMockClient(options: ClientOptions): AdminClient {
     column_count: store.pageColumns.filter((c) => c.template_id === t.id).length,
   })
 
-  const colOut = (c: PageColumnOut): PageColumnOut => {
-    const tpl = store.pageTemplates.find((t) => t.id === c.template_id)
+  const templatesListOut = (rows: PageTemplateOut[]): PageTemplateOut[] => {
+    const colCounts = new Map<number, number>()
+    for (const c of store.pageColumns) colCounts.set(c.template_id, (colCounts.get(c.template_id) ?? 0) + 1)
+    return rows.map((t) => ({ ...clone(t), column_count: colCounts.get(t.id) ?? 0 }))
+  }
+
+  const colOut = (c: PageColumnOut, tpl?: PageTemplateOut, itemCount?: number): PageColumnOut => {
+    const template = tpl ?? store.pageTemplates.find((t) => t.id === c.template_id)
     return {
       ...clone(c),
-      template_name: tpl?.name ?? '',
-      template_page_key: tpl?.page_key ?? 'home',
-      item_count: store.pageColumnItems.filter((ci) => ci.column_id === c.id).length,
+      template_name: template?.name ?? '',
+      template_page_key: template?.page_key ?? 'home',
+      item_count: itemCount ?? store.pageColumnItems.filter((ci) => ci.column_id === c.id).length,
     }
   }
 
-  const targetInfo = (
-    targetType: string,
-    targetId: number,
-  ): { title: string; slug: string | null; summary: string | null; cover_url: string | null; meta: string; is_public: boolean; missing: boolean } => {
+  const columnsListOut = (rows: PageColumnOut[]): PageColumnOut[] => {
+    const tplById = new Map(store.pageTemplates.map((t) => [t.id, t]))
+    const itemCounts = new Map<number, number>()
+    for (const ci of store.pageColumnItems) itemCounts.set(ci.column_id, (itemCounts.get(ci.column_id) ?? 0) + 1)
+    return rows.map((c) => colOut(c, tplById.get(c.template_id), itemCounts.get(c.id) ?? 0))
+  }
+
+  type TargetLookup = {
+    posts: Map<number, (typeof store.posts)[number]>
+    works: Map<number, (typeof store.works)[number]>
+    series: Map<number, (typeof store.series)[number]>
+    seriesChapters: Map<number, number>
+  }
+
+  const buildTargetLookup = (): TargetLookup => {
+    const seriesChapters = new Map<number, number>()
+    const nowMs = Date.now()
+    for (const p of store.posts) {
+      if (p.series_id != null && p.status === 'published' && (!p.published_at || new Date(p.published_at).getTime() <= nowMs)) {
+        seriesChapters.set(p.series_id, (seriesChapters.get(p.series_id) ?? 0) + 1)
+      }
+    }
+    return {
+      posts: new Map(store.posts.map((p) => [p.id, p])),
+      works: new Map(store.works.map((w) => [w.id, w])),
+      series: new Map(store.series.map((s) => [s.id, s])),
+      seriesChapters,
+    }
+  }
+
+  const missingTarget = () => ({
+    title: '（原内容已删除）',
+    slug: null,
+    summary: null,
+    cover_url: null,
+    meta: '',
+    is_public: false,
+    missing: true,
+  })
+
+  const targetInfo = (targetType: string, targetId: number, lookup: TargetLookup) => {
     if (targetType === 'post') {
-      const p = store.posts.find((x) => x.id === targetId)
-      if (!p) return { title: '（原内容已删除）', slug: null, summary: null, cover_url: null, meta: '', is_public: false, missing: true }
+      const p = lookup.posts.get(targetId)
+      if (!p) return missingTarget()
       const isPublic = p.status === 'published' && !!p.published_at && new Date(p.published_at) <= new Date()
       const meta = [p.category?.name ?? '', (p.published_at ?? '').slice(0, 10)].filter(Boolean).join(' · ')
       return {
@@ -271,8 +314,8 @@ export function createMockClient(options: ClientOptions): AdminClient {
       }
     }
     if (targetType === 'work') {
-      const w = store.works.find((x) => x.id === targetId)
-      if (!w) return { title: '（原内容已删除）', slug: null, summary: null, cover_url: null, meta: '', is_public: false, missing: true }
+      const w = lookup.works.get(targetId)
+      if (!w) return missingTarget()
       const isPublic = w.status === 'published' && (!w.published_at || new Date(w.published_at) <= new Date())
       const meta = [
         w.year ? String(w.year) : '',
@@ -285,9 +328,9 @@ export function createMockClient(options: ClientOptions): AdminClient {
         .join(' · ')
       return { title: w.title, slug: w.slug, summary: w.summary ?? null, cover_url: w.cover_url ?? null, meta, is_public: isPublic, missing: false }
     }
-    const ser = store.series.find((x) => x.id === targetId)
-    if (!ser) return { title: '（原内容已删除）', slug: null, summary: null, cover_url: null, meta: '', is_public: false, missing: true }
-    const count = store.posts.filter((x) => x.series_id === ser.id && x.status === 'published' && (!x.published_at || new Date(x.published_at) <= new Date())).length
+    const ser = lookup.series.get(targetId)
+    if (!ser) return missingTarget()
+    const count = lookup.seriesChapters.get(ser.id) ?? 0
     return {
       title: ser.title,
       slug: ser.slug,
@@ -299,24 +342,46 @@ export function createMockClient(options: ClientOptions): AdminClient {
     }
   }
 
-  const itemOut = (ci: ColumnItemOut): ColumnItemOut => ({ ...clone(ci), ...targetInfo(ci.target_type, ci.target_id) })
-
-  const colItemsOut = (columnId: number): ColumnItemOut[] =>
-    store.pageColumnItems
+  const colItemsOut = (columnId: number): ColumnItemOut[] => {
+    const lookup = buildTargetLookup()
+    return store.pageColumnItems
       .filter((ci) => ci.column_id === columnId)
       .sort((a, b) => a.sort_order - b.sort_order || a.id - b.id)
-      .map(itemOut)
+      .map((ci) => ({ ...clone(ci), ...targetInfo(ci.target_type, ci.target_id, lookup) }))
+  }
 
-  const navOut = (n: SiteNavItemOut): SiteNavItemOut => {
-    const tpl = n.template_id != null ? store.pageTemplates.find((t) => t.id === n.template_id) : undefined
+  const navOut = (n: SiteNavItemOut, tplById?: Map<number, PageTemplateOut>): SiteNavItemOut => {
+    const tpl = n.template_id != null ? (tplById ? tplById.get(n.template_id) : store.pageTemplates.find((t) => t.id === n.template_id)) : undefined
     return { ...clone(n), template_name: tpl?.name ?? null, url: tpl ? resolveTemplateUrl(tpl) : (n.url ?? '/') }
   }
 
-  const sortedNavOut = () =>
-    store.siteNav
+  const sortedNavOut = () => {
+    const tplById = new Map(store.pageTemplates.map((t) => [t.id, t]))
+    return store.siteNav
       .slice()
       .sort((a, b) => a.sort_order - b.sort_order || a.id - b.id)
-      .map(navOut)
+      .map((n) => navOut(n, tplById))
+  }
+
+  const applyOrder = <T extends { id: number; sort_order: number }>(all: T[], ids: number[], scopeOf?: (row: T) => number, scopeNoun = '记录'): T[] => {
+    if (!ids.length || new Set(ids).size !== ids.length) throw new ApiError(422, '排序列表无效，请刷新后重试')
+    const byId = new Map(all.map((r) => [r.id, r]))
+    const rows = ids.map((id) => byId.get(id))
+    if (rows.some((r) => !r)) throw new ApiError(422, '排序列表无效，请刷新后重试')
+    const valid = rows as T[]
+    let scoped = all
+    if (scopeOf) {
+      const scopes = new Set(valid.map(scopeOf))
+      if (scopes.size !== 1) throw new ApiError(422, `排序列表必须属于同一${scopeNoun}`)
+      const scopeVal = scopeOf(valid[0])
+      scoped = all.filter((r) => scopeOf(r) === scopeVal)
+    }
+    if (scoped.length !== ids.length) throw new ApiError(422, `排序列表与当前${scopeNoun}不一致`)
+    ids.forEach((id, idx) => {
+      byId.get(id)!.sort_order = idx
+    })
+    return scoped.slice().sort((a, b) => a.sort_order - b.sort_order)
+  }
 
   const checkSectionConfig = (cfg?: Partial<SectionConfig> | null) => {
     if (!cfg) return
@@ -1237,12 +1302,7 @@ export function createMockClient(options: ClientOptions): AdminClient {
 
     async listPageTemplates() {
       requirePerm('page:read')
-      return delay(
-        store.pageTemplates
-          .slice()
-          .sort((a, b) => a.page_key.localeCompare(b.page_key) || a.id - b.id)
-          .map(tplOut),
-      )
+      return delay(templatesListOut(store.pageTemplates.slice().sort((a, b) => a.page_key.localeCompare(b.page_key) || a.id - b.id)))
     },
 
     async createPageTemplate(body) {
@@ -1273,11 +1333,18 @@ export function createMockClient(options: ClientOptions): AdminClient {
       if (source) {
         const srcCols = store.pageColumns.filter((c) => c.template_id === source.id).sort((a, b) => a.sort_order - b.sort_order)
         for (const sc of srcCols) {
-          const nc: PageColumnOut = { ...colOut(sc), id: nextColId++, template_id: id, created_at: ts, updated_at: ts }
+          const nc: PageColumnOut = {
+            ...clone(sc),
+            id: nextColId++,
+            template_id: id,
+            template_name: tpl.name,
+            template_page_key: tpl.page_key,
+            created_at: ts,
+            updated_at: ts,
+          }
           store.pageColumns.push(nc)
-          const srcItems = store.pageColumnItems.filter((ci) => ci.column_id === sc.id).sort((a, b) => a.sort_order - b.sort_order)
-          for (const si of srcItems) {
-            store.pageColumnItems.push({ ...itemOut(si), id: nextItemId++, column_id: nc.id, created_at: ts })
+          for (const si of store.pageColumnItems.filter((ci) => ci.column_id === sc.id)) {
+            store.pageColumnItems.push({ ...clone(si), id: nextItemId++, column_id: nc.id, created_at: ts })
           }
         }
       }
@@ -1336,10 +1403,11 @@ export function createMockClient(options: ClientOptions): AdminClient {
       requirePerm('page:read')
       if (templateId != null && !store.pageTemplates.some((t) => t.id === templateId)) throw new ApiError(404, '模板不存在')
       return delay(
-        store.pageColumns
-          .filter((c) => (templateId == null ? true : c.template_id === templateId))
-          .sort((a, b) => a.template_id - b.template_id || a.sort_order - b.sort_order || a.id - b.id)
-          .map(colOut),
+        columnsListOut(
+          store.pageColumns
+            .filter((c) => (templateId == null ? true : c.template_id === templateId))
+            .sort((a, b) => a.template_id - b.template_id || a.sort_order - b.sort_order || a.id - b.id),
+        ),
       )
     },
 
@@ -1374,27 +1442,12 @@ export function createMockClient(options: ClientOptions): AdminClient {
 
     async orderPageColumns(ids) {
       requirePerm('page:manage')
-      const rows = ids.map((id) => store.pageColumns.find((c) => c.id === id))
-      if (rows.some((r) => !r) || new Set(ids).size !== ids.length) throw new ApiError(422, '排序列表无效，请刷新后重试')
-      const valid = rows as PageColumnOut[]
-      const tids = new Set(valid.map((r) => r.template_id))
-      if (tids.size !== 1) throw new ApiError(422, '排序列表必须属于同一模板')
-      const tid = valid[0].template_id
-      const allIds = store.pageColumns.filter((c) => c.template_id === tid).map((c) => c.id)
-      if (allIds.length !== ids.length || allIds.some((id) => !ids.includes(id))) throw new ApiError(422, '排序列表与当前栏目不一致')
-      ids.forEach((id, idx) => {
-        const row = store.pageColumns.find((c) => c.id === id)!
-        row.sort_order = idx
-        row.updated_at = now()
-      })
+      const ordered = applyOrder(store.pageColumns, ids, (c) => c.template_id, '模板')
+      for (const row of ordered) row.updated_at = now()
+      const tid = ordered[0].template_id
       log('page_modules.update', 'page_template', String(tid), '调整子栏目顺序')
       persist(store)
-      return delay(
-        store.pageColumns
-          .filter((c) => c.template_id === tid)
-          .sort((a, b) => a.sort_order - b.sort_order)
-          .map(colOut),
-      )
+      return delay(columnsListOut(ordered))
     },
 
     async updatePageColumn(id, body) {
@@ -1477,20 +1530,10 @@ export function createMockClient(options: ClientOptions): AdminClient {
 
     async orderColumnItems(ids) {
       requirePerm('page:manage')
-      const rows = ids.map((id) => store.pageColumnItems.find((ci) => ci.id === id))
-      if (rows.some((r) => !r) || new Set(ids).size !== ids.length) throw new ApiError(422, '排序列表无效')
-      const valid = rows as ColumnItemOut[]
-      const colIds = new Set(valid.map((r) => r.column_id))
-      if (colIds.size !== 1) throw new ApiError(422, '排序列表必须属于同一栏目')
-      const columnId = valid[0].column_id
-      const allIds = store.pageColumnItems.filter((ci) => ci.column_id === columnId).map((ci) => ci.id)
-      if (allIds.length !== ids.length || allIds.some((id) => !ids.includes(id))) throw new ApiError(422, '排序列表与当前关联不一致')
-      ids.forEach((id, idx) => {
-        store.pageColumnItems.find((ci) => ci.id === id)!.sort_order = idx
-      })
-      log('column_items.update', 'page_column', String(columnId), '调整内容关联顺序')
+      const ordered = applyOrder(store.pageColumnItems, ids, (ci) => ci.column_id, '栏目')
+      log('column_items.update', 'page_column', String(ordered[0].column_id), '调整内容关联顺序')
       persist(store)
-      return delay(colItemsOut(columnId))
+      return delay(colItemsOut(ordered[0].column_id))
     },
 
     async removeColumnItems(ids) {
@@ -1533,11 +1576,7 @@ export function createMockClient(options: ClientOptions): AdminClient {
 
     async orderSiteNav(ids) {
       requirePerm('page:manage')
-      const allIds = store.siteNav.map((n) => n.id)
-      if (ids.length !== allIds.length || allIds.some((id) => !ids.includes(id))) throw new ApiError(422, '排序列表与当前导航不一致')
-      ids.forEach((id, idx) => {
-        store.siteNav.find((n) => n.id === id)!.sort_order = idx
-      })
+      applyOrder(store.siteNav, ids)
       log('site_nav.update', 'site_nav_item', null, '调整导航顺序')
       persist(store)
       return delay(sortedNavOut())

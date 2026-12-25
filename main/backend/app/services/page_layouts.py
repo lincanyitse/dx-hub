@@ -27,6 +27,7 @@ from app.schemas.page_templates import (
     ColumnItemOut,
     PageColumnOut,
     PageTemplateOut,
+    PublicNavItem,
     PublicPageLayoutOut,
     PublicSectionItem,
     PublicSectionOut,
@@ -39,6 +40,8 @@ NATIVE_LAYOUT_PAGES: dict[str, str] = {"hero": "home", "nav_cards": "home", "pos
 CONTENT_LAYOUTS = ("list", "grid")
 PAGE_KEYS = ("home", "blog")
 PAGE_LABELS = {"home": "首页", "blog": "博客页"}
+TARGET_MODELS: dict[str, Any] = {"post": Post, "work": Work, "series": PostSeries}
+TARGET_LABELS = {"post": "文章", "work": "作品", "series": "专栏"}
 
 _MD_LINK_RE = re.compile(r"\[([^\]]*)\]\([^)]*\)")
 _MD_MARK_RE = re.compile(r"[#*`_>~]+")
@@ -84,15 +87,16 @@ async def _public_series_ids(session: AsyncSession) -> list[int]:
     return list(rows.scalars().all())
 
 
+async def _templates_for_page(session: AsyncSession, page_key: str) -> list[PageTemplate]:
+    rows = await session.execute(select(PageTemplate).where(PageTemplate.page_key == page_key).order_by(PageTemplate.id))
+    return list(rows.scalars().all())
+
+
 async def ensure_default_template(session: AsyncSession, page_key: str) -> PageTemplate:
     """保证指定页面位置至少有一套模板且恰好有一套当前使用模板；并发首访幂等安全。"""
     if page_key not in PAGE_KEYS:
         raise AppError(422, "page 只能是 home 或 blog")
-    rows = list(
-        (await session.execute(select(PageTemplate).where(PageTemplate.page_key == page_key).order_by(PageTemplate.id)))
-        .scalars()
-        .all()
-    )
+    rows = await _templates_for_page(session, page_key)
     if not rows:
         code = await _unique_template_code(session, f"default-{page_key}")
         tpl = PageTemplate(
@@ -132,15 +136,7 @@ async def ensure_default_template(session: AsyncSession, page_key: str) -> PageT
             return tpl
         except IntegrityError:
             await session.rollback()
-            rows = list(
-                (
-                    await session.execute(
-                        select(PageTemplate).where(PageTemplate.page_key == page_key).order_by(PageTemplate.id)
-                    )
-                )
-                .scalars()
-                .all()
-            )
+            rows = await _templates_for_page(session, page_key)
 
     active = next((r for r in rows if r.is_active), None)
     if active is not None:
@@ -481,15 +477,19 @@ async def build_public_layout(session: AsyncSession, template: PageTemplate) -> 
 # ---- 导航输出 ----------------------------------------------------------------
 
 
+async def _nav_template_map(session: AsyncSession, rows: Iterable[SiteNavItem]) -> dict[int, PageTemplate]:
+    tpl_ids = {r.template_id for r in rows if r.template_id is not None}
+    if not tpl_ids:
+        return {}
+    tpl_rows = (await session.execute(select(PageTemplate).where(PageTemplate.id.in_(tpl_ids)))).scalars().all()
+    return {t.id: t for t in tpl_rows}
+
+
 async def list_site_nav_out(session: AsyncSession) -> list[SiteNavItemOut]:
     rows = list(
         (await session.execute(select(SiteNavItem).order_by(SiteNavItem.sort_order, SiteNavItem.id))).scalars().all()
     )
-    tpl_ids = {r.template_id for r in rows if r.template_id is not None}
-    templates: dict[int, PageTemplate] = {}
-    if tpl_ids:
-        tpl_rows = (await session.execute(select(PageTemplate).where(PageTemplate.id.in_(tpl_ids)))).scalars().all()
-        templates = {t.id: t for t in tpl_rows}
+    templates = await _nav_template_map(session, rows)
     out: list[SiteNavItemOut] = []
     for r in rows:
         tpl = templates.get(r.template_id) if r.template_id is not None else None
@@ -508,4 +508,24 @@ async def list_site_nav_out(session: AsyncSession) -> list[SiteNavItemOut]:
                 updated_at=r.updated_at,
             )
         )
+    return out
+
+
+async def list_public_navigation(session: AsyncSession) -> list[PublicNavItem]:
+    """公开站启用导航项（按排序输出，关联模板实时解析 URL，不构造后台完整 DTO）。"""
+    rows = list(
+        (
+            await session.execute(
+                select(SiteNavItem).where(SiteNavItem.enabled.is_(True)).order_by(SiteNavItem.sort_order, SiteNavItem.id)
+            )
+        )
+        .scalars()
+        .all()
+    )
+    templates = await _nav_template_map(session, rows)
+    out: list[PublicNavItem] = []
+    for r in rows:
+        tpl = templates.get(r.template_id) if r.template_id is not None else None
+        url = resolve_template_url(tpl) if tpl is not None else (r.url or "/")
+        out.append(PublicNavItem(label=r.label, url=url, target_blank=r.target_blank))
     return out

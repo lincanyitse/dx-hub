@@ -2,15 +2,15 @@
 
 from __future__ import annotations
 
-from typing import Annotated, Any
+from typing import Annotated
 
 from fastapi import APIRouter, Depends, Query, Request
-from sqlalchemy import delete, func, select
+from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import require
 from app.core.errors import AppError
-from app.db.models import AdminUser, PageColumn, PageColumnItem, Post, PostSeries, Work
+from app.db.models import AdminUser, PageColumn, PageColumnItem
 from app.db.session import get_session
 from app.schemas.page_templates import (
     ColumnItemAddRequest,
@@ -21,14 +21,11 @@ from app.schemas.page_templates import (
 )
 from app.services import logs, site_builder
 from app.services import page_layouts as service
-from app.services.repository import load_or_404
+from app.services.repository import apply_sort_order, load_or_404, next_sort_order
 
 router = APIRouter(prefix="/admin/page-column-items", tags=["PageColumnItems"])
 
 Session = Annotated[AsyncSession, Depends(get_session)]
-
-_TARGET_MODELS: dict[str, Any] = {"post": Post, "work": Work, "series": PostSeries}
-_TARGET_LABELS = {"post": "文章", "work": "作品", "series": "专栏"}
 
 
 @router.get("", operation_id="adminListColumnItems", response_model=ColumnItemListOut)
@@ -53,11 +50,13 @@ async def admin_add_column_items(
         raise AppError(422, "原生栏目由系统自动取数，无需添加内容关联")
 
     dedup_ids = list(dict.fromkeys(body.target_ids))
-    model = _TARGET_MODELS[body.target_type]
+    model = service.TARGET_MODELS[body.target_type]
     found_ids = set((await session.execute(select(model.id).where(model.id.in_(dedup_ids)))).scalars().all())
     if len(found_ids) != len(dedup_ids):
         missing = [i for i in dedup_ids if i not in found_ids]
-        raise AppError(422, f"所选内容不存在或不属于所选「{_TARGET_LABELS[body.target_type]}」类型：{missing[:5]}")
+        raise AppError(
+            422, f"所选内容不存在或不属于所选「{service.TARGET_LABELS[body.target_type]}」类型：{missing[:5]}"
+        )
 
     existing_targets = set(
         (
@@ -72,17 +71,11 @@ async def admin_add_column_items(
     )
     to_add = [tid for tid in dedup_ids if tid not in existing_targets]
     if to_add:
-        max_order = int(
-            (
-                await session.execute(
-                    select(func.coalesce(func.max(PageColumnItem.sort_order), -1)).where(PageColumnItem.column_id == col.id)
-                )
-            ).scalar_one()
-        )
-        for offset, tid in enumerate(to_add, start=1):
+        next_order = await next_sort_order(session, PageColumnItem, PageColumnItem.column_id == col.id)
+        for offset, tid in enumerate(to_add):
             session.add(
                 PageColumnItem(
-                    column_id=col.id, target_type=body.target_type, target_id=tid, sort_order=max_order + offset
+                    column_id=col.id, target_type=body.target_type, target_id=tid, sort_order=next_order + offset
                 )
             )
         await session.flush()
@@ -90,9 +83,8 @@ async def admin_add_column_items(
     await logs.record(
         session,
         user=user,
-        user_email=user.email,
         action="column_items.update",
-        summary=f"向栏目「{col.name}」添加{_TARGET_LABELS[body.target_type]}关联 {len(to_add)} 条",
+        summary=f"向栏目「{col.name}」添加{service.TARGET_LABELS[body.target_type]}关联 {len(to_add)} 条",
         target_type="page_column",
         target_id=col.id,
         request=request,
@@ -108,29 +100,14 @@ async def admin_order_column_items(
     session: Session,
     user: AdminUser = Depends(require("page:manage")),
 ) -> ColumnItemListOut:
-    if len(set(body.ids)) != len(body.ids):
-        raise AppError(422, "排序列表存在重复项")
-    rows = list((await session.execute(select(PageColumnItem).where(PageColumnItem.id.in_(body.ids)))).scalars().all())
-    if len(rows) != len(set(body.ids)):
-        raise AppError(422, "排序列表包含不存在的关联记录，请刷新后重试")
-    col_ids = {r.column_id for r in rows}
-    if len(col_ids) != 1:
-        raise AppError(422, "排序列表必须属于同一子栏目")
-    column_id = next(iter(col_ids))
-    all_ids = set(
-        (await session.execute(select(PageColumnItem.id).where(PageColumnItem.column_id == column_id))).scalars().all()
+    column_id = await apply_sort_order(
+        session, PageColumnItem, body.ids, label="内容关联", scope_field="column_id", scope_label="子栏目"
     )
-    if all_ids != set(body.ids):
-        raise AppError(422, "排序列表与当前内容关联不一致，请刷新后重试")
-    by_id = {r.id: r for r in rows}
-    for index, iid in enumerate(body.ids):
-        by_id[iid].sort_order = index
     await logs.record(
         session,
         user=user,
-        user_email=user.email,
         action="column_items.update",
-        summary=f"调整栏目 #{column_id} 的内容关联顺序（{len(rows)} 条）",
+        summary=f"调整栏目 #{column_id} 的内容关联顺序（{len(body.ids)} 条）",
         target_type="page_column",
         target_id=column_id,
         request=request,
@@ -156,7 +133,6 @@ async def admin_remove_column_items(
         await logs.record(
             session,
             user=user,
-            user_email=user.email,
             action="column_items.update",
             summary=f"移除内容关联记录 {removed} 条",
             target_type="page_column",

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
 
 import type { GroupItem, ServiceItem } from './nav'
@@ -23,30 +23,21 @@ interface Props {
   directServices?: ServiceItem[]
   activeGroupCode: string | null
   activeServiceCode: string | null
-  /** 切换该标识时重置展开集合（如侧栏模式 'sidebar'、顶栏模式下当前模块 code）。 */
-  scopeKey: string
   onNavigate?: () => void
 }
 
-export function NavGroupTree({ groups, directServices = [], activeGroupCode, activeServiceCode, scopeKey, onNavigate }: Props) {
+export function NavGroupTree({ groups, directServices = [], activeGroupCode, activeServiceCode, onNavigate }: Props) {
   const [openCodes, setOpenCodes] = useState<Set<string>>(() => new Set(activeGroupCode ? [activeGroupCode] : []))
-  const prevRef = useRef({ scopeKey, activeGroupCode })
 
   useEffect(() => {
-    const prev = prevRef.current
-    if (prev.scopeKey === scopeKey && prev.activeGroupCode === activeGroupCode) return
-    prevRef.current = { scopeKey, activeGroupCode }
-    if (prev.scopeKey !== scopeKey) {
-      setOpenCodes(new Set(activeGroupCode ? [activeGroupCode] : []))
-    } else if (activeGroupCode) {
-      setOpenCodes((curr) => {
-        if (curr.has(activeGroupCode)) return curr
-        const next = new Set(curr)
-        next.add(activeGroupCode)
-        return next
-      })
-    }
-  }, [scopeKey, activeGroupCode])
+    if (!activeGroupCode) return
+    setOpenCodes((curr) => {
+      if (curr.has(activeGroupCode)) return curr
+      const next = new Set(curr)
+      next.add(activeGroupCode)
+      return next
+    })
+  }, [activeGroupCode])
 
   function toggle(code: string) {
     setOpenCodes((prev) => {

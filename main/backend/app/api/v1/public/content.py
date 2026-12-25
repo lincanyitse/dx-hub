@@ -47,7 +47,6 @@ from app.schemas.content import (
 from app.schemas.content import Tag as TagOut
 from app.schemas.page_templates import (
     PublicNavigationOut,
-    PublicNavItem,
     PublicPageLayoutOut,
     PublicTemplateBrief,
     PublicTemplateBriefList,
@@ -261,15 +260,7 @@ async def get_resume(slug: str, session: Session) -> PublicResume:
 async def get_navigation(request: Request, session: Session) -> PublicNavigationOut:
     limit_public(request)
     await page_layout_service.ensure_default_nav_items(session)
-    admin_items = await page_layout_service.list_site_nav_out(session)
-
-    return PublicNavigationOut(
-        items=[
-            PublicNavItem(label=item.label, url=item.url, target_blank=item.target_blank)
-            for item in admin_items
-            if item.enabled
-        ]
-    )
+    return PublicNavigationOut(items=await page_layout_service.list_public_navigation(session))
 
 
 @router.get("/page-templates", operation_id="publicListPageTemplates", response_model=PublicTemplateBriefList)
@@ -291,15 +282,9 @@ async def get_page_layout(
     limit_public(request)
     if (page is None) == (code is None):
         raise AppError(422, "page 与 code 需二选一传入")
+    tpl: PageTemplate | None
     if page is not None:
-        await page_layout_service.ensure_default_template(session, page)
-        tpl = (
-            await session.execute(
-                select(PageTemplate).where(PageTemplate.page_key == page, PageTemplate.is_active.is_(True))
-            )
-        ).scalar_one_or_none()
-        if tpl is None:
-            raise AppError(404, "未找到当前启用的模板")
+        tpl = await page_layout_service.ensure_default_template(session, page)
     else:
         tpl = (
             await session.execute(select(PageTemplate).where(PageTemplate.code == code))

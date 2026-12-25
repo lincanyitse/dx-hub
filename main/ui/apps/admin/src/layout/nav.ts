@@ -64,41 +64,38 @@ export function routeFor(path: string | null | undefined): string | null {
   return ROUTES[path] ?? null
 }
 
-const isModuleNode = (n: MenuNode) => {
+/** 老备份里的 directory/menu 统一归一到新三层枚举，避免各层判断散落特殊分支。 */
+function normalizedType(n: MenuNode, isTopLevel: boolean): string {
   const t = n.menu_type as string
-  return t === 'module' || t === 'directory'
-}
-const isGroupNode = (n: MenuNode) => {
-  const t = n.menu_type as string
-  return t === 'group' || t === 'directory'
-}
-const isServiceNode = (n: MenuNode) => {
-  const t = n.menu_type as string
-  return t === 'service' || t === 'menu'
+  if (t === 'directory') return isTopLevel ? 'module' : 'group'
+  if (t === 'menu') return 'service'
+  return n.menu_type
 }
 
 export function buildNavData(nodes: MenuNode[], user: CurrentUser | null): NavTreeData {
   const permitted = (n: MenuNode) => !n.hidden && (!n.permission_code || can(user, n.permission_code as PermissionCode))
+  const bySort = (a: MenuNode, b: MenuNode) => (a.sort_order ?? 0) - (b.sort_order ?? 0)
   const toService = (n: MenuNode): ServiceItem => {
     const to = routeFor(n.path)
     return { code: n.code, label: n.label, to, pending: to === null }
   }
 
   const modules: ModuleItem[] = []
-  for (const n of nodes.slice().sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0))) {
-    if (!permitted(n) || !isModuleNode(n)) continue
-    const children = (n.children ?? []).filter(permitted).sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0))
+  for (const n of nodes.slice().sort(bySort)) {
+    if (!permitted(n) || normalizedType(n, true) !== 'module') continue
+    const children = (n.children ?? []).filter(permitted).sort(bySort)
     const groups: GroupItem[] = []
     const directServices: ServiceItem[] = []
     for (const child of children) {
-      if (isServiceNode(child)) {
+      const childType = normalizedType(child, false)
+      if (childType === 'service') {
         directServices.push(toService(child))
         continue
       }
-      if (!isGroupNode(child)) continue
+      if (childType !== 'group') continue
       const services = (child.children ?? [])
-        .filter((c) => permitted(c) && isServiceNode(c))
-        .sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0))
+        .filter((c) => permitted(c) && normalizedType(c, false) === 'service')
+        .sort(bySort)
         .map(toService)
       if (services.length) groups.push({ code: child.code, label: child.label, moduleCode: n.code, services })
     }
@@ -158,8 +155,8 @@ export function writeLastService(moduleCode: string, to: string): void {
   }
 }
 
-export function moduleLinkTo(m: ModuleItem): string | null {
-  const remembered = readLastServiceMap()[m.code]
+export function moduleLinkTo(m: ModuleItem, lastMap: Record<string, string>): string | null {
+  const remembered = lastMap[m.code]
   if (remembered && servicesOfModule(m).some((s) => s.to === remembered)) return remembered
   return moduleTargetTo(m)
 }
