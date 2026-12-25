@@ -6,12 +6,14 @@ import type {
   PageViewCreate,
   PostList,
   PublicDicts,
-  PublicPageModuleList,
+  PublicNavItem,
+  PublicPageLayoutOut,
   PublicPostDetail,
   PublicResume,
   PublicSeriesDetail,
   PublicSiteInfo,
   PublicSystemVars,
+  PublicTemplateBrief,
   PublicWorkDetail,
   Tag,
   WorkList,
@@ -41,7 +43,9 @@ export interface PublicClient {
   listDicts(): Promise<PublicDicts>
   getSystemVars(): Promise<PublicSystemVars>
   getSiteInfo(): Promise<PublicSiteInfo>
-  listPageModules(page: 'home' | 'blog'): Promise<PublicPageModuleList>
+  getPageLayout(params: { page: 'home' | 'blog' } | { code: string }): Promise<PublicPageLayoutOut>
+  listPublicPageTemplates(): Promise<PublicTemplateBrief[]>
+  getNavigation(): Promise<PublicNavItem[]>
   trackPageView(body: PageViewCreate): Promise<void>
   submitInquiry(body: InquiryCreate): Promise<InquiryCreated>
 }

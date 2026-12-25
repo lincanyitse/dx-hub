@@ -1,4 +1,4 @@
-import { ApiError, createPublicClient, DEFAULT_SYSTEM_VARS, type PublicClient, type PublicResume } from '@dx-hub/api/public'
+import { ApiError, createPublicClient, DEFAULT_SYSTEM_VARS, type PublicClient, type PublicNavItem, type PublicResume } from '@dx-hub/api/public'
 
 import { API_BASE_URL, API_MODE, RESUME_SLUGS, SITE_URL } from './env'
 
@@ -38,6 +38,33 @@ export function getSystemVars(): Promise<SiteVars> {
     })()
   }
   return varsCache
+}
+
+const DEFAULT_NAV_ITEMS: PublicNavItem[] = [
+  { label: '作品', url: '/works/', target_blank: false },
+  { label: '简历', url: '/resume/', target_blank: false },
+  { label: '博客', url: '/blog/', target_blank: false },
+  { label: '联系', url: '/contact/', target_blank: false },
+  { label: '搜索', url: '/search/', target_blank: false },
+]
+
+let navCache: Promise<PublicNavItem[]> | null = null
+
+/** 单次构建/开发进程只拉取一次顶部导航；开发期接口未就绪时回退默认导航。 */
+export function getNavigationItems(): Promise<PublicNavItem[]> {
+  if (!navCache) {
+    navCache = (async () => {
+      try {
+        const client = await publicClient()
+        return await client.getNavigation()
+      } catch {
+        navCache = null
+        if (!import.meta.env.DEV) throw new Error('构建公开站时无法获取顶部导航（/api/public/navigation）')
+        return DEFAULT_NAV_ITEMS
+      }
+    })()
+  }
+  return navCache
 }
 
 export async function getVars(): Promise<{ vars: SiteVars; t: (key: string) => string }> {

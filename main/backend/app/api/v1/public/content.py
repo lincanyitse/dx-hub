@@ -20,6 +20,7 @@ from app.db.models import (
     DictType,
     Inquiry,
     Media,
+    PageTemplate,
     PageView,
     Post,
     PostSeries,
@@ -44,7 +45,13 @@ from app.schemas.content import (
     WorkList,
 )
 from app.schemas.content import Tag as TagOut
-from app.schemas.page_modules import PublicPageModuleList
+from app.schemas.page_templates import (
+    PublicNavigationOut,
+    PublicNavItem,
+    PublicPageLayoutOut,
+    PublicTemplateBrief,
+    PublicTemplateBriefList,
+)
 from app.schemas.system import (
     PageViewCreate,
     PublicDictGroup,
@@ -54,7 +61,7 @@ from app.schemas.system import (
     PublicSystemVar,
     PublicSystemVars,
 )
-from app.services import page_modules as page_module_service
+from app.services import page_layouts as page_layout_service
 from app.services.analytics import normalize_source
 from app.services.notify import notify_inquiry
 from app.services.rate_limit import client_ip, limit_inquiry, limit_public
@@ -250,16 +257,56 @@ async def get_resume(slug: str, session: Session) -> PublicResume:
     return _public_resume(resume, resume.is_default)
 
 
-@router.get("/page-modules", operation_id="publicListPageModules", response_model=PublicPageModuleList)
-async def list_page_modules(
+@router.get("/navigation", operation_id="publicGetNavigation", response_model=PublicNavigationOut)
+async def get_navigation(request: Request, session: Session) -> PublicNavigationOut:
+    limit_public(request)
+    await page_layout_service.ensure_default_nav_items(session)
+    admin_items = await page_layout_service.list_site_nav_out(session)
+
+    return PublicNavigationOut(
+        items=[
+            PublicNavItem(label=item.label, url=item.url, target_blank=item.target_blank)
+            for item in admin_items
+            if item.enabled
+        ]
+    )
+
+
+@router.get("/page-templates", operation_id="publicListPageTemplates", response_model=PublicTemplateBriefList)
+async def list_page_templates(request: Request, session: Session) -> PublicTemplateBriefList:
+    limit_public(request)
+    for page_key in page_layout_service.PAGE_KEYS:
+        await page_layout_service.ensure_default_template(session, page_key)
+    rows = (await session.execute(select(PageTemplate).order_by(PageTemplate.id))).scalars().all()
+    return PublicTemplateBriefList(items=[PublicTemplateBrief(code=t.code, name=t.name) for t in rows])
+
+
+@router.get("/page-layout", operation_id="publicGetPageLayout", response_model=PublicPageLayoutOut)
+async def get_page_layout(
     request: Request,
     session: Session,
-    page: Annotated[Literal["home", "blog"], Query()],
-) -> PublicPageModuleList:
+    page: Literal["home", "blog"] | None = None,
+    code: str | None = None,
+) -> PublicPageLayoutOut:
     limit_public(request)
-    await page_module_service.ensure_default_page_modules(session, page)
-    rows = await page_module_service.list_modules(session, page, public=True)
-    return page_module_service.to_public_list(rows)
+    if (page is None) == (code is None):
+        raise AppError(422, "page 与 code 需二选一传入")
+    if page is not None:
+        await page_layout_service.ensure_default_template(session, page)
+        tpl = (
+            await session.execute(
+                select(PageTemplate).where(PageTemplate.page_key == page, PageTemplate.is_active.is_(True))
+            )
+        ).scalar_one_or_none()
+        if tpl is None:
+            raise AppError(404, "未找到当前启用的模板")
+    else:
+        tpl = (
+            await session.execute(select(PageTemplate).where(PageTemplate.code == code))
+        ).scalar_one_or_none()
+        if tpl is None:
+            raise AppError(404, "模板不存在")
+    return await page_layout_service.build_public_layout(session, tpl)
 
 
 # ---- taxonomy ------------------------------------------------------------

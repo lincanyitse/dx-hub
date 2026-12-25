@@ -1,0 +1,18 @@
+---
+import SectionsRenderer from '@/components/modules/SectionsRenderer.astro'
+import BaseLayout from '@/layouts/BaseLayout.astro'
+import { publicClient } from '@/lib/client'
+
+export async function getStaticPaths() {
+  const client = await publicClient()
+  const items = await client.listPublicPageTemplates()
+  return items.map((t) => ({ params: { code: t.code } }))
+}
+
+const { code } = Astro.params
+const layout = await (await publicClient()).getPageLayout({ code })
+---
+
+<BaseLayout title={layout.template_name} description={layout.template_description ?? undefined}>
+  <SectionsRenderer layout={layout} />
+</BaseLayout>

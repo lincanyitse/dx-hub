@@ -1104,15 +1104,15 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/public/page-modules": {
+    "/api/public/navigation": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** 公开站页面启用模块列表（SSG 构建期取数） */
-        get: operations["publicListPageModules"];
+        /** 公开站顶部导航（启用项，按顺序，全站统一） */
+        get: operations["publicGetNavigation"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1121,22 +1121,257 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/admin/page-modules": {
+    "/api/public/page-templates": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** 获取指定页面完整模块模板（含禁用模块） */
-        get: operations["adminListPageModules"];
-        /** 整页保存模块模板并触发公开站自动重建 */
-        put: operations["adminSavePageModules"];
+        /** 全部内容模板简要信息（供公开站静态路由生成 /pages/<code>/） */
+        get: operations["publicListPageTemplates"];
+        put?: never;
         post?: never;
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/api/public/page-layout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 公开站页面模板渲染载荷（按 page 取当前激活模板或按 code 取指定模板） */
+        get: operations["publicGetPageLayout"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/page-templates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 模板管理列表（含子栏目数） */
+        get: operations["adminListPageTemplates"];
+        put?: never;
+        /** 新建模板（可从现有模板复制栏目与内容关联） */
+        post: operations["adminCreatePageTemplate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/page-templates/{template_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                template_id: number;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** 删除非当前使用的模板（级联清理子栏目、关联与指向它的导航项） */
+        delete: operations["adminDeletePageTemplate"];
+        options?: never;
+        head?: never;
+        /** 编辑模板名称、code 或简介 */
+        patch: operations["adminUpdatePageTemplate"];
+        trace?: never;
+    };
+    "/api/admin/page-templates/{template_id}/activate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                template_id: number;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 设为该主入口位置的当前使用模板 */
+        post: operations["adminActivatePageTemplate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/page-columns": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 子栏目列表（可按模板筛选，含内容关联条数） */
+        get: operations["adminListPageColumns"];
+        put?: never;
+        /** 在指定模板下新建子栏目 */
+        post: operations["adminCreatePageColumn"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/page-columns/order": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 保存指定模板下子栏目的排列顺序 */
+        post: operations["adminOrderPageColumns"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/page-columns/{column_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                column_id: number;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** 删除子栏目（级联删除其内容关联记录） */
+        delete: operations["adminDeletePageColumn"];
+        options?: never;
+        head?: never;
+        /** 编辑子栏目（名称、版式、导语、开关与展示参数） */
+        patch: operations["adminUpdatePageColumn"];
+        trace?: never;
+    };
+    "/api/admin/page-column-items": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 指定子栏目的内容关联列表（含公开状态标注） */
+        get: operations["adminListColumnItems"];
+        put?: never;
+        /** 向子栏目批量添加指定类型的内容关联（严格校验类型归属） */
+        post: operations["adminAddColumnItems"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/page-column-items/order": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 保存子栏目内容关联顺序 */
+        post: operations["adminOrderColumnItems"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/page-column-items/remove": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 批量移除内容关联记录（不删除原内容） */
+        post: operations["adminRemoveColumnItems"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/site-nav": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 导航项列表（含解析后的跳转地址） */
+        get: operations["adminListSiteNav"];
+        put?: never;
+        /** 新增导航项（关联内容模板或自定义链接二选一） */
+        post: operations["adminCreateSiteNavItem"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/site-nav/order": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 保存导航顺序 */
+        post: operations["adminOrderSiteNav"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/site-nav/{item_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                item_id: number;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** 删除导航项 */
+        delete: operations["adminDeleteSiteNavItem"];
+        options?: never;
+        head?: never;
+        /** 编辑导航项 */
+        patch: operations["adminUpdateSiteNavItem"];
         trace?: never;
     };
     "/api/admin/media": {
@@ -1599,49 +1834,184 @@ export interface components {
             updated: number;
             items: components["schemas"]["PostSummary"][];
         };
-        PageModuleConfig: {
-            source?: string | null;
-            series_id?: number | null;
-            series_ids?: number[] | null;
-            mode?: string | null;
-            category?: string | null;
-            tag?: string | null;
-            work_slugs?: string[] | null;
+        SectionConfig: {
+            show_title?: boolean;
             limit?: number | null;
-            show_intro?: boolean;
+            show_summary?: boolean;
+            more_url?: string | null;
+            more_text?: string | null;
         };
-        PageModuleInput: {
-            module_type: string;
-            title?: string | null;
-            enabled?: boolean;
-            config?: components["schemas"]["PageModuleConfig"];
+        PageTemplateInput: {
+            name: string;
+            code: string;
+            /** @enum {string} */
+            page_key: "home" | "blog";
+            description?: string | null;
+            copy_from_id?: number | null;
         };
-        PageModulesSaveRequest: {
-            page: string;
-            items: components["schemas"]["PageModuleInput"][];
+        PageTemplateUpdate: {
+            name?: string | null;
+            code?: string | null;
+            description?: string | null;
         };
-        AdminPageModule: {
+        PageTemplateOut: {
             id: number;
-            module_type: string;
-            title?: string | null;
-            enabled: boolean;
-            sort_order: number;
-            config: components["schemas"]["PageModuleConfig"];
+            name: string;
+            code: string;
+            page_key: string;
+            description: string | null;
+            is_active: boolean;
+            column_count: number;
+            /** Format: date-time */
+            created_at: string;
             /** Format: date-time */
             updated_at: string;
         };
-        PublicPageModule: {
+        PageTemplateListOut: {
+            items: components["schemas"]["PageTemplateOut"][];
+        };
+        PageColumnInput: {
+            template_id: number;
+            name: string;
+            /** @enum {string} */
+            layout_type: "list" | "grid" | "hero" | "nav_cards" | "post_timeline";
+            description?: string | null;
+            enabled?: boolean;
+            config?: components["schemas"]["SectionConfig"];
+        };
+        PageColumnUpdate: {
+            name?: string | null;
+            layout_type?: ("list" | "grid" | "hero" | "nav_cards" | "post_timeline") | null;
+            description?: string | null;
+            enabled?: boolean | null;
+            config?: components["schemas"]["SectionConfig"] | null;
+        };
+        PageColumnOut: {
             id: number;
-            module_type: string;
-            title?: string | null;
+            template_id: number;
+            template_name: string;
+            template_page_key: string;
+            name: string;
+            layout_type: string;
+            description: string | null;
+            enabled: boolean;
             sort_order: number;
-            config: components["schemas"]["PageModuleConfig"];
+            config: components["schemas"]["SectionConfig"];
+            item_count: number;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            updated_at: string;
         };
-        AdminPageModuleList: {
-            items: components["schemas"]["AdminPageModule"][];
+        PageColumnListOut: {
+            items: components["schemas"]["PageColumnOut"][];
         };
-        PublicPageModuleList: {
-            items: components["schemas"]["PublicPageModule"][];
+        ColumnItemAddRequest: {
+            column_id: number;
+            /** @enum {string} */
+            target_type: "post" | "work" | "series";
+            target_ids: number[];
+        };
+        OrderedIdsRequest: {
+            ids: number[];
+        };
+        RemoveItemsRequest: {
+            ids: number[];
+        };
+        RemovedCountOut: {
+            removed: number;
+        };
+        ColumnItemOut: {
+            id: number;
+            column_id: number;
+            target_type: string;
+            target_id: number;
+            sort_order: number;
+            title: string;
+            slug: string | null;
+            summary: string | null;
+            cover_url: string | null;
+            meta: string;
+            is_public: boolean;
+            missing: boolean;
+            /** Format: date-time */
+            created_at: string;
+        };
+        ColumnItemListOut: {
+            items: components["schemas"]["ColumnItemOut"][];
+        };
+        SiteNavItemInput: {
+            label: string;
+            template_id?: number | null;
+            url?: string | null;
+            target_blank?: boolean;
+            enabled?: boolean;
+        };
+        SiteNavItemUpdate: {
+            label?: string | null;
+            template_id?: number | null;
+            url?: string | null;
+            target_blank?: boolean | null;
+            enabled?: boolean | null;
+        };
+        SiteNavItemOut: {
+            id: number;
+            label: string;
+            template_id: number | null;
+            template_name: string | null;
+            url: string;
+            target_blank: boolean;
+            enabled: boolean;
+            sort_order: number;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            updated_at: string;
+        };
+        SiteNavItemListOut: {
+            items: components["schemas"]["SiteNavItemOut"][];
+        };
+        PublicNavItem: {
+            label: string;
+            url: string;
+            target_blank: boolean;
+        };
+        PublicNavigationOut: {
+            items: components["schemas"]["PublicNavItem"][];
+        };
+        PublicTemplateBrief: {
+            code: string;
+            name: string;
+        };
+        PublicTemplateBriefList: {
+            items: components["schemas"]["PublicTemplateBrief"][];
+        };
+        PublicSectionItem: {
+            target_type: string;
+            id: number;
+            slug: string;
+            title: string;
+            url: string;
+            cover_url: string | null;
+            summary: string | null;
+            meta: string;
+        };
+        PublicSectionOut: {
+            id: number;
+            layout_type: string;
+            name: string;
+            description: string | null;
+            config: components["schemas"]["SectionConfig"];
+            items: components["schemas"]["PublicSectionItem"][];
+        };
+        PublicPageLayoutOut: {
+            template_id: number;
+            template_code: string;
+            template_name: string;
+            template_description: string | null;
+            page_key: string;
+            url: string;
+            sections: components["schemas"]["PublicSectionOut"][];
         };
         PostUpdate: components["schemas"]["PostInput"];
         PostList: components["schemas"]["PageMeta"] & {
@@ -1863,7 +2233,7 @@ export interface components {
         /** @enum {string} */
         PermissionCode: "dashboard:read" | "work:read" | "work:write" | "post:read" | "post:write" | "post:publish" | "taxonomy:read" | "taxonomy:write" | "page:read" | "page:manage" | "resume:read" | "resume:write" | "inquiry:read" | "inquiry:update" | "user:read" | "user:manage" | "role:read" | "role:manage" | "menu:read" | "menu:manage" | "dict:read" | "dict:manage" | "log:read" | "site:read" | "site:rebuild" | "backup:read" | "backup:restore" | "media:read" | "media:write" | "sysvar:read" | "sysvar:manage" | "storage:read" | "storage:manage";
         /** @enum {string} */
-        LogAction: "auth.login" | "auth.init" | "work.create" | "work.update" | "work.delete" | "post.create" | "post.update" | "post.delete" | "post.publish" | "post.import" | "post.batch_update" | "category.create" | "category.update" | "category.delete" | "tag.create" | "tag.update" | "tag.delete" | "resume.create" | "resume.update" | "resume.delete" | "resume.set_default" | "inquiry.update_status" | "inquiry.add_note" | "user.create" | "user.update" | "user.reset_password" | "user.change_status" | "role.create" | "role.update" | "role.delete" | "role.set_permissions" | "menu.create" | "menu.update" | "menu.delete" | "dict_type.create" | "dict_type.update" | "dict_type.delete" | "dict_item.create" | "dict_item.update" | "dict_item.delete" | "media.create" | "media.delete" | "site.rebuild" | "site.update_settings" | "backup.restore" | "sysvar.create" | "sysvar.update" | "sysvar.delete" | "series.create" | "series.update" | "series.delete" | "storage.update" | "storage.test" | "page_modules.update";
+        LogAction: "auth.login" | "auth.init" | "work.create" | "work.update" | "work.delete" | "post.create" | "post.update" | "post.delete" | "post.publish" | "post.import" | "post.batch_update" | "category.create" | "category.update" | "category.delete" | "tag.create" | "tag.update" | "tag.delete" | "resume.create" | "resume.update" | "resume.delete" | "resume.set_default" | "inquiry.update_status" | "inquiry.add_note" | "user.create" | "user.update" | "user.reset_password" | "user.change_status" | "role.create" | "role.update" | "role.delete" | "role.set_permissions" | "menu.create" | "menu.update" | "menu.delete" | "dict_type.create" | "dict_type.update" | "dict_type.delete" | "dict_item.create" | "dict_item.update" | "dict_item.delete" | "media.create" | "media.delete" | "site.rebuild" | "site.update_settings" | "backup.restore" | "sysvar.create" | "sysvar.update" | "sysvar.delete" | "series.create" | "series.update" | "series.delete" | "storage.update" | "storage.test" | "page_modules.update" | "column_items.update" | "site_nav.update";
         RoleRef: {
             id: number;
             code: string;
@@ -4633,10 +5003,53 @@ export interface operations {
             429: components["responses"]["TooManyRequests"];
         };
     };
-    publicListPageModules: {
+    publicGetNavigation: {
         parameters: {
-            query: {
-                page: "home" | "blog";
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 启用的导航项 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicNavigationOut"];
+                };
+            };
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    publicListPageTemplates: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 模板简要列表 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicTemplateBriefList"];
+                };
+            };
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    publicGetPageLayout: {
+        parameters: {
+            query?: {
+                page?: "home" | "blog";
+                code?: string;
             };
             header?: never;
             path?: never;
@@ -4644,37 +5057,36 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description 启用的页面模块（按顺序） */
+            /** @description 已解析并过滤公开可见内容的模板渲染载荷 */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["PublicPageModuleList"];
+                    "application/json": components["schemas"]["PublicPageLayoutOut"];
                 };
             };
+            404: components["responses"]["NotFound"];
             422: components["responses"]["ValidationError"];
             429: components["responses"]["TooManyRequests"];
         };
     };
-    adminListPageModules: {
+    adminListPageTemplates: {
         parameters: {
-            query: {
-                page: "home" | "blog";
-            };
+            query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
         requestBody?: never;
         responses: {
-            /** @description 页面模块列表 */
+            /** @description 模板列表 */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["AdminPageModuleList"];
+                    "application/json": components["schemas"]["PageTemplateListOut"];
                 };
             };
             401: components["responses"]["Unauthorized"];
@@ -4682,7 +5094,7 @@ export interface operations {
             422: components["responses"]["ValidationError"];
         };
     };
-    adminSavePageModules: {
+    adminCreatePageTemplate: {
         parameters: {
             query?: never;
             header?: never;
@@ -4691,21 +5103,479 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["PageModulesSaveRequest"];
+                "application/json": components["schemas"]["PageTemplateInput"];
             };
         };
         responses: {
-            /** @description 保存后的模块列表 */
+            /** @description 新建后的模板 */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PageTemplateOut"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    adminDeletePageTemplate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                template_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 已删除 */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    adminUpdatePageTemplate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                template_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PageTemplateUpdate"];
+            };
+        };
+        responses: {
+            /** @description 更新后的模板 */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["AdminPageModuleList"];
+                    "application/json": components["schemas"]["PageTemplateOut"];
                 };
             };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    adminActivatePageTemplate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                template_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 当前使用的模板 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PageTemplateOut"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    adminListPageColumns: {
+        parameters: {
+            query?: {
+                template_id?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 子栏目列表 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PageColumnListOut"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    adminCreatePageColumn: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PageColumnInput"];
+            };
+        };
+        responses: {
+            /** @description 新建后的子栏目 */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PageColumnOut"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    adminOrderPageColumns: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OrderedIdsRequest"];
+            };
+        };
+        responses: {
+            /** @description 排序后的子栏目列表 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PageColumnListOut"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    adminDeletePageColumn: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                column_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 已删除 */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    adminUpdatePageColumn: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                column_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PageColumnUpdate"];
+            };
+        };
+        responses: {
+            /** @description 更新后的子栏目 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PageColumnOut"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    adminListColumnItems: {
+        parameters: {
+            query: {
+                column_id: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 内容关联列表 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ColumnItemListOut"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    adminAddColumnItems: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ColumnItemAddRequest"];
+            };
+        };
+        responses: {
+            /** @description 添加后的完整内容关联列表 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ColumnItemListOut"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    adminOrderColumnItems: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OrderedIdsRequest"];
+            };
+        };
+        responses: {
+            /** @description 排序后的内容关联列表 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ColumnItemListOut"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    adminRemoveColumnItems: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RemoveItemsRequest"];
+            };
+        };
+        responses: {
+            /** @description 移除结果 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RemovedCountOut"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    adminListSiteNav: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 导航项列表 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SiteNavItemListOut"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    adminCreateSiteNavItem: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SiteNavItemInput"];
+            };
+        };
+        responses: {
+            /** @description 新增后的导航项 */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SiteNavItemOut"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    adminOrderSiteNav: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OrderedIdsRequest"];
+            };
+        };
+        responses: {
+            /** @description 排序后的导航列表 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SiteNavItemListOut"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    adminDeleteSiteNavItem: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                item_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 已删除 */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    adminUpdateSiteNavItem: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                item_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SiteNavItemUpdate"];
+            };
+        };
+        responses: {
+            /** @description 更新后的导航项 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SiteNavItemOut"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
             422: components["responses"]["ValidationError"];
         };
     };

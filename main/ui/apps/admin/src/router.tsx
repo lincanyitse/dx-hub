@@ -1,4 +1,4 @@
-import { createBrowserRouter } from 'react-router'
+import { createBrowserRouter, Navigate } from 'react-router'
 
 import { RequireAuth, RequirePermission } from '@/auth/guards'
 import { AdminShell } from '@/layout/AdminShell'
@@ -10,7 +10,6 @@ import { InquiryDetailPage } from '@/pages/inquiries/InquiryDetailPage'
 import { LoginPage } from '@/pages/login/LoginPage'
 import { MediaLibraryPage } from '@/pages/media/MediaLibraryPage'
 import { NotFoundPage } from '@/pages/NotFoundPage'
-import { PageModulesPage } from '@/pages/PageModulesPage'
 import { PostEditorPage } from '@/pages/posts/PostEditorPage'
 import { PostsListPage } from '@/pages/posts/PostsListPage'
 import { ResumeEditorPage } from '@/pages/resumes/ResumeEditorPage'
@@ -27,6 +26,10 @@ import { StoragePage } from '@/pages/system/StoragePage'
 import { SystemVarsPage } from '@/pages/system/SystemVarsPage'
 import { UserEditorPage } from '@/pages/system/UserEditorPage'
 import { UsersListPage } from '@/pages/system/UsersListPage'
+import { ColumnContentsPage } from '@/pages/templates/ColumnContentsPage'
+import { ColumnsPage } from '@/pages/templates/ColumnsPage'
+import { SiteNavPage } from '@/pages/templates/SiteNavPage'
+import { TemplatesPage } from '@/pages/templates/TemplatesPage'
 import { WorkEditorPage } from '@/pages/works/WorkEditorPage'
 import { WorksListPage } from '@/pages/works/WorksListPage'
 
@@ -100,12 +103,40 @@ export const router = createBrowserRouter(
               ),
             },
             {
-              path: '/page-modules',
+              path: '/page-templates',
               element: (
                 <RequirePermission codes={['page:read']}>
-                  <PageModulesPage />
+                  <TemplatesPage />
                 </RequirePermission>
               ),
+            },
+            {
+              path: '/page-columns',
+              element: (
+                <RequirePermission codes={['page:read']}>
+                  <ColumnsPage />
+                </RequirePermission>
+              ),
+            },
+            {
+              path: '/column-contents',
+              element: (
+                <RequirePermission codes={['page:read']}>
+                  <ColumnContentsPage />
+                </RequirePermission>
+              ),
+            },
+            {
+              path: '/site-nav',
+              element: (
+                <RequirePermission codes={['page:read']}>
+                  <SiteNavPage />
+                </RequirePermission>
+              ),
+            },
+            {
+              path: '/page-modules',
+              element: <Navigate to="/page-templates" replace />,
             },
             {
               path: '/posts/new',

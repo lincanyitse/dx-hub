@@ -29,12 +29,15 @@ from app.db.models import (
     DictItem,
     DictType,
     Media,
-    PageModule,
+    PageColumn,
+    PageColumnItem,
+    PageTemplate,
     Post,
     PostSeries,
     PostTag,
     Resume,
     SiteBuildRun,
+    SiteNavItem,
     StorageSettings,
     SystemVar,
     Tag,
@@ -324,24 +327,67 @@ async def compute_fingerprint(session: AsyncSession) -> str:
 
     parts.append((await session.execute(select(func.count()).select_from(Media))).scalar_one())
 
-    # 页面模块模板：整页顺序、开关、标题与 config 都影响公开渲染；config 排序键规范化避免键序假变更。
-    module_rows = (
+    # 模板/栏目/内容关联/导航：直接取全量业务字段哈希，不依赖 updated_at 时钟精度。
+    tpl_rows = (
         await session.execute(
             select(
-                PageModule.page_key,
-                PageModule.sort_order,
-                PageModule.module_type,
-                PageModule.title,
-                PageModule.enabled,
-                PageModule.config,
-            ).order_by(PageModule.page_key, PageModule.sort_order, PageModule.id)
+                PageTemplate.id,
+                PageTemplate.page_key,
+                PageTemplate.name,
+                PageTemplate.code,
+                PageTemplate.description,
+                PageTemplate.is_active,
+            ).order_by(PageTemplate.id)
         )
     ).all()
-    parts.append(
-        tuple(
-            (pk, so, mt, title, enabled, json.dumps(cfg, sort_keys=True, ensure_ascii=False))
-            for pk, so, mt, title, enabled, cfg in module_rows
+    col_rows = (
+        await session.execute(
+            select(
+                PageColumn.id,
+                PageColumn.template_id,
+                PageColumn.name,
+                PageColumn.layout_type,
+                PageColumn.description,
+                PageColumn.enabled,
+                PageColumn.sort_order,
+                PageColumn.config,
+            ).order_by(PageColumn.template_id, PageColumn.sort_order, PageColumn.id)
         )
+    ).all()
+    item_rows = (
+        await session.execute(
+            select(
+                PageColumnItem.id,
+                PageColumnItem.column_id,
+                PageColumnItem.target_type,
+                PageColumnItem.target_id,
+                PageColumnItem.sort_order,
+            ).order_by(PageColumnItem.column_id, PageColumnItem.sort_order, PageColumnItem.id)
+        )
+    ).all()
+    nav_rows = (
+        await session.execute(
+            select(
+                SiteNavItem.id,
+                SiteNavItem.label,
+                SiteNavItem.template_id,
+                SiteNavItem.url,
+                SiteNavItem.target_blank,
+                SiteNavItem.enabled,
+                SiteNavItem.sort_order,
+            ).order_by(SiteNavItem.sort_order, SiteNavItem.id)
+        )
+    ).all()
+    parts.extend(
+        [
+            tuple(tpl_rows),
+            tuple(
+                (cid, tid, name, lt, desc, enabled, so, json.dumps(cfg or {}, sort_keys=True, ensure_ascii=False))
+                for cid, tid, name, lt, desc, enabled, so, cfg in col_rows
+            ),
+            tuple(item_rows),
+            tuple(nav_rows),
+        ]
     )
     return hashlib.sha256(repr(parts).encode("utf-8")).hexdigest()
 

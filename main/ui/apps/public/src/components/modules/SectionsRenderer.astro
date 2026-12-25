@@ -1,0 +1,26 @@
+---
+import type { PublicPageLayoutOut } from '@dx-hub/api'
+
+import HeroModule from './HeroModule.astro'
+import ItemsGridSection from './ItemsGridSection.astro'
+import ItemsListSection from './ItemsListSection.astro'
+import NavCardsModule from './NavCardsModule.astro'
+import PostTimelineModule from './PostTimelineModule.astro'
+import { getVars } from '@/lib/client'
+
+interface Props {
+  layout: PublicPageLayoutOut
+}
+
+const { layout } = Astro.props
+const { t } = await getVars()
+---
+
+{layout.sections.map((sec) => {
+  if (sec.layout_type === 'hero') return <HeroModule t={t} />
+  if (sec.layout_type === 'nav_cards') return <NavCardsModule t={t} />
+  if (sec.layout_type === 'post_timeline') return <PostTimelineModule t={t} />
+  if (sec.layout_type === 'list') return <ItemsListSection section={sec} />
+  if (sec.layout_type === 'grid') return <ItemsGridSection section={sec} placeholder={t('works.cover_placeholder')} />
+  return null
+})}

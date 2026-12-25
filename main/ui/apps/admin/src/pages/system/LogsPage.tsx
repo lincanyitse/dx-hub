@@ -51,6 +51,10 @@ const ACTIONS: LogAction[] = [
   'series.delete',
   'storage.update',
   'storage.test',
+  'post.batch_update',
+  'page_modules.update',
+  'column_items.update',
+  'site_nav.update',
 ]
 
 export function LogsPage() {

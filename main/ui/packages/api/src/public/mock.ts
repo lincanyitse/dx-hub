@@ -1,13 +1,13 @@
 import { ApiError } from '../client'
 import { categoriesList } from '../mock/fixtures/categories.list'
-import { DEFAULT_PAGE_MODULE_INPUTS } from '../mock/fixtures/page-modules'
+import { sectionConfig } from '../mock/fixtures/page-templates'
 import { postsList } from '../mock/fixtures/posts.list'
 import { resume1 } from '../mock/fixtures/resume.1'
 import { seriesList } from '../mock/fixtures/series.list'
 import { tagsList } from '../mock/fixtures/tags.list'
 import { worksList } from '../mock/fixtures/works.list'
 import { page } from '../mock/util'
-import type { Category, InquiryCreate, InquiryCreated, PublicResume, PublicSeriesDetail, Tag } from '../types'
+import type { Category, InquiryCreate, InquiryCreated, PostSeriesOut, PublicResume, PublicSeriesDetail, Tag } from '../types'
 import type { PublicClient, PublicListQuery } from './client'
 import { publicPostDetails, publicWorkDetails } from './fixtures'
 import { validateInquiry } from './inquiry'
@@ -162,16 +162,59 @@ export function createMockPublicClient(): PublicClient {
       }
     },
 
-    async listPageModules(page) {
-      return {
-        items: DEFAULT_PAGE_MODULE_INPUTS[page].map((item, index) => ({
-          id: index + 1,
-          module_type: item.module_type,
-          title: item.title ?? null,
-          sort_order: index,
-          config: { ...item.config },
-        })),
+    async getPageLayout(params) {
+      const isHome = 'page' in params ? params.page === 'home' : params.code !== 'default-blog'
+      const tpl = isHome
+        ? { template_id: 1, template_code: 'default-home', template_name: '默认首页模板', template_description: null, page_key: 'home', url: '/' }
+        : { template_id: 2, template_code: 'default-blog', template_name: '默认博客模板', template_description: null, page_key: 'blog', url: '/blog/' }
+      if (isHome) {
+        return {
+          ...tpl,
+          sections: [
+            { id: 1, layout_type: 'hero', name: '首屏简介', description: null, config: sectionConfig(), items: [] },
+            { id: 2, layout_type: 'nav_cards', name: '入口卡片', description: null, config: sectionConfig(), items: [] },
+          ],
+        }
       }
+      const seriesRows = seriesList.items as PostSeriesOut[]
+      const seriesItems = seriesRows
+        .map((s) => {
+          const chapters = visiblePosts.filter((p) => p.series_id === s.id)
+          return { s, count: chapters.length }
+        })
+        .filter(({ count }) => count > 0)
+        .map(({ s, count }) => ({
+          target_type: 'series',
+          id: s.id,
+          slug: s.slug,
+          title: s.title,
+          url: `/blog/series/${s.slug}/`,
+          cover_url: s.cover_url ?? null,
+          summary: s.summary ?? null,
+          meta: `${s.status === 'completed' ? '已完结' : '连载中'} · ${count} 章`,
+        }))
+      const sections = [
+        ...(seriesItems.length ? [{ id: 3, layout_type: 'grid', name: '专栏连载', description: null, config: sectionConfig(), items: seriesItems }] : []),
+        { id: 4, layout_type: 'post_timeline', name: '文章时间线', description: null, config: sectionConfig(), items: [] },
+      ]
+      return { ...tpl, sections }
+    },
+
+    async listPublicPageTemplates() {
+      return [
+        { code: 'default-home', name: '默认首页模板' },
+        { code: 'default-blog', name: '默认博客模板' },
+      ]
+    },
+
+    async getNavigation() {
+      return [
+        { label: '作品', url: '/works/', target_blank: false },
+        { label: '简历', url: '/resume/', target_blank: false },
+        { label: '博客', url: '/blog/', target_blank: false },
+        { label: '联系', url: '/contact/', target_blank: false },
+        { label: '搜索', url: '/search/', target_blank: false },
+      ]
     },
 
     async getSiteInfo() {

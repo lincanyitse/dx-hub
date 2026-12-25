@@ -1,8 +1,9 @@
 import type {
-  AdminPageModuleList,
   BackupFile,
   BackupRestoreResult,
   Category,
+  ColumnItemAddRequest,
+  ColumnItemOut,
   CurrentUser,
   DashboardSummary,
   DictItem,
@@ -26,7 +27,12 @@ import type {
   MenuTree,
   NavigationTree,
   OperationLogList,
-  PageModulesSaveRequest,
+  PageColumnInput,
+  PageColumnOut,
+  PageColumnUpdate,
+  PageTemplateInput,
+  PageTemplateOut,
+  PageTemplateUpdate,
   Permission,
   PermissionCode,
   PostBatchUpdateRequest,
@@ -51,6 +57,9 @@ import type {
   SiteBuilderSettingsInput,
   SiteBuildRunList,
   SiteBuildStatus,
+  SiteNavItemInput,
+  SiteNavItemOut,
+  SiteNavItemUpdate,
   StorageSettingsInput,
   StorageSettingsOut,
   StorageTestResult,
@@ -153,8 +162,28 @@ export interface AdminClient {
   createPost(body: PostCreate): Promise<PostDetail>
   importPosts(body: PostImportRequest): Promise<PostImportResult>
   batchUpdatePosts(body: PostBatchUpdateRequest): Promise<PostBatchUpdateResult>
-  listPageModules(page: 'home' | 'blog'): Promise<AdminPageModuleList>
-  savePageModules(body: PageModulesSaveRequest): Promise<AdminPageModuleList>
+  listPageTemplates(): Promise<PageTemplateOut[]>
+  createPageTemplate(body: PageTemplateInput): Promise<PageTemplateOut>
+  updatePageTemplate(id: number, body: PageTemplateUpdate): Promise<PageTemplateOut>
+  activatePageTemplate(id: number): Promise<PageTemplateOut>
+  deletePageTemplate(id: number): Promise<void>
+
+  listPageColumns(templateId?: number): Promise<PageColumnOut[]>
+  createPageColumn(body: PageColumnInput): Promise<PageColumnOut>
+  updatePageColumn(id: number, body: PageColumnUpdate): Promise<PageColumnOut>
+  orderPageColumns(ids: number[]): Promise<PageColumnOut[]>
+  deletePageColumn(id: number): Promise<void>
+
+  listColumnItems(columnId: number): Promise<ColumnItemOut[]>
+  addColumnItems(body: ColumnItemAddRequest): Promise<ColumnItemOut[]>
+  orderColumnItems(ids: number[]): Promise<ColumnItemOut[]>
+  removeColumnItems(ids: number[]): Promise<number>
+
+  listSiteNav(): Promise<SiteNavItemOut[]>
+  createSiteNavItem(body: SiteNavItemInput): Promise<SiteNavItemOut>
+  updateSiteNavItem(id: number, body: SiteNavItemUpdate): Promise<SiteNavItemOut>
+  orderSiteNav(ids: number[]): Promise<SiteNavItemOut[]>
+  deleteSiteNavItem(id: number): Promise<void>
   updatePost(id: number, body: PostUpdate): Promise<PostDetail>
   deletePost(id: number): Promise<void>
 

@@ -1,0 +1,39 @@
+---
+import type { PublicSectionOut } from '@dx-hub/api'
+
+interface Props {
+  section: PublicSectionOut
+}
+const { section } = Astro.props
+const cfg = section.config
+const showTitle = cfg.show_title !== false
+const moreUrl = cfg.more_url ?? null
+const moreText = cfg.more_text || '查看全部 →'
+---
+
+<section class="dx-wrap pt-12 pb-8" aria-label={section.name}>
+  {showTitle || moreUrl ? (
+    <div class="flex flex-wrap items-end justify-between gap-4 border-b border-line pb-4">
+      {showTitle ? <h2 class="font-display text-[1.625rem] leading-tight font-medium m-0">{section.name}</h2> : <span />}
+      {moreUrl ? (
+        <a class="text-[0.875rem] no-underline hover:underline" href={moreUrl}>
+          {moreText}
+        </a>
+      ) : null}
+    </div>
+  ) : null}
+  {section.description ? <p class="mt-3 text-[0.9375rem] text-ink-muted m-0">{section.description}</p> : null}
+  <ul class="list-none p-0 m-0 mt-2">
+    {section.items.map((item) => (
+      <li class="border-b border-line py-4">
+        <a href={item.url} class="no-underline group flex flex-col gap-1.5">
+          <span class="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
+            <span class="font-display text-[1.125rem] leading-snug group-hover:text-accent">{item.title}</span>
+            {item.meta ? <span class="text-[0.8125rem] text-ink-muted shrink-0">{item.meta}</span> : null}
+          </span>
+          {cfg.show_summary && item.summary ? <span class="text-[0.875rem] text-ink-muted line-clamp-2">{item.summary}</span> : null}
+        </a>
+      </li>
+    ))}
+  </ul>
+</section>

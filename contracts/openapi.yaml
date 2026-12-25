@@ -1970,75 +1970,549 @@ paths:
         '429':
           $ref: '#/components/responses/TooManyRequests'
 
-  /api/public/page-modules:
+  /api/public/navigation:
     get:
       tags: [Public]
-      operationId: publicListPageModules
-      summary: 公开站页面启用模块列表（SSG 构建期取数）
+      operationId: publicGetNavigation
+      summary: 公开站顶部导航（启用项，按顺序，全站统一）
+      security: []
+      responses:
+        '200':
+          description: 启用的导航项
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicNavigationOut'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+
+  /api/public/page-templates:
+    get:
+      tags: [Public]
+      operationId: publicListPageTemplates
+      summary: 全部内容模板简要信息（供公开站静态路由生成 /pages/<code>/）
+      security: []
+      responses:
+        '200':
+          description: 模板简要列表
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicTemplateBriefList'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+
+  /api/public/page-layout:
+    get:
+      tags: [Public]
+      operationId: publicGetPageLayout
+      summary: 公开站页面模板渲染载荷（按 page 取当前激活模板或按 code 取指定模板）
       security: []
       parameters:
         - name: page
           in: query
-          required: true
+          required: false
           schema:
             type: string
             enum: [home, blog]
+        - name: code
+          in: query
+          required: false
+          schema:
+            type: string
       responses:
         '200':
-          description: 启用的页面模块（按顺序）
+          description: 已解析并过滤公开可见内容的模板渲染载荷
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/PublicPageModuleList'
+                $ref: '#/components/schemas/PublicPageLayoutOut'
+        '404':
+          $ref: '#/components/responses/NotFound'
         '422':
           $ref: '#/components/responses/ValidationError'
         '429':
           $ref: '#/components/responses/TooManyRequests'
 
-  /api/admin/page-modules:
+  /api/admin/page-templates:
     get:
-      tags: [PageModules]
-      operationId: adminListPageModules
+      tags: [PageTemplates]
+      operationId: adminListPageTemplates
       x-required-permissions: [page:read]
-      summary: 获取指定页面完整模块模板（含禁用模块）
-      parameters:
-        - name: page
-          in: query
-          required: true
-          schema:
-            type: string
-            enum: [home, blog]
+      summary: 模板管理列表（含子栏目数）
       responses:
         '200':
-          description: 页面模块列表
+          description: 模板列表
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/AdminPageModuleList'
+                $ref: '#/components/schemas/PageTemplateListOut'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
         '422':
           $ref: '#/components/responses/ValidationError'
-    put:
-      tags: [PageModules]
-      operationId: adminSavePageModules
+    post:
+      tags: [PageTemplates]
+      operationId: adminCreatePageTemplate
       x-required-permissions: [page:manage]
-      summary: 整页保存模块模板并触发公开站自动重建
+      summary: 新建模板（可从现有模板复制栏目与内容关联）
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/PageModulesSaveRequest'
+              $ref: '#/components/schemas/PageTemplateInput'
       responses:
-        '200':
-          description: 保存后的模块列表
+        '201':
+          description: 新建后的模板
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/AdminPageModuleList'
+                $ref: '#/components/schemas/PageTemplateOut'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+
+  /api/admin/page-templates/{template_id}:
+    parameters:
+      - name: template_id
+        in: path
+        required: true
+        schema:
+          type: integer
+    patch:
+      tags: [PageTemplates]
+      operationId: adminUpdatePageTemplate
+      x-required-permissions: [page:manage]
+      summary: 编辑模板名称、code 或简介
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PageTemplateUpdate'
+      responses:
+        '200':
+          description: 更新后的模板
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PageTemplateOut'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+    delete:
+      tags: [PageTemplates]
+      operationId: adminDeletePageTemplate
+      x-required-permissions: [page:manage]
+      summary: 删除非当前使用的模板（级联清理子栏目、关联与指向它的导航项）
+      responses:
+        '204':
+          description: 已删除
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+
+  /api/admin/page-templates/{template_id}/activate:
+    parameters:
+      - name: template_id
+        in: path
+        required: true
+        schema:
+          type: integer
+    post:
+      tags: [PageTemplates]
+      operationId: adminActivatePageTemplate
+      x-required-permissions: [page:manage]
+      summary: 设为该主入口位置的当前使用模板
+      responses:
+        '200':
+          description: 当前使用的模板
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PageTemplateOut'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+
+  /api/admin/page-columns:
+    get:
+      tags: [PageColumns]
+      operationId: adminListPageColumns
+      x-required-permissions: [page:read]
+      summary: 子栏目列表（可按模板筛选，含内容关联条数）
+      parameters:
+        - name: template_id
+          in: query
+          required: false
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: 子栏目列表
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PageColumnListOut'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+    post:
+      tags: [PageColumns]
+      operationId: adminCreatePageColumn
+      x-required-permissions: [page:manage]
+      summary: 在指定模板下新建子栏目
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PageColumnInput'
+      responses:
+        '201':
+          description: 新建后的子栏目
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PageColumnOut'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+
+  /api/admin/page-columns/order:
+    post:
+      tags: [PageColumns]
+      operationId: adminOrderPageColumns
+      x-required-permissions: [page:manage]
+      summary: 保存指定模板下子栏目的排列顺序
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OrderedIdsRequest'
+      responses:
+        '200':
+          description: 排序后的子栏目列表
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PageColumnListOut'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+
+  /api/admin/page-columns/{column_id}:
+    parameters:
+      - name: column_id
+        in: path
+        required: true
+        schema:
+          type: integer
+    patch:
+      tags: [PageColumns]
+      operationId: adminUpdatePageColumn
+      x-required-permissions: [page:manage]
+      summary: 编辑子栏目（名称、版式、导语、开关与展示参数）
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PageColumnUpdate'
+      responses:
+        '200':
+          description: 更新后的子栏目
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PageColumnOut'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+    delete:
+      tags: [PageColumns]
+      operationId: adminDeletePageColumn
+      x-required-permissions: [page:manage]
+      summary: 删除子栏目（级联删除其内容关联记录）
+      responses:
+        '204':
+          description: 已删除
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+
+  /api/admin/page-column-items:
+    get:
+      tags: [PageColumnItems]
+      operationId: adminListColumnItems
+      x-required-permissions: [page:read]
+      summary: 指定子栏目的内容关联列表（含公开状态标注）
+      parameters:
+        - name: column_id
+          in: query
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: 内容关联列表
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ColumnItemListOut'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+    post:
+      tags: [PageColumnItems]
+      operationId: adminAddColumnItems
+      x-required-permissions: [page:manage]
+      summary: 向子栏目批量添加指定类型的内容关联（严格校验类型归属）
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ColumnItemAddRequest'
+      responses:
+        '200':
+          description: 添加后的完整内容关联列表
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ColumnItemListOut'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+
+  /api/admin/page-column-items/order:
+    post:
+      tags: [PageColumnItems]
+      operationId: adminOrderColumnItems
+      x-required-permissions: [page:manage]
+      summary: 保存子栏目内容关联顺序
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OrderedIdsRequest'
+      responses:
+        '200':
+          description: 排序后的内容关联列表
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ColumnItemListOut'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+
+  /api/admin/page-column-items/remove:
+    post:
+      tags: [PageColumnItems]
+      operationId: adminRemoveColumnItems
+      x-required-permissions: [page:manage]
+      summary: 批量移除内容关联记录（不删除原内容）
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RemoveItemsRequest'
+      responses:
+        '200':
+          description: 移除结果
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RemovedCountOut'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+
+  /api/admin/site-nav:
+    get:
+      tags: [SiteNav]
+      operationId: adminListSiteNav
+      x-required-permissions: [page:read]
+      summary: 导航项列表（含解析后的跳转地址）
+      responses:
+        '200':
+          description: 导航项列表
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SiteNavItemListOut'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+    post:
+      tags: [SiteNav]
+      operationId: adminCreateSiteNavItem
+      x-required-permissions: [page:manage]
+      summary: 新增导航项（关联内容模板或自定义链接二选一）
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SiteNavItemInput'
+      responses:
+        '201':
+          description: 新增后的导航项
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SiteNavItemOut'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+
+  /api/admin/site-nav/order:
+    post:
+      tags: [SiteNav]
+      operationId: adminOrderSiteNav
+      x-required-permissions: [page:manage]
+      summary: 保存导航顺序
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OrderedIdsRequest'
+      responses:
+        '200':
+          description: 排序后的导航列表
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SiteNavItemListOut'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+
+  /api/admin/site-nav/{item_id}:
+    parameters:
+      - name: item_id
+        in: path
+        required: true
+        schema:
+          type: integer
+    patch:
+      tags: [SiteNav]
+      operationId: adminUpdateSiteNavItem
+      x-required-permissions: [page:manage]
+      summary: 编辑导航项
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SiteNavItemUpdate'
+      responses:
+        '200':
+          description: 更新后的导航项
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SiteNavItemOut'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+    delete:
+      tags: [SiteNav]
+      operationId: adminDeleteSiteNavItem
+      x-required-permissions: [page:manage]
+      summary: 删除导航项
+      responses:
+        '204':
+          description: 已删除
+        '404':
+          $ref: '#/components/responses/NotFound'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
@@ -3215,113 +3689,402 @@ components:
           items:
             $ref: '#/components/schemas/PostSummary'
 
-    PageModuleConfig:
+    SectionConfig:
       type: object
       properties:
-        source:
-          type: [string, 'null']
-        series_id:
-          type: [integer, 'null']
-        series_ids:
-          anyOf:
-            - type: array
-              items:
-                type: integer
-            - type: 'null'
-        mode:
-          type: [string, 'null']
-        category:
-          type: [string, 'null']
-        tag:
-          type: [string, 'null']
-        work_slugs:
-          anyOf:
-            - type: array
-              items:
-                type: string
-            - type: 'null'
+        show_title:
+          type: boolean
         limit:
           type: [integer, 'null']
-        show_intro:
+        show_summary:
           type: boolean
-
-    PageModuleInput:
-      type: object
-      required: [module_type]
-      properties:
-        module_type:
-          type: string
-        title:
+        more_url:
           type: [string, 'null']
-        enabled:
-          type: boolean
-        config:
-          $ref: '#/components/schemas/PageModuleConfig'
+        more_text:
+          type: [string, 'null']
 
-    PageModulesSaveRequest:
+    PageTemplateInput:
       type: object
-      required: [page, items]
+      required: [name, code, page_key]
       properties:
-        page:
+        name:
           type: string
-        items:
-          type: array
-          maxItems: 30
-          items:
-            $ref: '#/components/schemas/PageModuleInput'
+        code:
+          type: string
+        page_key:
+          type: string
+          enum: [home, blog]
+        description:
+          type: [string, 'null']
+        copy_from_id:
+          type: [integer, 'null']
 
-    AdminPageModule:
+    PageTemplateUpdate:
       type: object
-      required: [id, module_type, enabled, sort_order, config, updated_at]
+      properties:
+        name:
+          type: [string, 'null']
+        code:
+          type: [string, 'null']
+        description:
+          type: [string, 'null']
+
+    PageTemplateOut:
+      type: object
+      required: [id, name, code, page_key, description, is_active, column_count, created_at, updated_at]
       properties:
         id:
           type: integer
-        module_type:
+        name:
           type: string
-        title:
+        code:
+          type: string
+        page_key:
+          type: string
+        description:
           type: [string, 'null']
-        enabled:
+        is_active:
           type: boolean
-        sort_order:
+        column_count:
           type: integer
-        config:
-          $ref: '#/components/schemas/PageModuleConfig'
+        created_at:
+          type: string
+          format: date-time
         updated_at:
           type: string
           format: date-time
 
-    PublicPageModule:
+    PageTemplateListOut:
       type: object
-      required: [id, module_type, sort_order, config]
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/PageTemplateOut'
+
+    PageColumnInput:
+      type: object
+      required: [template_id, name, layout_type]
+      properties:
+        template_id:
+          type: integer
+        name:
+          type: string
+        layout_type:
+          type: string
+          enum: [list, grid, hero, nav_cards, post_timeline]
+        description:
+          type: [string, 'null']
+        enabled:
+          type: boolean
+        config:
+          $ref: '#/components/schemas/SectionConfig'
+
+    PageColumnUpdate:
+      type: object
+      properties:
+        name:
+          type: [string, 'null']
+        layout_type:
+          anyOf:
+            - type: string
+              enum: [list, grid, hero, nav_cards, post_timeline]
+            - type: 'null'
+        description:
+          type: [string, 'null']
+        enabled:
+          type: [boolean, 'null']
+        config:
+          anyOf:
+            - $ref: '#/components/schemas/SectionConfig'
+            - type: 'null'
+
+    PageColumnOut:
+      type: object
+      required: [id, template_id, template_name, template_page_key, name, layout_type, description, enabled, sort_order, config, item_count, created_at, updated_at]
       properties:
         id:
           type: integer
-        module_type:
+        template_id:
+          type: integer
+        template_name:
           type: string
-        title:
+        template_page_key:
+          type: string
+        name:
+          type: string
+        layout_type:
+          type: string
+        description:
           type: [string, 'null']
+        enabled:
+          type: boolean
         sort_order:
           type: integer
         config:
-          $ref: '#/components/schemas/PageModuleConfig'
+          $ref: '#/components/schemas/SectionConfig'
+        item_count:
+          type: integer
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
 
-    AdminPageModuleList:
+    PageColumnListOut:
       type: object
       required: [items]
       properties:
         items:
           type: array
           items:
-            $ref: '#/components/schemas/AdminPageModule'
+            $ref: '#/components/schemas/PageColumnOut'
 
-    PublicPageModuleList:
+    ColumnItemAddRequest:
+      type: object
+      required: [column_id, target_type, target_ids]
+      properties:
+        column_id:
+          type: integer
+        target_type:
+          type: string
+          enum: [post, work, series]
+        target_ids:
+          type: array
+          items:
+            type: integer
+
+    OrderedIdsRequest:
+      type: object
+      required: [ids]
+      properties:
+        ids:
+          type: array
+          items:
+            type: integer
+
+    RemoveItemsRequest:
+      type: object
+      required: [ids]
+      properties:
+        ids:
+          type: array
+          items:
+            type: integer
+
+    RemovedCountOut:
+      type: object
+      required: [removed]
+      properties:
+        removed:
+          type: integer
+
+    ColumnItemOut:
+      type: object
+      required: [id, column_id, target_type, target_id, sort_order, title, slug, summary, cover_url, meta, is_public, missing, created_at]
+      properties:
+        id:
+          type: integer
+        column_id:
+          type: integer
+        target_type:
+          type: string
+        target_id:
+          type: integer
+        sort_order:
+          type: integer
+        title:
+          type: string
+        slug:
+          type: [string, 'null']
+        summary:
+          type: [string, 'null']
+        cover_url:
+          type: [string, 'null']
+        meta:
+          type: string
+        is_public:
+          type: boolean
+        missing:
+          type: boolean
+        created_at:
+          type: string
+          format: date-time
+
+    ColumnItemListOut:
       type: object
       required: [items]
       properties:
         items:
           type: array
           items:
-            $ref: '#/components/schemas/PublicPageModule'
+            $ref: '#/components/schemas/ColumnItemOut'
+
+    SiteNavItemInput:
+      type: object
+      required: [label]
+      properties:
+        label:
+          type: string
+        template_id:
+          type: [integer, 'null']
+        url:
+          type: [string, 'null']
+        target_blank:
+          type: boolean
+        enabled:
+          type: boolean
+
+    SiteNavItemUpdate:
+      type: object
+      properties:
+        label:
+          type: [string, 'null']
+        template_id:
+          type: [integer, 'null']
+        url:
+          type: [string, 'null']
+        target_blank:
+          type: [boolean, 'null']
+        enabled:
+          type: [boolean, 'null']
+
+    SiteNavItemOut:
+      type: object
+      required: [id, label, template_id, template_name, url, target_blank, enabled, sort_order, created_at, updated_at]
+      properties:
+        id:
+          type: integer
+        label:
+          type: string
+        template_id:
+          type: [integer, 'null']
+        template_name:
+          type: [string, 'null']
+        url:
+          type: string
+        target_blank:
+          type: boolean
+        enabled:
+          type: boolean
+        sort_order:
+          type: integer
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+
+    SiteNavItemListOut:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/SiteNavItemOut'
+
+    PublicNavItem:
+      type: object
+      required: [label, url, target_blank]
+      properties:
+        label:
+          type: string
+        url:
+          type: string
+        target_blank:
+          type: boolean
+
+    PublicNavigationOut:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/PublicNavItem'
+
+    PublicTemplateBrief:
+      type: object
+      required: [code, name]
+      properties:
+        code:
+          type: string
+        name:
+          type: string
+
+    PublicTemplateBriefList:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/PublicTemplateBrief'
+
+    PublicSectionItem:
+      type: object
+      required: [target_type, id, slug, title, url, cover_url, summary, meta]
+      properties:
+        target_type:
+          type: string
+        id:
+          type: integer
+        slug:
+          type: string
+        title:
+          type: string
+        url:
+          type: string
+        cover_url:
+          type: [string, 'null']
+        summary:
+          type: [string, 'null']
+        meta:
+          type: string
+
+    PublicSectionOut:
+      type: object
+      required: [id, layout_type, name, description, config, items]
+      properties:
+        id:
+          type: integer
+        layout_type:
+          type: string
+        name:
+          type: string
+        description:
+          type: [string, 'null']
+        config:
+          $ref: '#/components/schemas/SectionConfig'
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/PublicSectionItem'
+
+    PublicPageLayoutOut:
+      type: object
+      required: [template_id, template_code, template_name, template_description, page_key, url, sections]
+      properties:
+        template_id:
+          type: integer
+        template_code:
+          type: string
+        template_name:
+          type: string
+        template_description:
+          type: [string, 'null']
+        page_key:
+          type: string
+        url:
+          type: string
+        sections:
+          type: array
+          items:
+            $ref: '#/components/schemas/PublicSectionOut'
 
     PostUpdate:
       $ref: '#/components/schemas/PostInput'
@@ -3923,6 +4686,8 @@ components:
         - storage.update
         - storage.test
         - page_modules.update
+        - column_items.update
+        - site_nav.update
 
     RoleRef:
       type: object

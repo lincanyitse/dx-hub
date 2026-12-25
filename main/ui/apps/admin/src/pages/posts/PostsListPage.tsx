@@ -357,8 +357,8 @@ export function PostsListPage() {
                         + 新建本章
                       </Link>
                     </MenuAction>
-                    <Link className="btn btn--sm" to={`/page-modules?page=home&add=series_chapters&series_id=${selectedSeries.id}`}>
-                      在页面模板中展示
+                    <Link className="btn btn--sm" to={`/column-contents?import_series=${encodeURIComponent(selectedSeries.slug)}`}>
+                      关联到页面栏目
                     </Link>
                     <a className="btn btn--sm" href={`/blog/series/${selectedSeries.slug}/`} rel="noopener noreferrer" target="_blank">
                       公开页 ↗

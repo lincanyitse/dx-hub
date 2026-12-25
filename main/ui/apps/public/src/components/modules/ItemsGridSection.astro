@@ -1,0 +1,39 @@
+---
+import type { PublicSectionOut } from '@dx-hub/api'
+
+import WorkCover from '@/components/WorkCover.astro'
+
+interface Props {
+  section: PublicSectionOut
+  placeholder: string
+}
+const { section, placeholder } = Astro.props
+const cfg = section.config
+const showTitle = cfg.show_title !== false
+const moreUrl = cfg.more_url ?? null
+const moreText = cfg.more_text || '查看全部 →'
+---
+
+<section class="dx-wrap pt-12 pb-10" aria-label={section.name}>
+  {showTitle || moreUrl ? (
+    <div class="flex flex-wrap items-end justify-between gap-4 border-b border-line pb-4">
+      {showTitle ? <h2 class="font-display text-[1.625rem] leading-tight font-medium m-0">{section.name}</h2> : <span />}
+      {moreUrl ? (
+        <a class="text-[0.875rem] no-underline hover:underline" href={moreUrl}>
+          {moreText}
+        </a>
+      ) : null}
+    </div>
+  ) : null}
+  {section.description ? <p class="mt-3 text-[0.9375rem] text-ink-muted m-0">{section.description}</p> : null}
+  <div class="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-10 mt-6">
+    {section.items.map((item, i) => (
+      <a class="group no-underline flex flex-col gap-3.5" href={item.url}>
+        <WorkCover src={item.cover_url} alt={item.title} placeholder={placeholder} eager={i < 2} />
+        <h3 class="font-display text-[1.375rem] leading-tight font-medium m-0 group-hover:text-accent">{item.title}</h3>
+        {cfg.show_summary && item.summary ? <p class="text-[0.875rem] text-ink-muted m-0 line-clamp-2">{item.summary}</p> : null}
+        {item.meta ? <p class="text-[0.8125rem] text-ink-muted m-0">{item.meta}</p> : null}
+      </a>
+    ))}
+  </div>
+</section>

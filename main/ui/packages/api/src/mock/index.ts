@@ -13,6 +13,7 @@ import {
 } from '../client'
 import type {
   Category,
+  ColumnItemOut,
   CurrentUser,
   DictItemInput,
   DictTypeInput,
@@ -24,6 +25,8 @@ import type {
   MenuInput,
   NavigationTree,
   OperationLog,
+  PageColumnOut,
+  PageTemplateOut,
   PermissionCode,
   PostCreate,
   PostDetail,
@@ -35,6 +38,8 @@ import type {
   ResumeDetail,
   ResumeUpdate,
   RoleInput,
+  SectionConfig,
+  SiteNavItemOut,
   StorageSettingsInput,
   StorageSettingsOut,
   SystemVarCreate,
@@ -53,7 +58,7 @@ import { authMe } from './fixtures/auth.me'
 import { authMeEditor } from './fixtures/auth.me.editor'
 import { logsList } from './fixtures/logs.list'
 import { mediaList } from './fixtures/media.list'
-import { buildDefaultAdminModules } from './fixtures/page-modules'
+import { CONTENT_LAYOUTS, isSafeUrl, NATIVE_LAYOUT_PAGES, resolveTemplateUrl, sectionConfig } from './fixtures/page-templates'
 import { MOCK_BRAND, MOCK_SITE_SETTINGS } from './runtime'
 import { loadStore, persist, staticData } from './store'
 import { page } from './util'
@@ -227,6 +232,114 @@ export function createMockClient(options: ClientOptions): AdminClient {
     const forced = sessionStorage.getItem('dxh.mock.role')
     const isEditor = forced === 'editor' || (!forced && req.email.toLowerCase().startsWith('editor'))
     return clone(isEditor ? authMeEditor : authMe)
+  }
+
+  const nextId = (rows: { id: number }[]) => Math.max(0, ...rows.map((x) => x.id)) + 1
+
+  const tplOut = (t: PageTemplateOut): PageTemplateOut => ({
+    ...clone(t),
+    column_count: store.pageColumns.filter((c) => c.template_id === t.id).length,
+  })
+
+  const colOut = (c: PageColumnOut): PageColumnOut => {
+    const tpl = store.pageTemplates.find((t) => t.id === c.template_id)
+    return {
+      ...clone(c),
+      template_name: tpl?.name ?? '',
+      template_page_key: tpl?.page_key ?? 'home',
+      item_count: store.pageColumnItems.filter((ci) => ci.column_id === c.id).length,
+    }
+  }
+
+  const targetInfo = (
+    targetType: string,
+    targetId: number,
+  ): { title: string; slug: string | null; summary: string | null; cover_url: string | null; meta: string; is_public: boolean; missing: boolean } => {
+    if (targetType === 'post') {
+      const p = store.posts.find((x) => x.id === targetId)
+      if (!p) return { title: '（原内容已删除）', slug: null, summary: null, cover_url: null, meta: '', is_public: false, missing: true }
+      const isPublic = p.status === 'published' && !!p.published_at && new Date(p.published_at) <= new Date()
+      const meta = [p.category?.name ?? '', (p.published_at ?? '').slice(0, 10)].filter(Boolean).join(' · ')
+      return {
+        title: p.title,
+        slug: p.slug,
+        summary: p.seo_description ?? (p.body_md ? p.body_md.slice(0, 120) : null),
+        cover_url: p.cover_url ?? null,
+        meta,
+        is_public: isPublic,
+        missing: false,
+      }
+    }
+    if (targetType === 'work') {
+      const w = store.works.find((x) => x.id === targetId)
+      if (!w) return { title: '（原内容已删除）', slug: null, summary: null, cover_url: null, meta: '', is_public: false, missing: true }
+      const isPublic = w.status === 'published' && (!w.published_at || new Date(w.published_at) <= new Date())
+      const meta = [
+        w.year ? String(w.year) : '',
+        w.tags
+          .slice(0, 3)
+          .map((t) => t.name)
+          .join(' · '),
+      ]
+        .filter(Boolean)
+        .join(' · ')
+      return { title: w.title, slug: w.slug, summary: w.summary ?? null, cover_url: w.cover_url ?? null, meta, is_public: isPublic, missing: false }
+    }
+    const ser = store.series.find((x) => x.id === targetId)
+    if (!ser) return { title: '（原内容已删除）', slug: null, summary: null, cover_url: null, meta: '', is_public: false, missing: true }
+    const count = store.posts.filter((x) => x.series_id === ser.id && x.status === 'published' && (!x.published_at || new Date(x.published_at) <= new Date())).length
+    return {
+      title: ser.title,
+      slug: ser.slug,
+      summary: ser.summary ?? null,
+      cover_url: ser.cover_url ?? null,
+      meta: `${ser.status === 'completed' ? '已完结' : '连载中'} · ${count} 章`,
+      is_public: count > 0,
+      missing: false,
+    }
+  }
+
+  const itemOut = (ci: ColumnItemOut): ColumnItemOut => ({ ...clone(ci), ...targetInfo(ci.target_type, ci.target_id) })
+
+  const colItemsOut = (columnId: number): ColumnItemOut[] =>
+    store.pageColumnItems
+      .filter((ci) => ci.column_id === columnId)
+      .sort((a, b) => a.sort_order - b.sort_order || a.id - b.id)
+      .map(itemOut)
+
+  const navOut = (n: SiteNavItemOut): SiteNavItemOut => {
+    const tpl = n.template_id != null ? store.pageTemplates.find((t) => t.id === n.template_id) : undefined
+    return { ...clone(n), template_name: tpl?.name ?? null, url: tpl ? resolveTemplateUrl(tpl) : (n.url ?? '/') }
+  }
+
+  const sortedNavOut = () =>
+    store.siteNav
+      .slice()
+      .sort((a, b) => a.sort_order - b.sort_order || a.id - b.id)
+      .map(navOut)
+
+  const checkSectionConfig = (cfg?: Partial<SectionConfig> | null) => {
+    if (!cfg) return
+    if (cfg.more_url != null && !isSafeUrl(cfg.more_url)) throw new ApiError(422, 'more_url 必须是站内路径或 http(s) 链接')
+    if (cfg.limit != null && (cfg.limit < 1 || cfg.limit > 50)) throw new ApiError(422, 'limit 需在 1-50 之间')
+  }
+
+  const validateLayout = (layoutType: string, pageKey: string, siblings: PageColumnOut[], excludeId?: number) => {
+    const nativePage = NATIVE_LAYOUT_PAGES[layoutType]
+    if (nativePage && nativePage !== pageKey) throw new ApiError(422, '该原生版式不适用于所选模板位置')
+    if (nativePage && siblings.some((c) => c.layout_type === layoutType && c.id !== excludeId)) {
+      throw new ApiError(422, '同一种原生版式在同一模板内最多添加一个')
+    }
+  }
+
+  const normalizeTarget = (templateId: number | null | undefined, url: string | null | undefined): [number | null, string | null] => {
+    if ((templateId == null) === (url == null)) throw new ApiError(422, '导航需二选一：关联内容模板，或填写自定义链接')
+    if (templateId != null) {
+      if (!store.pageTemplates.some((t) => t.id === templateId)) throw new ApiError(422, '关联的内容模板不存在')
+      return [templateId, null]
+    }
+    if (!url || !isSafeUrl(url)) throw new ApiError(422, '链接必须以单个 / 或 http(s):// 开头')
+    return [null, url.trim()]
   }
 
   return {
@@ -1122,60 +1235,341 @@ export function createMockClient(options: ClientOptions): AdminClient {
       return delay({ updated: items.length, items: clone(items) })
     },
 
-    async listPageModules(page) {
+    async listPageTemplates() {
       requirePerm('page:read')
-      if (!store.pageModules.some((m) => m.page_key === page)) {
-        const startId = Math.max(0, ...store.pageModules.map((m) => m.id)) + 1
-        for (const m of buildDefaultAdminModules(page, startId)) store.pageModules.push({ ...m, page_key: page })
-        persist(store)
-      }
-      const rows = store.pageModules
-        .filter((m) => m.page_key === page)
-        .sort((a, b) => a.sort_order - b.sort_order || a.id - b.id)
-        .map((m) => ({ id: m.id, module_type: m.module_type, title: m.title, enabled: m.enabled, sort_order: m.sort_order, config: m.config, updated_at: m.updated_at }))
-      return delay({ items: clone(rows) })
+      return delay(
+        store.pageTemplates
+          .slice()
+          .sort((a, b) => a.page_key.localeCompare(b.page_key) || a.id - b.id)
+          .map(tplOut),
+      )
     },
 
-    async savePageModules(body) {
+    async createPageTemplate(body) {
       requirePerm('page:manage')
-      if (body.page !== 'home' && body.page !== 'blog') throw new ApiError(422, 'page 只能是 home 或 blog')
-      const nativePages: Record<string, string> = { hero: 'home', nav_cards: 'home', post_timeline: 'blog' }
-      const seenNative = new Set<string>()
-      for (const item of body.items) {
-        const cfg = item.config ?? {}
-        const allowed = nativePages[item.module_type] ? [nativePages[item.module_type]] : ['home', 'blog']
-        if (!allowed.includes(body.page)) throw new ApiError(422, `模块「${item.module_type}」不适用于该页面`)
-        if (nativePages[item.module_type]) {
-          if (seenNative.has(item.module_type)) throw new ApiError(422, `模块「${item.module_type}」在同一页面最多添加一个`)
-          seenNative.add(item.module_type)
-        }
-        if (item.module_type === 'series_chapters' && !cfg.series_id) throw new ApiError(422, '专栏章节模块必须选择专栏')
-        if (item.module_type === 'post_list' && cfg.source === 'category' && !cfg.category) throw new ApiError(422, '按分类展示文章时必须选择分类')
-        if (item.module_type === 'post_list' && cfg.source === 'tag' && !cfg.tag) throw new ApiError(422, '按标签展示文章时必须选择标签')
-        if (item.module_type === 'work_list' && cfg.source === 'tag' && !cfg.tag) throw new ApiError(422, '按标签展示作品时必须选择标签')
-      }
-      let nextId = Math.max(0, ...store.pageModules.map((m) => m.id)) + 1
+      const code = body.code.trim()
+      if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(code) || code.length < 2) throw new ApiError(422, 'code 格式不正确')
+      if (store.pageTemplates.some((t) => t.code === code)) throw new ApiError(409, '模板标识 code 已存在')
+      const source = body.copy_from_id != null ? store.pageTemplates.find((t) => t.id === body.copy_from_id) : null
+      if (body.copy_from_id != null && !source) throw new ApiError(404, '源模板不存在')
+
       const ts = now()
-      store.pageModules = store.pageModules.filter((m) => m.page_key !== body.page)
-      body.items.forEach((item, index) => {
-        store.pageModules.push({
-          id: nextId++,
-          page_key: body.page,
-          module_type: item.module_type,
-          title: item.title?.trim() || null,
-          enabled: item.enabled ?? true,
-          sort_order: index,
-          config: { ...item.config },
-          updated_at: ts,
-        })
-      })
-      log('page_modules.update', 'page_modules', body.page, `更新页面模板：${body.page}（${body.items.length} 个模块）`)
+      const id = nextId(store.pageTemplates)
+      const tpl: PageTemplateOut = {
+        id,
+        name: body.name.trim(),
+        code,
+        page_key: body.page_key,
+        description: body.description ?? null,
+        is_active: false,
+        column_count: 0,
+        created_at: ts,
+        updated_at: ts,
+      }
+      store.pageTemplates.push(tpl)
+
+      let nextColId = nextId(store.pageColumns)
+      let nextItemId = nextId(store.pageColumnItems)
+      if (source) {
+        const srcCols = store.pageColumns.filter((c) => c.template_id === source.id).sort((a, b) => a.sort_order - b.sort_order)
+        for (const sc of srcCols) {
+          const nc: PageColumnOut = { ...colOut(sc), id: nextColId++, template_id: id, created_at: ts, updated_at: ts }
+          store.pageColumns.push(nc)
+          const srcItems = store.pageColumnItems.filter((ci) => ci.column_id === sc.id).sort((a, b) => a.sort_order - b.sort_order)
+          for (const si of srcItems) {
+            store.pageColumnItems.push({ ...itemOut(si), id: nextItemId++, column_id: nc.id, created_at: ts })
+          }
+        }
+      }
+      log('page_modules.update', 'page_template', String(id), source ? `复制模板「${source.name}」新建「${tpl.name}」` : `新建模板「${tpl.name}」`)
       persist(store)
-      const rows = store.pageModules
-        .filter((m) => m.page_key === body.page)
-        .sort((a, b) => a.sort_order - b.sort_order || a.id - b.id)
-        .map((m) => ({ id: m.id, module_type: m.module_type, title: m.title, enabled: m.enabled, sort_order: m.sort_order, config: m.config, updated_at: m.updated_at }))
-      return delay({ items: clone(rows) })
+      return delay(tplOut(tpl))
+    },
+
+    async updatePageTemplate(id, body) {
+      requirePerm('page:manage')
+      const tpl = store.pageTemplates.find((t) => t.id === id)
+      if (!tpl) throw new ApiError(404, '模板不存在')
+      if (body.code != null) {
+        const code = body.code.trim()
+        if (store.pageTemplates.some((t) => t.id !== id && t.code === code)) throw new ApiError(409, '模板标识 code 已存在')
+        tpl.code = code
+      }
+      if (body.name != null) tpl.name = body.name.trim()
+      if ('description' in body) tpl.description = body.description ?? null
+      tpl.updated_at = now()
+      log('page_modules.update', 'page_template', String(id), `编辑模板「${tpl.name}」`)
+      persist(store)
+      return delay(tplOut(tpl))
+    },
+
+    async activatePageTemplate(id) {
+      requirePerm('page:manage')
+      const tpl = store.pageTemplates.find((t) => t.id === id)
+      if (!tpl) throw new ApiError(404, '模板不存在')
+      for (const other of store.pageTemplates) {
+        if (other.page_key === tpl.page_key && other.id !== id) other.is_active = false
+      }
+      tpl.is_active = true
+      tpl.updated_at = now()
+      log('page_modules.update', 'page_template', String(id), `切换当前使用模板为「${tpl.name}」`)
+      persist(store)
+      return delay(tplOut(tpl))
+    },
+
+    async deletePageTemplate(id) {
+      requirePerm('page:manage')
+      const tpl = store.pageTemplates.find((t) => t.id === id)
+      if (!tpl) throw new ApiError(404, '模板不存在')
+      if (tpl.is_active) throw new ApiError(409, '当前使用中的模板不可删除，请先将其他模板设为当前使用')
+      const colIds = new Set(store.pageColumns.filter((c) => c.template_id === id).map((c) => c.id))
+      store.pageColumnItems = store.pageColumnItems.filter((ci) => !colIds.has(ci.column_id))
+      store.pageColumns = store.pageColumns.filter((c) => c.template_id !== id)
+      store.siteNav = store.siteNav.filter((n) => n.template_id !== id)
+      store.pageTemplates = store.pageTemplates.filter((t) => t.id !== id)
+      log('page_modules.update', 'page_template', String(id), `删除模板「${tpl.name}」`)
+      persist(store)
+      return delay(undefined)
+    },
+
+    async listPageColumns(templateId?: number) {
+      requirePerm('page:read')
+      if (templateId != null && !store.pageTemplates.some((t) => t.id === templateId)) throw new ApiError(404, '模板不存在')
+      return delay(
+        store.pageColumns
+          .filter((c) => (templateId == null ? true : c.template_id === templateId))
+          .sort((a, b) => a.template_id - b.template_id || a.sort_order - b.sort_order || a.id - b.id)
+          .map(colOut),
+      )
+    },
+
+    async createPageColumn(body) {
+      requirePerm('page:manage')
+      const tpl = store.pageTemplates.find((t) => t.id === body.template_id)
+      if (!tpl) throw new ApiError(404, '模板不存在')
+      const siblings = store.pageColumns.filter((c) => c.template_id === tpl.id)
+      validateLayout(body.layout_type, tpl.page_key, siblings)
+      checkSectionConfig(body.config)
+      const ts = now()
+      const row: PageColumnOut = {
+        id: nextId(store.pageColumns),
+        template_id: tpl.id,
+        template_name: tpl.name,
+        template_page_key: tpl.page_key,
+        name: body.name.trim(),
+        layout_type: body.layout_type,
+        description: body.description ?? null,
+        enabled: body.enabled ?? true,
+        sort_order: Math.max(-1, ...siblings.map((c) => c.sort_order)) + 1,
+        config: sectionConfig(body.config),
+        item_count: 0,
+        created_at: ts,
+        updated_at: ts,
+      }
+      store.pageColumns.push(row)
+      log('page_modules.update', 'page_column', String(row.id), `新建子栏目「${row.name}」`)
+      persist(store)
+      return delay(colOut(row))
+    },
+
+    async orderPageColumns(ids) {
+      requirePerm('page:manage')
+      const rows = ids.map((id) => store.pageColumns.find((c) => c.id === id))
+      if (rows.some((r) => !r) || new Set(ids).size !== ids.length) throw new ApiError(422, '排序列表无效，请刷新后重试')
+      const valid = rows as PageColumnOut[]
+      const tids = new Set(valid.map((r) => r.template_id))
+      if (tids.size !== 1) throw new ApiError(422, '排序列表必须属于同一模板')
+      const tid = valid[0].template_id
+      const allIds = store.pageColumns.filter((c) => c.template_id === tid).map((c) => c.id)
+      if (allIds.length !== ids.length || allIds.some((id) => !ids.includes(id))) throw new ApiError(422, '排序列表与当前栏目不一致')
+      ids.forEach((id, idx) => {
+        const row = store.pageColumns.find((c) => c.id === id)!
+        row.sort_order = idx
+        row.updated_at = now()
+      })
+      log('page_modules.update', 'page_template', String(tid), '调整子栏目顺序')
+      persist(store)
+      return delay(
+        store.pageColumns
+          .filter((c) => c.template_id === tid)
+          .sort((a, b) => a.sort_order - b.sort_order)
+          .map(colOut),
+      )
+    },
+
+    async updatePageColumn(id, body) {
+      requirePerm('page:manage')
+      const row = store.pageColumns.find((c) => c.id === id)
+      if (!row) throw new ApiError(404, '子栏目不存在')
+      const tpl = store.pageTemplates.find((t) => t.id === row.template_id)!
+      if (body.layout_type != null && body.layout_type !== row.layout_type) {
+        const siblings = store.pageColumns.filter((c) => c.template_id === row.template_id)
+        validateLayout(body.layout_type, tpl.page_key, siblings, id)
+        row.layout_type = body.layout_type
+      }
+      if (body.name != null) row.name = body.name.trim()
+      if ('description' in body) row.description = body.description ?? null
+      if (body.enabled != null) row.enabled = body.enabled
+      if (body.config != null) {
+        checkSectionConfig(body.config)
+        row.config = sectionConfig(body.config)
+      }
+      row.updated_at = now()
+      log('page_modules.update', 'page_column', String(id), `编辑子栏目「${row.name}」`)
+      persist(store)
+      return delay(colOut(row))
+    },
+
+    async deletePageColumn(id) {
+      requirePerm('page:manage')
+      const row = store.pageColumns.find((c) => c.id === id)
+      if (!row) throw new ApiError(404, '子栏目不存在')
+      store.pageColumns = store.pageColumns.filter((c) => c.id !== id)
+      store.pageColumnItems = store.pageColumnItems.filter((ci) => ci.column_id !== id)
+      log('page_modules.update', 'page_column', String(id), `删除子栏目「${row.name}」`)
+      persist(store)
+      return delay(undefined)
+    },
+
+    async listColumnItems(columnId) {
+      requirePerm('page:read')
+      if (!store.pageColumns.some((c) => c.id === columnId)) throw new ApiError(404, '子栏目不存在')
+      return delay(colItemsOut(columnId))
+    },
+
+    async addColumnItems(body) {
+      requirePerm('page:manage')
+      const col = store.pageColumns.find((c) => c.id === body.column_id)
+      if (!col) throw new ApiError(404, '子栏目不存在')
+      if (!CONTENT_LAYOUTS.includes(col.layout_type)) throw new ApiError(422, '原生栏目由系统自动取数，无需添加内容关联')
+      const dedup = Array.from(new Set(body.target_ids))
+      const table = body.target_type === 'post' ? store.posts : body.target_type === 'work' ? store.works : store.series
+      const missing = dedup.filter((tid) => !table.some((row) => row.id === tid))
+      if (missing.length) throw new ApiError(422, `所选内容不存在或不属于所选类型：${missing.slice(0, 5).join(',')}`)
+
+      const existingIds = new Set(store.pageColumnItems.filter((ci) => ci.column_id === col.id && ci.target_type === body.target_type).map((ci) => ci.target_id))
+      const toAdd = dedup.filter((tid) => !existingIds.has(tid))
+      let maxOrder = Math.max(-1, ...store.pageColumnItems.filter((ci) => ci.column_id === col.id).map((ci) => ci.sort_order))
+      let nextItemId = nextId(store.pageColumnItems)
+      const ts = now()
+      for (const tid of toAdd) {
+        const base: ColumnItemOut = {
+          id: nextItemId++,
+          column_id: col.id,
+          target_type: body.target_type,
+          target_id: tid,
+          sort_order: ++maxOrder,
+          title: '',
+          slug: null,
+          summary: null,
+          cover_url: null,
+          meta: '',
+          is_public: false,
+          missing: false,
+          created_at: ts,
+        }
+        store.pageColumnItems.push(base)
+      }
+      log('column_items.update', 'page_column', String(col.id), `向栏目「${col.name}」添加 ${toAdd.length} 条关联`)
+      persist(store)
+      return delay(colItemsOut(col.id))
+    },
+
+    async orderColumnItems(ids) {
+      requirePerm('page:manage')
+      const rows = ids.map((id) => store.pageColumnItems.find((ci) => ci.id === id))
+      if (rows.some((r) => !r) || new Set(ids).size !== ids.length) throw new ApiError(422, '排序列表无效')
+      const valid = rows as ColumnItemOut[]
+      const colIds = new Set(valid.map((r) => r.column_id))
+      if (colIds.size !== 1) throw new ApiError(422, '排序列表必须属于同一栏目')
+      const columnId = valid[0].column_id
+      const allIds = store.pageColumnItems.filter((ci) => ci.column_id === columnId).map((ci) => ci.id)
+      if (allIds.length !== ids.length || allIds.some((id) => !ids.includes(id))) throw new ApiError(422, '排序列表与当前关联不一致')
+      ids.forEach((id, idx) => {
+        store.pageColumnItems.find((ci) => ci.id === id)!.sort_order = idx
+      })
+      log('column_items.update', 'page_column', String(columnId), '调整内容关联顺序')
+      persist(store)
+      return delay(colItemsOut(columnId))
+    },
+
+    async removeColumnItems(ids) {
+      requirePerm('page:manage')
+      const before = store.pageColumnItems.length
+      const set = new Set(ids)
+      store.pageColumnItems = store.pageColumnItems.filter((ci) => !set.has(ci.id))
+      const removed = before - store.pageColumnItems.length
+      log('column_items.update', 'page_column', null, `移除 ${removed} 条内容关联`)
+      persist(store)
+      return delay(removed)
+    },
+
+    async listSiteNav() {
+      requirePerm('page:read')
+      return delay(sortedNavOut())
+    },
+
+    async createSiteNavItem(body) {
+      requirePerm('page:manage')
+      const [tid, url] = normalizeTarget(body.template_id, body.url)
+      const ts = now()
+      const row: SiteNavItemOut = {
+        id: nextId(store.siteNav),
+        label: body.label.trim(),
+        template_id: tid,
+        template_name: null,
+        url: url ?? '',
+        target_blank: body.target_blank ?? false,
+        enabled: body.enabled ?? true,
+        sort_order: Math.max(-1, ...store.siteNav.map((n) => n.sort_order)) + 1,
+        created_at: ts,
+        updated_at: ts,
+      }
+      store.siteNav.push(row)
+      log('site_nav.update', 'site_nav_item', String(row.id), `新增导航项「${row.label}」`)
+      persist(store)
+      return delay(navOut(row))
+    },
+
+    async orderSiteNav(ids) {
+      requirePerm('page:manage')
+      const allIds = store.siteNav.map((n) => n.id)
+      if (ids.length !== allIds.length || allIds.some((id) => !ids.includes(id))) throw new ApiError(422, '排序列表与当前导航不一致')
+      ids.forEach((id, idx) => {
+        store.siteNav.find((n) => n.id === id)!.sort_order = idx
+      })
+      log('site_nav.update', 'site_nav_item', null, '调整导航顺序')
+      persist(store)
+      return delay(sortedNavOut())
+    },
+
+    async updateSiteNavItem(id, body) {
+      requirePerm('page:manage')
+      const row = store.siteNav.find((n) => n.id === id)
+      if (!row) throw new ApiError(404, '导航项不存在')
+      let tid = 'template_id' in body ? (body.template_id ?? null) : row.template_id
+      let url = 'url' in body ? (body.url ?? null) : row.url
+      if ('template_id' in body && !('url' in body) && body.template_id != null) url = null
+      else if ('url' in body && !('template_id' in body) && body.url != null) tid = null
+      const [ntid, nu] = normalizeTarget(tid, url)
+      row.template_id = ntid
+      row.url = nu ?? ''
+      if (body.label != null) row.label = body.label.trim()
+      if (body.target_blank != null) row.target_blank = body.target_blank
+      if (body.enabled != null) row.enabled = body.enabled
+      row.updated_at = now()
+      log('site_nav.update', 'site_nav_item', String(id), `编辑导航项「${row.label}」`)
+      persist(store)
+      return delay(navOut(row))
+    },
+
+    async deleteSiteNavItem(id) {
+      requirePerm('page:manage')
+      if (!store.siteNav.some((n) => n.id === id)) throw new ApiError(404, '导航项不存在')
+      store.siteNav = store.siteNav.filter((n) => n.id !== id)
+      log('site_nav.update', 'site_nav_item', String(id), '删除导航项')
+      persist(store)
+      return delay(undefined)
     },
 
     // ---- menus ----

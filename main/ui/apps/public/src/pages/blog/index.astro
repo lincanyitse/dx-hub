@@ -1,9 +1,10 @@
 ---
-import PageModules from '@/components/modules/PageModules.astro'
+import SectionsRenderer from '@/components/modules/SectionsRenderer.astro'
 import BaseLayout from '@/layouts/BaseLayout.astro'
-import { getVars } from '@/lib/client'
+import { getVars, publicClient } from '@/lib/client'
 
 const { t } = await getVars()
+const layout = await (await publicClient()).getPageLayout({ page: 'blog' })
 ---
 
 <BaseLayout title={t('blog.title')}>
@@ -16,5 +17,5 @@ const { t } = await getVars()
       </div>
     </div>
   </div>
-  <PageModules page="blog" />
+  <SectionsRenderer layout={layout} />
 </BaseLayout>

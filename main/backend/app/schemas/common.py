@@ -139,6 +139,8 @@ LOG_ACTIONS = (
     "storage.update",
     "storage.test",
     "page_modules.update",
+    "column_items.update",
+    "site_nav.update",
 )
 
 PermissionCode = Literal[ALL_PERMISSION_CODES]  # type: ignore[valid-type]

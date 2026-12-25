@@ -1,12 +1,12 @@
 ---
-import PageModules from '@/components/modules/PageModules.astro'
+import SectionsRenderer from '@/components/modules/SectionsRenderer.astro'
 import BaseLayout from '@/layouts/BaseLayout.astro'
 import { getOptionalDefaultResume, getVars, publicClient } from '@/lib/client'
 import { SITE_URL } from '@/lib/env'
 import { personJsonLd, websiteJsonLd } from '@/lib/seo'
 
 const { t } = await getVars()
-const resume = await getOptionalDefaultResume(await publicClient())
+const [resume, layout] = await Promise.all([getOptionalDefaultResume(await publicClient()), (await publicClient()).getPageLayout({ page: 'home' })])
 const github = t('footer.github_url')
 const jsonLd = [
   websiteJsonLd(t('site.name'), SITE_URL, t('site.description')),
@@ -22,5 +22,5 @@ const jsonLd = [
 ---
 
 <BaseLayout brandFirst title={t('home.title')} jsonLd={jsonLd}>
-  <PageModules page="home" />
+  <SectionsRenderer layout={layout} />
 </BaseLayout>

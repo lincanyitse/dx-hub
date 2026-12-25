@@ -432,17 +432,67 @@ class SiteBuildRun(Base):
     fingerprint: Mapped[str | None] = mapped_column(String(64))
 
 
-class PageModule(TimestampMixin, Base):
-    __tablename__ = "page_modules"
+class PageTemplate(TimestampMixin, Base):
+    __tablename__ = "page_templates"
     __table_args__ = (
-        CheckConstraint("page_key IN ('home','blog')", name="page_modules_page_key_check"),
-        Index("ix_page_modules_page_sort", "page_key", "sort_order"),
+        CheckConstraint("page_key IN ('home','blog')", name="page_templates_page_key_check"),
+        Index("ux_page_templates_active", "page_key", unique=True, postgresql_where=text("is_active")),
     )
 
     id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str] = mapped_column(String(80))
+    code: Mapped[str] = mapped_column(String(80), unique=True)
     page_key: Mapped[str] = mapped_column(String(16))
-    module_type: Mapped[str] = mapped_column(String(32))
-    title: Mapped[str | None] = mapped_column(String(80))
+    description: Mapped[str | None] = mapped_column(Text)
+    is_active: Mapped[bool] = mapped_column(Boolean, default=False, server_default=text("false"))
+
+
+class PageColumn(TimestampMixin, Base):
+    __tablename__ = "page_columns"
+    __table_args__ = (
+        CheckConstraint("layout_type IN ('list','grid','hero','nav_cards','post_timeline')", name="page_columns_layout_check"),
+        Index("ix_page_columns_template_sort", "template_id", "sort_order"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    template_id: Mapped[int] = mapped_column(ForeignKey("page_templates.id", ondelete="CASCADE"), index=True)
+    name: Mapped[str] = mapped_column(String(80))
+    layout_type: Mapped[str] = mapped_column(String(32))
+    description: Mapped[str | None] = mapped_column(String(300))
     enabled: Mapped[bool] = mapped_column(Boolean, default=True, server_default=text("true"))
     sort_order: Mapped[int] = mapped_column(Integer, default=0)
     config: Mapped[dict] = mapped_column(JSON, default=dict, server_default=text("'{}'::json"))
+
+
+class PageColumnItem(TimestampMixin, Base):
+    __tablename__ = "page_column_items"
+    __table_args__ = (
+        UniqueConstraint("column_id", "target_type", "target_id", name="ux_page_column_items_target"),
+        CheckConstraint("target_type IN ('post','work','series')", name="page_column_items_type_check"),
+        Index("ix_page_column_items_column_sort", "column_id", "sort_order"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    column_id: Mapped[int] = mapped_column(ForeignKey("page_columns.id", ondelete="CASCADE"), index=True)
+    target_type: Mapped[str] = mapped_column(String(16))
+    target_id: Mapped[int] = mapped_column(Integer)
+    sort_order: Mapped[int] = mapped_column(Integer, default=0)
+
+
+class SiteNavItem(TimestampMixin, Base):
+    __tablename__ = "site_nav_items"
+    __table_args__ = (
+        CheckConstraint(
+            "(template_id IS NOT NULL AND url IS NULL) OR (template_id IS NULL AND url IS NOT NULL)",
+            name="site_nav_target_check",
+        ),
+        Index("ix_site_nav_items_sort", "sort_order", "id"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    label: Mapped[str] = mapped_column(String(40))
+    template_id: Mapped[int | None] = mapped_column(ForeignKey("page_templates.id", ondelete="CASCADE"), index=True)
+    url: Mapped[str | None] = mapped_column(String(300))
+    target_blank: Mapped[bool] = mapped_column(Boolean, default=False, server_default=text("false"))
+    enabled: Mapped[bool] = mapped_column(Boolean, default=True, server_default=text("true"))
+    sort_order: Mapped[int] = mapped_column(Integer, default=0)
