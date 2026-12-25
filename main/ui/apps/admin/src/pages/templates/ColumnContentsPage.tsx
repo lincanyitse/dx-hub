@@ -5,6 +5,7 @@ import type { ColumnItemOut, PageColumnOut } from '@dx-hub/api'
 
 import { ColumnItemPickerDialog } from './ColumnItemPickerDialog'
 import { isNativeLayout, LAYOUT_TYPE_LABELS, moveItem, TARGET_TYPE_LABELS, targetAdminLink } from './templateUi'
+import { TreeGroup } from './TreeGroup'
 import { MenuAction } from '@/auth/guards'
 import { useAuth } from '@/auth/useAuth'
 import { ConfirmDialog } from '@/components/ConfirmDialog'
@@ -22,14 +23,12 @@ export function ColumnContentsPage() {
   const allColumns = colQuery.data ?? []
   const templateMap = new Map(templates.map((t) => [t.id, t]))
 
-  const [filterTpl, setFilterTpl] = useState('')
   const [autoImportSeries, setAutoImportSeries] = useState<string | null>(null)
   const [pageNotice, setPageNotice] = useState<string | null>(null)
 
-  const visibleColumns = allColumns.filter((c) => (filterTpl ? String(c.template_id) === filterTpl : true))
   const urlColId = Number(params.get('column_id')) || null
 
-  const selectedColumn = (urlColId ? allColumns.find((c) => c.id === urlColId) : undefined) ?? visibleColumns[0] ?? allColumns[0] ?? null
+  const selectedColumn = (urlColId ? allColumns.find((c) => c.id === urlColId) : undefined) ?? allColumns[0] ?? null
 
   const importSeriesParam = params.get('import_series')
   const handledImportRef = useRef<string | null>(null)
@@ -60,10 +59,10 @@ export function ColumnContentsPage() {
     setParams(next)
   }
 
-  const groupedByTemplate = (filterTpl ? templates.filter((t) => String(t.id) === filterTpl) : templates)
+  const groupedByTemplate = templates
     .map((t) => ({
       template: t,
-      columns: visibleColumns.filter((c) => c.template_id === t.id),
+      columns: allColumns.filter((c) => c.template_id === t.id),
     }))
     .filter((g) => g.columns.length > 0)
 
@@ -93,30 +92,24 @@ export function ColumnContentsPage() {
               管理栏目
             </Link>
           </div>
-          <div style={{ padding: '8px 12px 0' }}>
-            <select aria-label="按模板筛选栏目" onChange={(e) => setFilterTpl(e.target.value)} style={{ width: '100%' }} value={filterTpl}>
-              <option value="">全部模板</option>
-              {templates.map((t) => (
-                <option key={t.id} value={String(t.id)}>
-                  {t.name}
-                </option>
-              ))}
-            </select>
-          </div>
-
           <div className="tree" style={{ marginTop: 4 }}>
             {groupedByTemplate.map(({ template: t, columns: cols }) => (
-              <div key={t.id}>
-                <div className="muted" style={{ padding: '8px 10px 4px', fontSize: 12, display: 'flex', gap: 6, alignItems: 'center' }}>
-                  <span className="tree__label" style={{ flex: 1 }} title={t.name}>
-                    {t.name}
-                  </span>
-                  {t.is_active ? (
+              <TreeGroup
+                active={selectedColumn?.template_id === t.id}
+                badge={
+                  t.is_active ? (
                     <span className="pill pill--published" style={{ fontSize: 10 }}>
                       当前使用
                     </span>
-                  ) : null}
-                </div>
+                  ) : (
+                    <span className="muted" style={{ fontSize: 11 }}>
+                      {cols.length}
+                    </span>
+                  )
+                }
+                key={t.id}
+                label={t.name}
+              >
                 {cols.map((c) => (
                   <button className={`tree__node${selectedColumn?.id === c.id ? ' is-active' : ''}`} key={c.id} onClick={() => selectColumn(c.id)} title={c.name} type="button">
                     <span className="tree__label" style={{ flex: 1 }}>
@@ -128,7 +121,7 @@ export function ColumnContentsPage() {
                     </span>
                   </button>
                 ))}
-              </div>
+              </TreeGroup>
             ))}
             {colQuery.loading ? <div className="empty-row">加载中…</div> : null}
             {!colQuery.loading && allColumns.length === 0 ? (

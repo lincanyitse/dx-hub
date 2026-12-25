@@ -5,6 +5,7 @@ import type { PageColumnOut, PageTemplateOut } from '@dx-hub/api'
 
 import { ColumnDialog } from './ColumnDialog'
 import { isNativeLayout, LAYOUT_TYPE_LABELS, moveItem, pageKeyLabel } from './templateUi'
+import { TreeGroup } from './TreeGroup'
 import { MenuAction } from '@/auth/guards'
 import { useAuth } from '@/auth/useAuth'
 import { ConfirmDialog } from '@/components/ConfirmDialog'
@@ -75,13 +76,19 @@ export function ColumnsPage() {
               const group = templates.filter((t) => t.page_key === pk)
               if (!group.length) return null
               return (
-                <div key={pk}>
-                  <div className="muted" style={{ padding: '8px 10px 4px', fontSize: 12 }}>
-                    {pk === 'home' ? '首页模板' : '博客页模板'}
-                  </div>
+                <TreeGroup
+                  active={selectedTemplate?.page_key === pk}
+                  badge={
+                    <span className="muted" style={{ fontSize: 11 }}>
+                      {group.length}
+                    </span>
+                  }
+                  key={pk}
+                  label={pk === 'home' ? '首页模板' : '博客页模板'}
+                >
                   {group.map((t) => (
-                    <button className={`tree__node${t.id === selectedId ? ' is-active' : ''}`} key={t.id} onClick={() => selectTemplate(t.id)} type="button">
-                      <span className="tree__label" style={{ flex: 1 }} title={t.name}>
+                    <button className={`tree__node${t.id === selectedId ? ' is-active' : ''}`} key={t.id} onClick={() => selectTemplate(t.id)} title={t.name} type="button">
+                      <span className="tree__label" style={{ flex: 1 }}>
                         {t.name}
                       </span>
                       {t.is_active ? (
@@ -91,7 +98,7 @@ export function ColumnsPage() {
                       ) : null}
                     </button>
                   ))}
-                </div>
+                </TreeGroup>
               )
             })}
             {tplQuery.loading ? <div className="empty-row">加载中…</div> : null}
