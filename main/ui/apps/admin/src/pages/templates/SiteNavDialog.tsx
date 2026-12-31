@@ -33,6 +33,7 @@ export function SiteNavDialog({ initial, onClose, onSaved }: Props) {
   const [url, setUrl] = useState(initial && initial.template_id == null ? initial.url : '')
   const [targetBlank, setTargetBlank] = useState(initial?.target_blank ?? false)
   const [enabled, setEnabled] = useState(initial?.enabled ?? true)
+  const [sortOrder, setSortOrder] = useState(initial ? String(initial.sort_order) : '')
   const [busy, setBusy] = useState(false)
   const [formError, setFormError] = useState<string | null>(null)
 
@@ -62,6 +63,15 @@ export function SiteNavDialog({ initial, onClose, onSaved }: Props) {
       setFormError('自定义链接需以单个 / 开头（如 /works/）或 http(s):// 开头，不能是 // 或 javascript: 地址')
       return
     }
+    let orderValue: number | null = null
+    if (sortOrder.trim()) {
+      const parsed = Number(sortOrder)
+      if (!Number.isInteger(parsed) || parsed < 0) {
+        setFormError('序号须为大于等于 0 的整数')
+        return
+      }
+      orderValue = parsed
+    }
     setBusy(true)
     setFormError(null)
     try {
@@ -69,8 +79,12 @@ export function SiteNavDialog({ initial, onClose, onSaved }: Props) {
         mode === 'template'
           ? { label: label.trim(), template_id: Number(templateId), url: null, target_blank: targetBlank, enabled }
           : { label: label.trim(), template_id: null, url: url.trim(), target_blank: targetBlank, enabled }
-      if (initial) await client.updateSiteNavItem(initial.id, payload)
-      else await client.createSiteNavItem(payload)
+      if (initial) {
+        await client.updateSiteNavItem(initial.id, { ...payload, ...(orderValue !== null ? { sort_order: orderValue } : {}) })
+      } else {
+        const created = await client.createSiteNavItem(payload)
+        if (orderValue !== null) await client.updateSiteNavItem(created.id, { sort_order: orderValue })
+      }
       onSaved()
     } catch (err) {
       setFormError(formatApiError(err, '保存导航失败'))
@@ -181,6 +195,18 @@ export function SiteNavDialog({ initial, onClose, onSaved }: Props) {
           <input checked={enabled} onChange={(e) => setEnabled(e.target.checked)} type="checkbox" />
           在导航中显示
         </label>
+      </div>
+
+      <div className="field">
+        <label htmlFor="nav-sort-order">序号（数字越小越靠前）</label>
+        <input
+          id="nav-sort-order"
+          min={0}
+          onChange={(e) => setSortOrder(e.target.value)}
+          placeholder={initial ? '默认保持原序号' : '留空则排在最后'}
+          type="number"
+          value={sortOrder}
+        />
       </div>
     </Modal>
   )

@@ -12,7 +12,6 @@ from app.api.deps import require
 from app.db.models import AdminUser, PageColumn, PageColumnItem, PageTemplate
 from app.db.session import get_session
 from app.schemas.page_templates import (
-    OrderedIdsRequest,
     PageColumnInput,
     PageColumnListOut,
     PageColumnOut,
@@ -20,7 +19,7 @@ from app.schemas.page_templates import (
 )
 from app.services import logs, site_builder
 from app.services import page_layouts as service
-from app.services.repository import apply_sort_order, load_or_404
+from app.services.repository import load_or_404
 
 router = APIRouter(prefix="/admin/page-columns", tags=["PageColumns"])
 
@@ -77,29 +76,6 @@ async def admin_create_page_column(
     return service.column_out(row, tpl, 0)
 
 
-@router.post("/order", operation_id="adminOrderPageColumns", response_model=PageColumnListOut)
-async def admin_order_page_columns(
-    body: OrderedIdsRequest,
-    request: Request,
-    session: Session,
-    user: AdminUser = Depends(require("page:manage")),
-) -> PageColumnListOut:
-    template_id = await apply_sort_order(
-        session, PageColumn, body.ids, label="子栏目", scope_field="template_id", scope_label="套模板"
-    )
-    await logs.record(
-        session,
-        user=user,
-        action="page_modules.update",
-        summary=f"调整模板 #{template_id} 的子栏目顺序（{len(body.ids)} 个）",
-        target_type="page_template",
-        target_id=template_id,
-        request=request,
-    )
-    await site_builder.commit_and_notify(session)
-    return PageColumnListOut(items=await service.list_columns_out(session, template_id))
-
-
 @router.patch("/{column_id}", operation_id="adminUpdatePageColumn", response_model=PageColumnOut)
 async def admin_update_page_column(
     column_id: int,
@@ -123,6 +99,8 @@ async def admin_update_page_column(
         row.enabled = body.enabled
     if "config" in fields and body.config is not None:
         row.config = body.config.model_dump()
+    if "sort_order" in fields and body.sort_order is not None:
+        row.sort_order = body.sort_order
     await logs.record(
         session,
         user=user,

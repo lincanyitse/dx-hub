@@ -366,26 +366,6 @@ export function createMockClient(options: ClientOptions): AdminClient {
       .map((n) => navOut(n, tplById))
   }
 
-  const applyOrder = <T extends { id: number; sort_order: number }>(all: T[], ids: number[], scopeOf?: (row: T) => number, scopeNoun = '记录'): T[] => {
-    if (!ids.length || new Set(ids).size !== ids.length) throw new ApiError(422, '排序列表无效，请刷新后重试')
-    const byId = new Map(all.map((r) => [r.id, r]))
-    const rows = ids.map((id) => byId.get(id))
-    if (rows.some((r) => !r)) throw new ApiError(422, '排序列表无效，请刷新后重试')
-    const valid = rows as T[]
-    let scoped = all
-    if (scopeOf) {
-      const scopes = new Set(valid.map(scopeOf))
-      if (scopes.size !== 1) throw new ApiError(422, `排序列表必须属于同一${scopeNoun}`)
-      const scopeVal = scopeOf(valid[0])
-      scoped = all.filter((r) => scopeOf(r) === scopeVal)
-    }
-    if (scoped.length !== ids.length) throw new ApiError(422, `排序列表与当前${scopeNoun}不一致`)
-    ids.forEach((id, idx) => {
-      byId.get(id)!.sort_order = idx
-    })
-    return scoped.slice().sort((a, b) => a.sort_order - b.sort_order)
-  }
-
   const checkSectionConfig = (cfg?: Partial<SectionConfig> | null) => {
     if (!cfg) return
     if (cfg.more_url != null && !isSafeUrl(cfg.more_url)) throw new ApiError(422, 'more_url 必须是站内路径或 http(s) 链接')
@@ -1446,16 +1426,6 @@ export function createMockClient(options: ClientOptions): AdminClient {
       return delay(colOut(row))
     },
 
-    async orderPageColumns(ids) {
-      requirePerm('page:manage')
-      const ordered = applyOrder(store.pageColumns, ids, (c) => c.template_id, '模板')
-      for (const row of ordered) row.updated_at = now()
-      const tid = ordered[0].template_id
-      log('page_modules.update', 'page_template', String(tid), '调整子栏目顺序')
-      persist(store)
-      return delay(columnsListOut(ordered))
-    },
-
     async updatePageColumn(id, body) {
       requirePerm('page:manage')
       const row = store.pageColumns.find((c) => c.id === id)
@@ -1473,6 +1443,7 @@ export function createMockClient(options: ClientOptions): AdminClient {
         checkSectionConfig(body.config)
         row.config = sectionConfig(body.config)
       }
+      if (body.sort_order != null) row.sort_order = body.sort_order
       row.updated_at = now()
       log('page_modules.update', 'page_column', String(id), `编辑子栏目「${row.name}」`)
       persist(store)
@@ -1535,20 +1506,13 @@ export function createMockClient(options: ClientOptions): AdminClient {
       return delay(colItemsOut(col.id))
     },
 
-    async orderColumnItems(ids) {
-      requirePerm('page:manage')
-      const ordered = applyOrder(store.pageColumnItems, ids, (ci) => ci.column_id, '栏目')
-      log('column_items.update', 'page_column', String(ordered[0].column_id), '调整内容关联顺序')
-      persist(store)
-      return delay(colItemsOut(ordered[0].column_id))
-    },
-
     async updateColumnItem(id, body) {
       requirePerm('page:manage')
       const row = store.pageColumnItems.find((ci) => ci.id === id)
       if (!row) throw new ApiError(404, '内容关联不存在')
       if (body.enabled != null) row.enabled = body.enabled
-      log('column_items.update', 'page_column', String(row.column_id), `${row.enabled ? '显示' : '隐藏'}内容关联`)
+      if (body.sort_order != null) row.sort_order = body.sort_order
+      log('column_items.update', 'page_column', String(row.column_id), `编辑内容关联`)
       persist(store)
       return delay(colItemsOut(row.column_id).find((ci) => ci.id === id)!)
     },
@@ -1591,14 +1555,6 @@ export function createMockClient(options: ClientOptions): AdminClient {
       return delay(navOut(row))
     },
 
-    async orderSiteNav(ids) {
-      requirePerm('page:manage')
-      applyOrder(store.siteNav, ids)
-      log('site_nav.update', 'site_nav_item', null, '调整导航顺序')
-      persist(store)
-      return delay(sortedNavOut())
-    },
-
     async updateSiteNavItem(id, body) {
       requirePerm('page:manage')
       const row = store.siteNav.find((n) => n.id === id)
@@ -1613,6 +1569,7 @@ export function createMockClient(options: ClientOptions): AdminClient {
       if (body.label != null) row.label = body.label.trim()
       if (body.target_blank != null) row.target_blank = body.target_blank
       if (body.enabled != null) row.enabled = body.enabled
+      if (body.sort_order != null) row.sort_order = body.sort_order
       row.updated_at = now()
       log('site_nav.update', 'site_nav_item', String(id), `编辑导航项「${row.label}」`)
       persist(store)

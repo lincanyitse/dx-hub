@@ -3,7 +3,6 @@ import { useState } from 'react'
 import type { SiteNavItemOut } from '@dx-hub/api'
 
 import { SiteNavDialog } from './SiteNavDialog'
-import { moveItem } from './templateUi'
 import { MenuAction } from '@/auth/guards'
 import { useAuth } from '@/auth/useAuth'
 import { ConfirmDialog } from '@/components/ConfirmDialog'
@@ -14,28 +13,11 @@ export function SiteNavPage() {
   const { client } = useAuth()
   const { data, loading, error: loadError, reload, setData } = useAsync(() => (client ? client.listSiteNav() : Promise.resolve([])), [client])
   const rows = data ?? []
-  const [dirtyOrder, setDirtyOrder] = useState(false)
   const [dialog, setDialog] = useState<{ initial: SiteNavItemOut | null } | null>(null)
   const [deleting, setDeleting] = useState<SiteNavItemOut | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
-
-  async function saveOrder() {
-    if (!client) return
-    setBusy(true)
-    setError(null)
-    try {
-      const updated = await client.orderSiteNav(rows.map((r) => r.id))
-      setData(updated)
-      setDirtyOrder(false)
-      setNotice('导航顺序已保存，公开站约 20 秒自动重建后生效。')
-    } catch (err) {
-      setError(formatApiError(err, '保存顺序失败'))
-    } finally {
-      setBusy(false)
-    }
-  }
 
   async function toggleEnabled(item: SiteNavItemOut) {
     if (!client) return
@@ -55,7 +37,6 @@ export function SiteNavPage() {
     try {
       await client.deleteSiteNavItem(deleting.id)
       setDeleting(null)
-      setDirtyOrder(false)
       reload()
     } catch (err) {
       setError(formatApiError(err, '删除导航失败'))
@@ -91,22 +72,12 @@ export function SiteNavPage() {
       <section className="card">
         <div className="card__head">
           <span>导航项（共 {rows.length} 项）</span>
-          {dirtyOrder ? (
-            <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-              <span className="muted" style={{ fontSize: 12 }}>
-                顺序已调整（未保存）
-              </span>
-              <button className="btn btn--sm btn--primary" disabled={busy} onClick={() => void saveOrder()} type="button">
-                保存顺序
-              </button>
-            </div>
-          ) : null}
         </div>
         <div className="table-wrap">
           <table className="data">
             <thead>
               <tr>
-                <th>顺序</th>
+                <th>序号</th>
                 <th>导航名称</th>
                 <th>关联目标</th>
                 <th>跳转地址</th>
@@ -116,38 +87,10 @@ export function SiteNavPage() {
               </tr>
             </thead>
             <tbody>
-              {rows.map((item, idx) => (
+              {rows.map((item) => (
                 <tr key={item.id}>
-                  <td>
-                    <div style={{ display: 'flex', gap: 4, alignItems: 'center' }}>
-                      <span className="muted" style={{ minWidth: 18 }}>
-                        {idx + 1}
-                      </span>
-                      <button
-                        className="btn btn--sm"
-                        disabled={idx === 0 || busy}
-                        onClick={() => {
-                          setData((prev) => moveItem(prev ?? [], idx, -1))
-                          setDirtyOrder(true)
-                        }}
-                        title="上移"
-                        type="button"
-                      >
-                        ↑
-                      </button>
-                      <button
-                        className="btn btn--sm"
-                        disabled={idx === rows.length - 1 || busy}
-                        onClick={() => {
-                          setData((prev) => moveItem(prev ?? [], idx, 1))
-                          setDirtyOrder(true)
-                        }}
-                        title="下移"
-                        type="button"
-                      >
-                        ↓
-                      </button>
-                    </div>
+                  <td className="num muted" title="数字越小越靠前">
+                    {item.sort_order}
                   </td>
                   <td className="cell-title">{item.label}</td>
                   <td>
@@ -196,7 +139,6 @@ export function SiteNavPage() {
           onClose={() => setDialog(null)}
           onSaved={() => {
             setDialog(null)
-            setDirtyOrder(false)
             setNotice('导航已保存，公开站自动重建后生效。')
             reload()
           }}

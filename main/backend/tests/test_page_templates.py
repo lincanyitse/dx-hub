@@ -243,17 +243,21 @@ async def test_column_validation_and_order(client: AsyncClient, db_session: Asyn
         201,
     )
 
-    assert await _status(client.post("/api/admin/page-columns/order", headers=h, json={"ids": [c1["id"]]})) == 422
-    assert (
-        await _status(client.post("/api/admin/page-columns/order", headers=h, json={"ids": [c1["id"], c2["id"], 999999]}))
-        == 422
+    # 通过编辑子栏目设置排序号：输入值直接保存，数字越小越靠前。
+    patched_c1 = await _json(client.patch(f"/api/admin/page-columns/{c1['id']}", headers=h, json={"sort_order": 9}))
+    assert patched_c1["sort_order"] == 9
+    blog_cols_after = await _items(
+        client.get("/api/admin/page-columns", headers=h, params={"template_id": blog_tpl["id"]})
     )
-
-    blog_cols_before = await _items(client.get("/api/admin/page-columns", headers=h, params={"template_id": blog_tpl["id"]}))
-    all_ids = [c["id"] for c in blog_cols_before if c["id"] not in (c1["id"], c2["id"])] + [c2["id"], c1["id"]]
-    ordered = await _items(client.post("/api/admin/page-columns/order", headers=h, json={"ids": all_ids}))
-    assert [c["id"] for c in ordered] == all_ids
-    assert [c["sort_order"] for c in ordered] == list(range(len(all_ids)))
+    assert blog_cols_after[-1]["id"] == c1["id"]
+    patched_c2 = await _json(client.patch(f"/api/admin/page-columns/{c2['id']}", headers=h, json={"sort_order": 0}))
+    assert patched_c2["sort_order"] == 0
+    blog_cols_after2 = await _items(
+        client.get("/api/admin/page-columns", headers=h, params={"template_id": blog_tpl["id"]})
+    )
+    assert [c["sort_order"] for c in blog_cols_after2] == sorted(c["sort_order"] for c in blog_cols_after2)
+    assert blog_cols_after2[-1]["id"] == c1["id"]
+    assert await _status(client.patch(f"/api/admin/page-columns/{c1['id']}", headers=h, json={"sort_order": -1})) == 422
 
     assert (
         await _status(client.patch(f"/api/admin/page-columns/{c1['id']}", headers=h, json={"layout_type": "post_timeline"}))
@@ -375,12 +379,14 @@ async def test_column_items_strict_type_and_public_filtering(client: AsyncClient
 
     p_row.published_at = utc_now() - timedelta(minutes=5)
     await db_session.commit()
-    reordered = await _items(
-        client.post(
-            "/api/admin/page-column-items/order", headers=h, json={"ids": [items[2]["id"], items[0]["id"], items[1]["id"]]}
-        )
-    )
+    # 通过编辑内容关联设置排序号：直接保存数字，越小越靠前（并列按 id）。
+    await _json(client.patch(f"/api/admin/page-column-items/{items[2]['id']}", headers=h, json={"sort_order": 0}))
+    await _json(client.patch(f"/api/admin/page-column-items/{items[0]['id']}", headers=h, json={"sort_order": 1}))
+    await _json(client.patch(f"/api/admin/page-column-items/{items[1]['id']}", headers=h, json={"sort_order": 2}))
+    reordered = await _items(client.get("/api/admin/page-column-items", headers=h, params={"column_id": col["id"]}))
     assert [i["target_type"] for i in reordered] == ["series", "work", "post"]
+    assert [i["sort_order"] for i in reordered] == [0, 1, 2]
+    assert await _status(client.patch(f"/api/admin/page-column-items/{items[0]['id']}", headers=h, json={"sort_order": -1})) == 422
 
     await _json(
         client.patch(f"/api/admin/page-columns/{col['id']}", headers=h, json={"config": {"limit": 1, "show_title": False}})
@@ -469,9 +475,12 @@ async def test_navigation_links_to_templates_and_security(client: AsyncClient, d
     admin_after_act = await _items(client.get("/api/admin/site-nav", headers=h))
     assert next(i for i in admin_after_act if i["id"] == nav_item["id"])["url"] == "/"
 
+    # 通过编辑导航项设置排序号：直接保存数字，越小越靠前（并列按 id）。
     ids = [i["id"] for i in admin_after_act]
-    reordered = await _items(client.post("/api/admin/site-nav/order", headers=h, json={"ids": list(reversed(ids))}))
-    assert [i["id"] for i in reordered] == list(reversed(ids))
+    await _json(client.patch(f"/api/admin/site-nav/{ids[0]}", headers=h, json={"sort_order": 99}))
+    listed = await _items(client.get("/api/admin/site-nav", headers=h))
+    assert listed[-1]["id"] == ids[0]
+    assert await _status(client.patch(f"/api/admin/site-nav/{ids[0]}", headers=h, json={"sort_order": -1})) == 422
 
 
 async def test_permissions_logs_enum_and_fingerprint(client: AsyncClient, db_session: AsyncSession) -> None:

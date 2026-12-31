@@ -4,7 +4,7 @@ import { Link, useSearchParams } from 'react-router'
 import type { PageColumnOut, PageTemplateOut } from '@dx-hub/api'
 
 import { ColumnDialog } from './ColumnDialog'
-import { isNativeLayout, LAYOUT_TYPE_LABELS, moveItem, pageKeyLabel } from './templateUi'
+import { isNativeLayout, LAYOUT_TYPE_LABELS, pageKeyLabel } from './templateUi'
 import { TreeGroup } from './TreeGroup'
 import { MenuAction } from '@/auth/guards'
 import { useAuth } from '@/auth/useAuth'
@@ -26,25 +26,14 @@ export function ColumnsPage() {
   })()
   const selectedTemplate = templates.find((t) => t.id === selectedId) ?? null
 
-  const [dirtyOrder, setDirtyOrder] = useState(false)
-  const [pendingTplId, setPendingTplId] = useState<number | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
 
-  function switchTo(id: number) {
-    setDirtyOrder(false)
+  function selectTemplate(id: number) {
+    if (id === selectedId) return
     const next = new URLSearchParams(params)
     next.set('template_id', String(id))
     setParams(next)
-  }
-
-  function selectTemplate(id: number) {
-    if (id === selectedId) return
-    if (dirtyOrder) {
-      setPendingTplId(id)
-      return
-    }
-    switchTo(id)
   }
 
   return (
@@ -106,64 +95,24 @@ export function ColumnsPage() {
         </aside>
 
         {selectedTemplate ? (
-          <ColumnsTable key={selectedTemplate.id} dirtyOrder={dirtyOrder} onNotice={setNotice} onError={setError} setDirtyOrder={setDirtyOrder} template={selectedTemplate} />
+          <ColumnsTable key={selectedTemplate.id} onNotice={setNotice} onError={setError} template={selectedTemplate} />
         ) : (
           <section aria-label="子栏目表格" className="card split-layout__main">
             <div className="empty-row">未选择模板</div>
           </section>
         )}
       </div>
-
-      <ConfirmDialog
-        confirmLabel="放弃修改并切换"
-        message="当前有未保存的子栏目顺序调整，切换模板会丢弃这些调整。确认切换？"
-        onCancel={() => setPendingTplId(null)}
-        onConfirm={() => {
-          if (pendingTplId != null) switchTo(pendingTplId)
-          setPendingTplId(null)
-        }}
-        open={pendingTplId !== null}
-        title="存在未保存的排序"
-      />
     </>
   )
 }
 
-function ColumnsTable({
-  template,
-  dirtyOrder,
-  setDirtyOrder,
-  onError,
-  onNotice,
-}: {
-  template: PageTemplateOut
-  dirtyOrder: boolean
-  setDirtyOrder: (dirty: boolean) => void
-  onError: (msg: string | null) => void
-  onNotice: (msg: string | null) => void
-}) {
+function ColumnsTable({ template, onError, onNotice }: { template: PageTemplateOut; onError: (msg: string | null) => void; onNotice: (msg: string | null) => void }) {
   const { client } = useAuth()
   const colQuery = useAsync(() => (client ? client.listPageColumns(template.id) : Promise.resolve([])), [client, template.id])
   const rows = colQuery.data ?? []
   const [dialog, setDialog] = useState<{ initial: PageColumnOut | null } | null>(null)
   const [deleting, setDeleting] = useState<PageColumnOut | null>(null)
   const [busy, setBusy] = useState(false)
-
-  async function saveOrder() {
-    if (!client) return
-    setBusy(true)
-    onError(null)
-    try {
-      const updated = await client.orderPageColumns(rows.map((r) => r.id))
-      colQuery.setData(updated)
-      setDirtyOrder(false)
-      onNotice('子栏目顺序已保存，公开站重建后生效。')
-    } catch (err) {
-      onError(formatApiError(err, '保存顺序失败'))
-    } finally {
-      setBusy(false)
-    }
-  }
 
   async function toggleEnabled(col: PageColumnOut) {
     if (!client) return
@@ -183,7 +132,6 @@ function ColumnsTable({
     try {
       await client.deletePageColumn(deleting.id)
       setDeleting(null)
-      setDirtyOrder(false)
       colQuery.reload()
     } catch (err) {
       onError(formatApiError(err, '删除子栏目失败'))
@@ -204,16 +152,6 @@ function ColumnsTable({
           </span>
         </div>
         <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-          {dirtyOrder ? (
-            <>
-              <span className="muted" style={{ fontSize: 12 }}>
-                顺序已调整（未保存）
-              </span>
-              <button className="btn btn--sm btn--primary" disabled={busy} onClick={() => void saveOrder()} type="button">
-                保存顺序
-              </button>
-            </>
-          ) : null}
           <MenuAction code="columns-edit">
             <button className="btn btn--sm btn--primary" disabled={colQuery.loading} onClick={() => setDialog({ initial: null })} type="button">
               + 新建子栏目
@@ -226,7 +164,7 @@ function ColumnsTable({
         <table className="data">
           <thead>
             <tr>
-              <th>顺序</th>
+              <th>序号</th>
               <th>栏目名称</th>
               <th>展示版式</th>
               <th>内容关联</th>
@@ -235,38 +173,10 @@ function ColumnsTable({
             </tr>
           </thead>
           <tbody>
-            {rows.map((c, idx) => (
+            {rows.map((c) => (
               <tr key={c.id}>
-                <td>
-                  <div style={{ display: 'flex', gap: 4, alignItems: 'center' }}>
-                    <span className="muted" style={{ minWidth: 18 }}>
-                      {idx + 1}
-                    </span>
-                    <button
-                      className="btn btn--sm"
-                      disabled={idx === 0 || busy}
-                      onClick={() => {
-                        colQuery.setData((prev) => moveItem(prev ?? [], idx, -1))
-                        setDirtyOrder(true)
-                      }}
-                      title="上移"
-                      type="button"
-                    >
-                      ↑
-                    </button>
-                    <button
-                      className="btn btn--sm"
-                      disabled={idx === rows.length - 1 || busy}
-                      onClick={() => {
-                        colQuery.setData((prev) => moveItem(prev ?? [], idx, 1))
-                        setDirtyOrder(true)
-                      }}
-                      title="下移"
-                      type="button"
-                    >
-                      ↓
-                    </button>
-                  </div>
+                <td className="num muted" title="数字越小越靠前">
+                  {c.sort_order}
                 </td>
                 <td className="cell-title">
                   <div>{c.name}</div>
@@ -320,7 +230,6 @@ function ColumnsTable({
           onClose={() => setDialog(null)}
           onSaved={() => {
             setDialog(null)
-            setDirtyOrder(false)
             onNotice('子栏目已保存。')
             colQuery.reload()
           }}

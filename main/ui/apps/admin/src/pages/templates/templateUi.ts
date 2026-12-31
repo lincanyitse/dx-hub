@@ -28,15 +28,6 @@ export function availableLayouts(pageKey: 'home' | 'blog', columns: PageColumnOu
   })
 }
 
-export function moveItem<T>(list: T[], index: number, delta: number): T[] {
-  const next = index + delta
-  if (next < 0 || next >= list.length) return list
-  const copy = list.slice()
-  const [item] = copy.splice(index, 1)
-  copy.splice(next, 0, item)
-  return copy
-}
-
 export function pageKeyLabel(key: string): string {
   return key === 'home' ? '首页' : '博客页'
 }

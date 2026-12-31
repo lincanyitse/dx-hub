@@ -172,19 +172,16 @@ export interface AdminClient {
   listPageColumns(templateId?: number): Promise<PageColumnOut[]>
   createPageColumn(body: PageColumnInput): Promise<PageColumnOut>
   updatePageColumn(id: number, body: PageColumnUpdate): Promise<PageColumnOut>
-  orderPageColumns(ids: number[]): Promise<PageColumnOut[]>
   deletePageColumn(id: number): Promise<void>
 
   listColumnItems(columnId: number): Promise<ColumnItemOut[]>
   addColumnItems(body: ColumnItemAddRequest): Promise<ColumnItemOut[]>
-  orderColumnItems(ids: number[]): Promise<ColumnItemOut[]>
   updateColumnItem(id: number, body: ColumnItemUpdate): Promise<ColumnItemOut>
   removeColumnItems(ids: number[]): Promise<number>
 
   listSiteNav(): Promise<SiteNavItemOut[]>
   createSiteNavItem(body: SiteNavItemInput): Promise<SiteNavItemOut>
   updateSiteNavItem(id: number, body: SiteNavItemUpdate): Promise<SiteNavItemOut>
-  orderSiteNav(ids: number[]): Promise<SiteNavItemOut[]>
   deleteSiteNavItem(id: number): Promise<void>
   updatePost(id: number, body: PostUpdate): Promise<PostDetail>
   deletePost(id: number): Promise<void>

@@ -100,6 +100,7 @@ class PageColumnUpdate(BaseModel):
     description: str | None = Field(default=None, max_length=300)
     enabled: bool | None = None
     config: SectionConfig | None = None
+    sort_order: int | None = Field(default=None, ge=0)
 
 
 class PageColumnOut(BaseModel):
@@ -131,16 +132,13 @@ class ColumnItemAddRequest(BaseModel):
     target_ids: list[int] = Field(min_length=1, max_length=200)
 
 
-class OrderedIdsRequest(BaseModel):
-    ids: list[int] = Field(min_length=1, max_length=500)
-
-
 class RemoveItemsRequest(BaseModel):
     ids: list[int] = Field(min_length=1, max_length=500)
 
 
 class ColumnItemUpdate(BaseModel):
     enabled: bool | None = None
+    sort_order: int | None = Field(default=None, ge=0)
 
 
 class RemovedCountOut(BaseModel):
@@ -190,6 +188,7 @@ class SiteNavItemUpdate(BaseModel):
     url: str | None = Field(default=None, max_length=300)
     target_blank: bool | None = None
     enabled: bool | None = None
+    sort_order: int | None = Field(default=None, ge=0)
 
     @field_validator("url")
     @classmethod

@@ -2218,32 +2218,6 @@ paths:
         '422':
           $ref: '#/components/responses/ValidationError'
 
-  /api/admin/page-columns/order:
-    post:
-      tags: [PageColumns]
-      operationId: adminOrderPageColumns
-      x-required-permissions: [page:manage]
-      summary: 保存指定模板下子栏目的排列顺序
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/OrderedIdsRequest'
-      responses:
-        '200':
-          description: 排序后的子栏目列表
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/PageColumnListOut'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-        '403':
-          $ref: '#/components/responses/Forbidden'
-        '422':
-          $ref: '#/components/responses/ValidationError'
-
   /api/admin/page-columns/{column_id}:
     parameters:
       - name: column_id
@@ -2255,7 +2229,7 @@ paths:
       tags: [PageColumns]
       operationId: adminUpdatePageColumn
       x-required-permissions: [page:manage]
-      summary: 编辑子栏目（名称、版式、导语、开关与展示参数）
+      summary: 编辑子栏目（名称、版式、导语、开关、展示参数与排序号）
       requestBody:
         required: true
         content:
@@ -2348,32 +2322,6 @@ paths:
         '422':
           $ref: '#/components/responses/ValidationError'
 
-  /api/admin/page-column-items/order:
-    post:
-      tags: [PageColumnItems]
-      operationId: adminOrderColumnItems
-      x-required-permissions: [page:manage]
-      summary: 保存子栏目内容关联顺序
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/OrderedIdsRequest'
-      responses:
-        '200':
-          description: 排序后的内容关联列表
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ColumnItemListOut'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-        '403':
-          $ref: '#/components/responses/Forbidden'
-        '422':
-          $ref: '#/components/responses/ValidationError'
-
   /api/admin/page-column-items/remove:
     post:
       tags: [PageColumnItems]
@@ -2411,7 +2359,7 @@ paths:
       tags: [PageColumnItems]
       operationId: adminUpdateColumnItem
       x-required-permissions: [page:manage]
-      summary: 更新单条内容关联的公开显示开关
+      summary: 编辑单条内容关联（显示开关与排序号）
       requestBody:
         required: true
         content:
@@ -2478,32 +2426,6 @@ paths:
         '422':
           $ref: '#/components/responses/ValidationError'
 
-  /api/admin/site-nav/order:
-    post:
-      tags: [SiteNav]
-      operationId: adminOrderSiteNav
-      x-required-permissions: [page:manage]
-      summary: 保存导航顺序
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/OrderedIdsRequest'
-      responses:
-        '200':
-          description: 排序后的导航列表
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/SiteNavItemListOut'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-        '403':
-          $ref: '#/components/responses/Forbidden'
-        '422':
-          $ref: '#/components/responses/ValidationError'
-
   /api/admin/site-nav/{item_id}:
     parameters:
       - name: item_id
@@ -2515,7 +2437,7 @@ paths:
       tags: [SiteNav]
       operationId: adminUpdateSiteNavItem
       x-required-permissions: [page:manage]
-      summary: 编辑导航项
+      summary: 编辑导航项（名称、关联目标、打开方式、开关与排序号）
       requestBody:
         required: true
         content:
@@ -3838,6 +3760,9 @@ components:
           anyOf:
             - $ref: '#/components/schemas/SectionConfig'
             - type: 'null'
+        sort_order:
+          type: [integer, 'null']
+          minimum: 0
 
     PageColumnOut:
       type: object
@@ -3895,15 +3820,6 @@ components:
           items:
             type: integer
 
-    OrderedIdsRequest:
-      type: object
-      required: [ids]
-      properties:
-        ids:
-          type: array
-          items:
-            type: integer
-
     RemoveItemsRequest:
       type: object
       required: [ids]
@@ -3925,6 +3841,9 @@ components:
       properties:
         enabled:
           type: [boolean, 'null']
+        sort_order:
+          type: [integer, 'null']
+          minimum: 0
 
     ColumnItemOut:
       type: object
@@ -3997,6 +3916,9 @@ components:
           type: [boolean, 'null']
         enabled:
           type: [boolean, 'null']
+        sort_order:
+          type: [integer, 'null']
+          minimum: 0
 
     SiteNavItemOut:
       type: object

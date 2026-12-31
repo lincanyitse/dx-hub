@@ -17,13 +17,12 @@ from app.schemas.page_templates import (
     ColumnItemListOut,
     ColumnItemOut,
     ColumnItemUpdate,
-    OrderedIdsRequest,
     RemovedCountOut,
     RemoveItemsRequest,
 )
 from app.services import logs, site_builder
 from app.services import page_layouts as service
-from app.services.repository import apply_sort_order, load_or_404, next_sort_order
+from app.services.repository import load_or_404, next_sort_order
 
 router = APIRouter(prefix="/admin/page-column-items", tags=["PageColumnItems"])
 
@@ -95,29 +94,6 @@ async def admin_add_column_items(
     return ColumnItemListOut(items=await service.list_column_items_out(session, col.id))
 
 
-@router.post("/order", operation_id="adminOrderColumnItems", response_model=ColumnItemListOut)
-async def admin_order_column_items(
-    body: OrderedIdsRequest,
-    request: Request,
-    session: Session,
-    user: AdminUser = Depends(require("page:manage")),
-) -> ColumnItemListOut:
-    column_id = await apply_sort_order(
-        session, PageColumnItem, body.ids, label="内容关联", scope_field="column_id", scope_label="子栏目"
-    )
-    await logs.record(
-        session,
-        user=user,
-        action="column_items.update",
-        summary=f"调整栏目 #{column_id} 的内容关联顺序（{len(body.ids)} 条）",
-        target_type="page_column",
-        target_id=column_id,
-        request=request,
-    )
-    await site_builder.commit_and_notify(session)
-    return ColumnItemListOut(items=await service.list_column_items_out(session, column_id))
-
-
 @router.patch("/{item_id}", operation_id="adminUpdateColumnItem", response_model=ColumnItemOut)
 async def admin_update_column_item(
     item_id: int,
@@ -129,11 +105,13 @@ async def admin_update_column_item(
     row = await load_or_404(session, PageColumnItem, item_id, "内容关联")
     if body.enabled is not None:
         row.enabled = body.enabled
+    if body.sort_order is not None:
+        row.sort_order = body.sort_order
     await logs.record(
         session,
         user=user,
         action="column_items.update",
-        summary=f"{'显示' if row.enabled else '隐藏'}内容关联 #{row.id}",
+        summary=f"编辑内容关联 #{row.id}",
         target_type="page_column",
         target_id=row.column_id,
         request=request,

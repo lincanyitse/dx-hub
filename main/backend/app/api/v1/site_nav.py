@@ -11,10 +11,10 @@ from app.api.deps import require
 from app.core.errors import AppError
 from app.db.models import AdminUser, PageTemplate, SiteNavItem
 from app.db.session import get_session
-from app.schemas.page_templates import OrderedIdsRequest, SiteNavItemInput, SiteNavItemListOut, SiteNavItemOut, SiteNavItemUpdate
+from app.schemas.page_templates import SiteNavItemInput, SiteNavItemListOut, SiteNavItemOut, SiteNavItemUpdate
 from app.services import logs, site_builder
 from app.services import page_layouts as service
-from app.services.repository import apply_sort_order, load_or_404, next_sort_order
+from app.services.repository import load_or_404, next_sort_order
 
 router = APIRouter(prefix="/admin/site-nav", tags=["SiteNav"])
 
@@ -82,26 +82,6 @@ async def admin_create_site_nav_item(
     return await _find_nav_out(session, row.id)
 
 
-@router.post("/order", operation_id="adminOrderSiteNav", response_model=SiteNavItemListOut)
-async def admin_order_site_nav(
-    body: OrderedIdsRequest,
-    request: Request,
-    session: Session,
-    user: AdminUser = Depends(require("page:manage")),
-) -> SiteNavItemListOut:
-    await apply_sort_order(session, SiteNavItem, body.ids, label="导航项")
-    await logs.record(
-        session,
-        user=user,
-        action="site_nav.update",
-        summary=f"调整导航顺序（{len(body.ids)} 项）",
-        target_type="site_nav_item",
-        request=request,
-    )
-    await site_builder.commit_and_notify(session)
-    return SiteNavItemListOut(items=await service.list_site_nav_out(session))
-
-
 @router.patch("/{item_id}", operation_id="adminUpdateSiteNavItem", response_model=SiteNavItemOut)
 async def admin_update_site_nav_item(
     item_id: int,
@@ -127,6 +107,8 @@ async def admin_update_site_nav_item(
         row.target_blank = body.target_blank
     if "enabled" in fields and body.enabled is not None:
         row.enabled = body.enabled
+    if "sort_order" in fields and body.sort_order is not None:
+        row.sort_order = body.sort_order
     await logs.record(
         session,
         user=user,

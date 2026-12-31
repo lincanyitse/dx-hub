@@ -1,14 +1,14 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, useSearchParams } from 'react-router'
 
 import type { ColumnItemOut, PageColumnOut } from '@dx-hub/api'
 
 import { ColumnItemPickerDialog } from './ColumnItemPickerDialog'
-import { isNativeLayout, LAYOUT_TYPE_LABELS, moveItem, TARGET_TYPE_LABELS, targetAdminLink } from './templateUi'
+import { isNativeLayout, LAYOUT_TYPE_LABELS, TARGET_TYPE_LABELS, targetAdminLink } from './templateUi'
 import { TreeGroup } from './TreeGroup'
 import { MenuAction } from '@/auth/guards'
 import { useAuth } from '@/auth/useAuth'
-import { ConfirmDialog } from '@/components/ConfirmDialog'
+import { Modal } from '@/components/Modal'
 import { formatApiError } from '@/lib/errors'
 import { useAsync } from '@/lib/useAsync'
 
@@ -174,34 +174,11 @@ function ColumnItemsPanel({
     reload,
   } = useAsync(() => (client && !native ? client.listColumnItems(column.id) : Promise.resolve([])), [client, column.id, native])
   const rows: ColumnItemOut[] = items ?? []
-  const [selectedRowIds, setSelectedRowIds] = useState<Set<number>>(new Set())
-  const [dirtyOrder, setDirtyOrder] = useState(false)
   const [picker, setPicker] = useState<{ tab: 'pick' | 'import'; seriesSlug?: string | null } | null>(autoImportSeries ? { tab: 'import', seriesSlug: autoImportSeries } : null)
-  const [removingBatch, setRemovingBatch] = useState(false)
+  const [editingItem, setEditingItem] = useState<ColumnItemOut | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
-
-  function move(idx: number, delta: number) {
-    setData((prev) => (prev ? moveItem(prev, idx, delta) : prev))
-    setDirtyOrder(true)
-  }
-
-  async function saveOrder() {
-    if (!client) return
-    setBusy(true)
-    setError(null)
-    try {
-      const ordered = await client.orderColumnItems(rows.map((r) => r.id))
-      setData(ordered)
-      setDirtyOrder(false)
-      setNotice('内容关联顺序已保存。')
-    } catch (err) {
-      setError(formatApiError(err, '保存顺序失败'))
-    } finally {
-      setBusy(false)
-    }
-  }
 
   async function toggleItemEnabled(item: ColumnItemOut) {
     if (!client) return
@@ -223,8 +200,6 @@ function ColumnItemsPanel({
     setError(null)
     try {
       await client.removeColumnItems(ids)
-      setSelectedRowIds(new Set())
-      setDirtyOrder(false)
       reload()
       onRefreshSidebar()
     } catch (err) {
@@ -232,10 +207,6 @@ function ColumnItemsPanel({
     } finally {
       setBusy(false)
     }
-  }
-
-  function toggleSelectAll(checked: boolean) {
-    setSelectedRowIds(checked ? new Set(rows.map((r) => r.id)) : new Set())
   }
 
   return (
@@ -249,21 +220,6 @@ function ColumnItemsPanel({
         </div>
         {!native ? (
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
-            {selectedRowIds.size > 0 ? (
-              <button className="btn btn--sm" disabled={busy} onClick={() => setRemovingBatch(true)} type="button">
-                移除所选（{selectedRowIds.size}）
-              </button>
-            ) : null}
-            {dirtyOrder ? (
-              <>
-                <span className="muted" style={{ fontSize: 12 }}>
-                  顺序未保存
-                </span>
-                <button className="btn btn--sm btn--primary" disabled={busy} onClick={() => void saveOrder()} type="button">
-                  保存顺序
-                </button>
-              </>
-            ) : null}
             <MenuAction code="items-edit">
               <button className="btn btn--sm btn--primary" onClick={() => setPicker({ tab: 'pick' })} type="button">
                 + 创建关联
@@ -293,14 +249,6 @@ function ColumnItemsPanel({
           <table className="data">
             <thead>
               <tr>
-                <th style={{ width: 36 }}>
-                  <input
-                    aria-label="全选关联记录"
-                    checked={rows.length > 0 && rows.every((r) => selectedRowIds.has(r.id))}
-                    onChange={(e) => toggleSelectAll(e.target.checked)}
-                    type="checkbox"
-                  />
-                </th>
                 <th>序号</th>
                 <th>类型</th>
                 <th>内容</th>
@@ -310,22 +258,11 @@ function ColumnItemsPanel({
               </tr>
             </thead>
             <tbody>
-              {rows.map((item, idx) => (
+              {rows.map((item) => (
                 <tr key={item.id}>
-                  <td>
-                    <input
-                      aria-label={`选择关联 ${item.title}`}
-                      checked={selectedRowIds.has(item.id)}
-                      onChange={(e) => {
-                        const next = new Set(selectedRowIds)
-                        if (e.target.checked) next.add(item.id)
-                        else next.delete(item.id)
-                        setSelectedRowIds(next)
-                      }}
-                      type="checkbox"
-                    />
+                  <td className="num muted" title="数字越小越靠前">
+                    {item.sort_order}
                   </td>
-                  <td className="num muted">{idx + 1}</td>
                   <td>
                     <span className="pill pill--closed">{TARGET_TYPE_LABELS[item.target_type as 'post' | 'work' | 'series'] ?? item.target_type}</span>
                   </td>
@@ -366,13 +303,10 @@ function ColumnItemsPanel({
                   </td>
                   <td>
                     <div className="row-actions">
-                      <button disabled={idx === 0 || busy} onClick={() => move(idx, -1)} type="button">
-                        ↑
-                      </button>
-                      <button disabled={idx === rows.length - 1 || busy} onClick={() => move(idx, 1)} type="button">
-                        ↓
-                      </button>
                       <MenuAction code="items-edit">
+                        <button onClick={() => setEditingItem(item)} type="button">
+                          编辑
+                        </button>
                         <button className="danger" disabled={busy} onClick={() => void removeIds([item.id])} type="button">
                           移除关联
                         </button>
@@ -400,8 +334,6 @@ function ColumnItemsPanel({
           }}
           onSaved={(nextItems, message) => {
             setData(nextItems)
-            setDirtyOrder(false)
-            setSelectedRowIds(new Set())
             setPicker(null)
             onRefreshSidebar()
             if (autoImportSeries) onConsumeAutoImport()
@@ -411,18 +343,80 @@ function ColumnItemsPanel({
         />
       ) : null}
 
-      <ConfirmDialog
-        busy={busy}
-        confirmLabel="移除关联"
-        message="仅移除所选内容与该栏目的关联记录，不会删除文章/作品/专栏本身。确认移除？"
-        onCancel={() => setRemovingBatch(false)}
-        onConfirm={() => {
-          setRemovingBatch(false)
-          void removeIds(Array.from(selectedRowIds))
-        }}
-        open={removingBatch}
-        title="批量移除关联"
-      />
+      {editingItem ? (
+        <ColumnItemEditDialog
+          item={editingItem}
+          onClose={() => setEditingItem(null)}
+          onSaved={(saved) => {
+            setData((prev) => (prev ?? []).map((r) => (r.id === saved.id ? saved : r)))
+            setEditingItem(null)
+            setNotice('内容关联已保存，公开站重建后生效。')
+            setError(null)
+          }}
+        />
+      ) : null}
     </section>
+  )
+}
+
+function ColumnItemEditDialog({ item, onClose, onSaved }: { item: ColumnItemOut; onClose: () => void; onSaved: (saved: ColumnItemOut) => void }) {
+  const { client } = useAuth()
+  const [sortOrder, setSortOrder] = useState(String(item.sort_order))
+  const [enabled, setEnabled] = useState(item.enabled)
+  const [busy, setBusy] = useState(false)
+  const [formError, setFormError] = useState<string | null>(null)
+
+  async function save(e: FormEvent) {
+    e.preventDefault()
+    if (!client) return
+    const parsed = Number(sortOrder)
+    if (sortOrder.trim() === '' || !Number.isInteger(parsed) || parsed < 0) {
+      setFormError('序号须为大于等于 0 的整数')
+      return
+    }
+    setBusy(true)
+    setFormError(null)
+    try {
+      const saved = await client.updateColumnItem(item.id, { sort_order: parsed, enabled })
+      onSaved(saved)
+    } catch (err) {
+      setFormError(formatApiError(err, '保存内容关联失败'))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <Modal
+      bodyGap={14}
+      footer={
+        <>
+          <button className="btn" onClick={onClose} type="button">
+            取消
+          </button>
+          <button className="btn btn--primary" disabled={busy} type="submit">
+            {busy ? '保存中…' : '保存'}
+          </button>
+        </>
+      }
+      label="编辑内容关联"
+      onClose={onClose}
+      onSubmit={(e) => void save(e)}
+      title="编辑内容关联"
+    >
+      {formError ? <div className="login-error">{formError}</div> : null}
+      <div className="field">
+        <label>关联内容</label>
+        <div>{item.title}</div>
+      </div>
+      <div className="field">
+        <label htmlFor="item-sort-order">序号（数字越小越靠前）</label>
+        <input id="item-sort-order" min={0} onChange={(e) => setSortOrder(e.target.value)} type="number" value={sortOrder} />
+      </div>
+      <label style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+        <input checked={enabled} onChange={(e) => setEnabled(e.target.checked)} type="checkbox" />
+        在公开站显示该关联
+      </label>
+    </Modal>
   )
 }

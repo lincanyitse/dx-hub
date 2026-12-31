@@ -1189,7 +1189,7 @@ export interface paths {
         delete: operations["adminDeletePageTemplate"];
         options?: never;
         head?: never;
-        /** 编辑模板名称、code、简介或展示序号（序号按主入口位置分组内 0 起重排） */
+        /** 编辑模板名称、code、简介或展示序号（序号直接保存，数字越小越靠前） */
         patch: operations["adminUpdatePageTemplate"];
         trace?: never;
     };
@@ -1230,23 +1230,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/admin/page-columns/order": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** 保存指定模板下子栏目的排列顺序 */
-        post: operations["adminOrderPageColumns"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/admin/page-columns/{column_id}": {
         parameters: {
             query?: never;
@@ -1263,7 +1246,7 @@ export interface paths {
         delete: operations["adminDeletePageColumn"];
         options?: never;
         head?: never;
-        /** 编辑子栏目（名称、版式、导语、开关与展示参数） */
+        /** 编辑子栏目（名称、版式、导语、开关、展示参数与排序号） */
         patch: operations["adminUpdatePageColumn"];
         trace?: never;
     };
@@ -1279,23 +1262,6 @@ export interface paths {
         put?: never;
         /** 向子栏目批量添加指定类型的内容关联（严格校验类型归属） */
         post: operations["adminAddColumnItems"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/admin/page-column-items/order": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** 保存子栏目内容关联顺序 */
-        post: operations["adminOrderColumnItems"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1334,7 +1300,7 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        /** 更新单条内容关联的公开显示开关 */
+        /** 编辑单条内容关联（显示开关与排序号） */
         patch: operations["adminUpdateColumnItem"];
         trace?: never;
     };
@@ -1350,23 +1316,6 @@ export interface paths {
         put?: never;
         /** 新增导航项（关联内容模板或自定义链接二选一） */
         post: operations["adminCreateSiteNavItem"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/admin/site-nav/order": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** 保存导航顺序 */
-        post: operations["adminOrderSiteNav"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1389,7 +1338,7 @@ export interface paths {
         delete: operations["adminDeleteSiteNavItem"];
         options?: never;
         head?: never;
-        /** 编辑导航项 */
+        /** 编辑导航项（名称、关联目标、打开方式、开关与排序号） */
         patch: operations["adminUpdateSiteNavItem"];
         trace?: never;
     };
@@ -1906,6 +1855,7 @@ export interface components {
             description?: string | null;
             enabled?: boolean | null;
             config?: components["schemas"]["SectionConfig"] | null;
+            sort_order?: number | null;
         };
         PageColumnOut: {
             id: number;
@@ -1933,9 +1883,6 @@ export interface components {
             target_type: "post" | "work" | "series";
             target_ids: number[];
         };
-        OrderedIdsRequest: {
-            ids: number[];
-        };
         RemoveItemsRequest: {
             ids: number[];
         };
@@ -1944,6 +1891,7 @@ export interface components {
         };
         ColumnItemUpdate: {
             enabled?: boolean | null;
+            sort_order?: number | null;
         };
         ColumnItemOut: {
             id: number;
@@ -1978,6 +1926,7 @@ export interface components {
             url?: string | null;
             target_blank?: boolean | null;
             enabled?: boolean | null;
+            sort_order?: number | null;
         };
         SiteNavItemOut: {
             id: number;
@@ -5284,33 +5233,6 @@ export interface operations {
             422: components["responses"]["ValidationError"];
         };
     };
-    adminOrderPageColumns: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["OrderedIdsRequest"];
-            };
-        };
-        responses: {
-            /** @description 排序后的子栏目列表 */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PageColumnListOut"];
-                };
-            };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            422: components["responses"]["ValidationError"];
-        };
-    };
     adminDeletePageColumn: {
         parameters: {
             query?: never;
@@ -5419,33 +5341,6 @@ export interface operations {
             422: components["responses"]["ValidationError"];
         };
     };
-    adminOrderColumnItems: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["OrderedIdsRequest"];
-            };
-        };
-        responses: {
-            /** @description 排序后的内容关联列表 */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ColumnItemListOut"];
-                };
-            };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            422: components["responses"]["ValidationError"];
-        };
-    };
     adminRemoveColumnItems: {
         parameters: {
             query?: never;
@@ -5546,33 +5441,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SiteNavItemOut"];
-                };
-            };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            422: components["responses"]["ValidationError"];
-        };
-    };
-    adminOrderSiteNav: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["OrderedIdsRequest"];
-            };
-        };
-        responses: {
-            /** @description 排序后的导航列表 */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SiteNavItemListOut"];
                 };
             };
             401: components["responses"]["Unauthorized"];

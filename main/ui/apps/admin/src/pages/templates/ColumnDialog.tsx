@@ -31,6 +31,7 @@ export function ColumnDialog({ template, existingColumns, initial, onClose, onSa
   const [limitText, setLimitText] = useState(initialCfg.limit != null ? String(initialCfg.limit) : '')
   const [moreUrl, setMoreUrl] = useState(initialCfg.more_url ?? '')
   const [moreText, setMoreText] = useState(initialCfg.more_text ?? '')
+  const [sortOrder, setSortOrder] = useState(initial ? String(initial.sort_order) : '')
   const [busy, setBusy] = useState(false)
   const [formError, setFormError] = useState<string | null>(null)
 
@@ -42,6 +43,15 @@ export function ColumnDialog({ template, existingColumns, initial, onClose, onSa
     if (!name.trim()) {
       setFormError('请填写栏目名称')
       return
+    }
+    let orderValue: number | null = null
+    if (sortOrder.trim()) {
+      const parsed = Number(sortOrder)
+      if (!Number.isInteger(parsed) || parsed < 0) {
+        setFormError('序号须为大于等于 0 的整数')
+        return
+      }
+      orderValue = parsed
     }
     const cfg: SectionConfig = native
       ? sectionConfig()
@@ -62,6 +72,7 @@ export function ColumnDialog({ template, existingColumns, initial, onClose, onSa
           description: description.trim() || null,
           enabled,
           config: cfg,
+          ...(orderValue !== null ? { sort_order: orderValue } : {}),
         }
         await client.updatePageColumn(initial.id, body)
       } else {
@@ -73,7 +84,10 @@ export function ColumnDialog({ template, existingColumns, initial, onClose, onSa
           enabled,
           config: cfg,
         }
-        await client.createPageColumn(body)
+        const created = await client.createPageColumn(body)
+        if (orderValue !== null) {
+          await client.updatePageColumn(created.id, { sort_order: orderValue })
+        }
       }
       onSaved()
     } catch (err) {
@@ -127,6 +141,18 @@ export function ColumnDialog({ template, existingColumns, initial, onClose, onSa
       <div className="field">
         <label htmlFor="col-desc">栏目导语</label>
         <input id="col-desc" onChange={(e) => setDescription(e.target.value)} placeholder="选填，显示在公开站栏目标题下方" value={description} />
+      </div>
+
+      <div className="field">
+        <label htmlFor="col-sort-order">序号（数字越小越靠前）</label>
+        <input
+          id="col-sort-order"
+          min={0}
+          onChange={(e) => setSortOrder(e.target.value)}
+          placeholder={initial ? '默认保持原序号' : '留空则排在最后'}
+          type="number"
+          value={sortOrder}
+        />
       </div>
 
       <label style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
