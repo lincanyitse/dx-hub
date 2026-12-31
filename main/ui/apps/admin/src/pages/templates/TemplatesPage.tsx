@@ -16,7 +16,7 @@ type DialogState = { mode: 'new' } | { mode: 'edit'; tpl: PageTemplateOut } | { 
 
 export function TemplatesPage() {
   const { client } = useAuth()
-  const { data, loading, error: loadError, reload } = useAsync(() => (client ? client.listPageTemplates() : Promise.resolve([])), [client])
+  const { data, loading, error: loadError, reload, setData } = useAsync(() => (client ? client.listPageTemplates() : Promise.resolve([])), [client])
   const [pageFilter, setPageFilter] = useState('')
   const [q, setQ] = useState('')
   const [dialog, setDialog] = useState<DialogState>(null)
@@ -25,8 +25,10 @@ export function TemplatesPage() {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
+  const [dirtyOrder, setDirtyOrder] = useState(false)
 
-  const rows = (data ?? []).filter((t) => {
+  const all = data ?? []
+  const rows = all.filter((t) => {
     if (pageFilter && t.page_key !== pageFilter) return false
     if (q.trim()) {
       const kw = q.trim().toLowerCase()
@@ -34,6 +36,39 @@ export function TemplatesPage() {
     }
     return true
   })
+
+  function moveTemplate(id: number, delta: number) {
+    const visibleIds = rows.map((t) => t.id)
+    const pos = visibleIds.indexOf(id)
+    const targetPos = pos + delta
+    if (pos < 0 || targetPos < 0 || targetPos >= visibleIds.length) return
+    const swapId = visibleIds[targetPos]
+    setData((prev) => {
+      const list = (prev ?? []).slice()
+      const a = list.findIndex((t) => t.id === id)
+      const b = list.findIndex((t) => t.id === swapId)
+      if (a < 0 || b < 0) return list
+      ;[list[a], list[b]] = [list[b], list[a]]
+      return list
+    })
+    setDirtyOrder(true)
+  }
+
+  async function saveTemplateOrder() {
+    if (!client) return
+    setBusy(true)
+    setError(null)
+    try {
+      const updated = await client.orderPageTemplates(all.map((t) => t.id))
+      setData(updated)
+      setDirtyOrder(false)
+      setNotice('模板顺序已保存。')
+    } catch (err) {
+      setError(formatApiError(err, '保存顺序失败'))
+    } finally {
+      setBusy(false)
+    }
+  }
 
   async function doActivate() {
     if (!client || !activating) return
@@ -43,6 +78,7 @@ export function TemplatesPage() {
       await client.activatePageTemplate(activating.id)
       setActivating(null)
       setNotice(`已将「${activating.name}」设为${pageKeyLabel(activating.page_key)}当前使用模板；公开站约 20 秒防抖自动重建后生效。`)
+      setDirtyOrder(false)
       reload()
     } catch (err) {
       setError(formatApiError(err, '切换失败'))
@@ -59,6 +95,7 @@ export function TemplatesPage() {
     try {
       await client.deletePageTemplate(deleting.id)
       setDeleting(null)
+      setDirtyOrder(false)
       reload()
     } catch (err) {
       setError(formatApiError(err, '删除失败'))
@@ -102,12 +139,23 @@ export function TemplatesPage() {
             <option value="blog">博客页（/blog/）</option>
           </select>
           <input aria-label="搜索模板" onChange={(e) => setQ(e.target.value)} placeholder="搜索模板名称或 code…" style={{ flex: 1, minWidth: 200 }} value={q} />
+          {dirtyOrder ? (
+            <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+              <span className="muted" style={{ fontSize: 12 }}>
+                顺序已调整（未保存）
+              </span>
+              <button className="btn btn--sm btn--primary" disabled={busy} onClick={() => void saveTemplateOrder()} type="button">
+                保存顺序
+              </button>
+            </div>
+          ) : null}
         </div>
 
         <div className="table-wrap">
           <table className="data">
             <thead>
               <tr>
+                <th style={{ width: 78 }}>序号</th>
                 <th>模板名称</th>
                 <th>主入口位置</th>
                 <th>状态</th>
@@ -118,59 +166,78 @@ export function TemplatesPage() {
               </tr>
             </thead>
             <tbody>
-              {rows.map((t) => (
-                <tr key={t.id}>
-                  <td className="cell-title">
-                    <div>{t.name}</div>
-                    <div className="muted" style={{ fontSize: 12, fontWeight: 400 }}>
-                      <code>{t.code}</code>
-                    </div>
-                    {t.description ? (
-                      <div className="muted" style={{ fontSize: 12, fontWeight: 400 }}>
-                        {t.description}
-                      </div>
-                    ) : null}
-                  </td>
-                  <td>
-                    <span className="pill pill--closed">{pageKeyLabel(t.page_key)}</span>
-                  </td>
-                  <td>{t.is_active ? <span className="pill pill--published">当前使用</span> : <span className="muted">未启用</span>}</td>
-                  <td>
-                    <code style={{ fontSize: 12 }}>/pages/{t.code}/</code>
-                  </td>
-                  <td className="num">{t.column_count}</td>
-                  <td className="muted" style={{ fontSize: 12 }}>
-                    {fmtDateTime(t.updated_at)}
-                  </td>
-                  <td>
-                    <div className="row-actions">
-                      <Link to={`/page-columns?template_id=${t.id}`}>栏目管理</Link>
-                      <MenuAction code="templates-edit">
-                        {!t.is_active ? (
-                          <button onClick={() => setActivating(t)} type="button">
-                            设为当前使用
+              {rows.map((t) => {
+                const idx = all.findIndex((x) => x.id === t.id)
+                const visibleIdx = rows.findIndex((x) => x.id === t.id)
+                return (
+                  <tr key={t.id}>
+                    <td>
+                      <div style={{ display: 'flex', gap: 4, alignItems: 'center' }}>
+                        <span className="muted" style={{ minWidth: 18 }}>
+                          {idx + 1}
+                        </span>
+                        <MenuAction code="templates-edit">
+                          <button className="btn btn--sm" disabled={visibleIdx === 0 || busy} onClick={() => moveTemplate(t.id, -1)} title="上移" type="button">
+                            ↑
                           </button>
-                        ) : null}
-                        <button onClick={() => setDialog({ mode: 'edit', tpl: t })} type="button">
-                          编辑
-                        </button>
-                        <button onClick={() => setDialog({ mode: 'copy', tpl: t })} type="button">
-                          复制
-                        </button>
-                        <button
-                          className="danger"
-                          disabled={t.is_active}
-                          onClick={() => setDeleting(t)}
-                          title={t.is_active ? '当前使用中的模板不可删除，请先切换其他模板' : undefined}
-                          type="button"
-                        >
-                          删除
-                        </button>
-                      </MenuAction>
-                    </div>
-                  </td>
-                </tr>
-              ))}
+                          <button className="btn btn--sm" disabled={visibleIdx === rows.length - 1 || busy} onClick={() => moveTemplate(t.id, 1)} title="下移" type="button">
+                            ↓
+                          </button>
+                        </MenuAction>
+                      </div>
+                    </td>
+                    <td className="cell-title">
+                      <div>{t.name}</div>
+                      <div className="muted" style={{ fontSize: 12, fontWeight: 400 }}>
+                        <code>{t.code}</code>
+                      </div>
+                      {t.description ? (
+                        <div className="muted" style={{ fontSize: 12, fontWeight: 400 }}>
+                          {t.description}
+                        </div>
+                      ) : null}
+                    </td>
+                    <td>
+                      <span className="pill pill--closed">{pageKeyLabel(t.page_key)}</span>
+                    </td>
+                    <td>{t.is_active ? <span className="pill pill--published">当前使用</span> : <span className="muted">未启用</span>}</td>
+                    <td>
+                      <code style={{ fontSize: 12 }}>/pages/{t.code}/</code>
+                    </td>
+                    <td className="num">{t.column_count}</td>
+                    <td className="muted" style={{ fontSize: 12 }}>
+                      {fmtDateTime(t.updated_at)}
+                    </td>
+                    <td>
+                      <div className="row-actions">
+                        <Link to={`/page-columns?template_id=${t.id}`}>栏目管理</Link>
+                        <MenuAction code="templates-edit">
+                          {!t.is_active ? (
+                            <button onClick={() => setActivating(t)} type="button">
+                              设为当前使用
+                            </button>
+                          ) : null}
+                          <button onClick={() => setDialog({ mode: 'edit', tpl: t })} type="button">
+                            编辑
+                          </button>
+                          <button onClick={() => setDialog({ mode: 'copy', tpl: t })} type="button">
+                            复制
+                          </button>
+                          <button
+                            className="danger"
+                            disabled={t.is_active}
+                            onClick={() => setDeleting(t)}
+                            title={t.is_active ? '当前使用中的模板不可删除，请先切换其他模板' : undefined}
+                            type="button"
+                          >
+                            删除
+                          </button>
+                        </MenuAction>
+                      </div>
+                    </td>
+                  </tr>
+                )
+              })}
             </tbody>
           </table>
           {loading ? <div className="empty-row">加载中…</div> : null}
@@ -185,6 +252,7 @@ export function TemplatesPage() {
           onClose={() => setDialog(null)}
           onSaved={(saved) => {
             setDialog(null)
+            setDirtyOrder(false)
             setNotice(`已保存模板「${saved.name}」。${saved.is_active ? '' : '当前未启用，可配置栏目与关联后点击「设为当前使用」。'}`)
             reload()
           }}

@@ -437,6 +437,7 @@ class PageTemplate(TimestampMixin, Base):
     __table_args__ = (
         CheckConstraint("page_key IN ('home','blog')", name="page_templates_page_key_check"),
         Index("ux_page_templates_active", "page_key", unique=True, postgresql_where=text("is_active")),
+        Index("ix_page_templates_page_sort", "page_key", "sort_order"),
     )
 
     id: Mapped[int] = mapped_column(primary_key=True)
@@ -445,6 +446,7 @@ class PageTemplate(TimestampMixin, Base):
     page_key: Mapped[str] = mapped_column(String(16))
     description: Mapped[str | None] = mapped_column(Text)
     is_active: Mapped[bool] = mapped_column(Boolean, default=False, server_default=text("false"))
+    sort_order: Mapped[int] = mapped_column(Integer, default=0)
 
 
 class PageColumn(TimestampMixin, Base):
@@ -477,6 +479,7 @@ class PageColumnItem(TimestampMixin, Base):
     target_type: Mapped[str] = mapped_column(String(16))
     target_id: Mapped[int] = mapped_column(Integer)
     sort_order: Mapped[int] = mapped_column(Integer, default=0)
+    enabled: Mapped[bool] = mapped_column(Boolean, default=True, server_default=text("true"))
 
 
 class SiteNavItem(TimestampMixin, Base):

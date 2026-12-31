@@ -42,8 +42,8 @@ export interface DefaultTemplateSeed {
 export function defaultTemplateSeed(series: PostSeriesOut[]): DefaultTemplateSeed {
   const ts = '2026-12-01T00:00:00Z'
   const pageTemplates: PageTemplateOut[] = [
-    { id: 1, name: '默认首页模板', code: 'default-home', page_key: 'home', description: null, is_active: true, column_count: 2, created_at: ts, updated_at: ts },
-    { id: 2, name: '默认博客模板', code: 'default-blog', page_key: 'blog', description: null, is_active: true, column_count: 2, created_at: ts, updated_at: ts },
+    { id: 1, name: '默认首页模板', code: 'default-home', page_key: 'home', description: null, is_active: true, sort_order: 0, column_count: 2, created_at: ts, updated_at: ts },
+    { id: 2, name: '默认博客模板', code: 'default-blog', page_key: 'blog', description: null, is_active: true, sort_order: 1, column_count: 2, created_at: ts, updated_at: ts },
   ]
   const pageColumns: PageColumnOut[] = [
     {
@@ -113,6 +113,7 @@ export function defaultTemplateSeed(series: PostSeriesOut[]): DefaultTemplateSee
     target_type: 'series',
     target_id: s.id,
     sort_order: idx,
+    enabled: true,
     title: s.title,
     slug: s.slug,
     summary: s.summary ?? null,

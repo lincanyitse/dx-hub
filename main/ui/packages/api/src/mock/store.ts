@@ -154,6 +154,9 @@ export function loadStore(): Store {
         saved.pageColumnItems = saved.pageColumnItems ?? tplSeed.pageColumnItems
         saved.siteNav = saved.siteNav ?? tplSeed.siteNav
       }
+      // 兼容升级前 sessionStorage 里没有新字段的旧数据。
+      saved.pageTemplates = saved.pageTemplates.map((t, idx) => ({ ...t, sort_order: t.sort_order ?? idx }))
+      saved.pageColumnItems = saved.pageColumnItems.map((ci) => ({ ...ci, enabled: ci.enabled ?? true }))
       return saved
     }
   } catch {

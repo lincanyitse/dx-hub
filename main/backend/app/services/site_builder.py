@@ -337,7 +337,8 @@ async def compute_fingerprint(session: AsyncSession) -> str:
                 PageTemplate.code,
                 PageTemplate.description,
                 PageTemplate.is_active,
-            ).order_by(PageTemplate.id)
+                PageTemplate.sort_order,
+            ).order_by(PageTemplate.sort_order, PageTemplate.id)
         )
     ).all()
     col_rows = (
@@ -362,6 +363,7 @@ async def compute_fingerprint(session: AsyncSession) -> str:
                 PageColumnItem.target_type,
                 PageColumnItem.target_id,
                 PageColumnItem.sort_order,
+                PageColumnItem.enabled,
             ).order_by(PageColumnItem.column_id, PageColumnItem.sort_order, PageColumnItem.id)
         )
     ).all()

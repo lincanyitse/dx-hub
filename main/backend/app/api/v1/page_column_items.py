@@ -15,6 +15,8 @@ from app.db.session import get_session
 from app.schemas.page_templates import (
     ColumnItemAddRequest,
     ColumnItemListOut,
+    ColumnItemOut,
+    ColumnItemUpdate,
     OrderedIdsRequest,
     RemovedCountOut,
     RemoveItemsRequest,
@@ -114,6 +116,33 @@ async def admin_order_column_items(
     )
     await site_builder.commit_and_notify(session)
     return ColumnItemListOut(items=await service.list_column_items_out(session, column_id))
+
+
+@router.patch("/{item_id}", operation_id="adminUpdateColumnItem", response_model=ColumnItemOut)
+async def admin_update_column_item(
+    item_id: int,
+    body: ColumnItemUpdate,
+    request: Request,
+    session: Session,
+    user: AdminUser = Depends(require("page:manage")),
+) -> ColumnItemOut:
+    row = await load_or_404(session, PageColumnItem, item_id, "内容关联")
+    if body.enabled is not None:
+        row.enabled = body.enabled
+    await logs.record(
+        session,
+        user=user,
+        action="column_items.update",
+        summary=f"{'显示' if row.enabled else '隐藏'}内容关联 #{row.id}",
+        target_type="page_column",
+        target_id=row.column_id,
+        request=request,
+    )
+    await site_builder.commit_and_notify(session)
+    for item in await service.list_column_items_out(session, row.column_id):
+        if item.id == row.id:
+            return item
+    raise AppError(404, "内容关联不存在")
 
 
 @router.post("/remove", operation_id="adminRemoveColumnItems", response_model=RemovedCountOut)

@@ -1302,7 +1302,15 @@ export function createMockClient(options: ClientOptions): AdminClient {
 
     async listPageTemplates() {
       requirePerm('page:read')
-      return delay(templatesListOut(store.pageTemplates.slice().sort((a, b) => a.page_key.localeCompare(b.page_key) || a.id - b.id)))
+      return delay(templatesListOut(store.pageTemplates.slice().sort((a, b) => a.sort_order - b.sort_order || a.id - b.id)))
+    },
+
+    async orderPageTemplates(ids) {
+      requirePerm('page:manage')
+      const ordered = applyOrder(store.pageTemplates, ids)
+      log('page_modules.update', 'page_template', null, `调整 ${ordered.length} 套模板展示顺序`)
+      persist(store)
+      return delay(templatesListOut(store.pageTemplates.slice().sort((a, b) => a.sort_order - b.sort_order || a.id - b.id)))
     },
 
     async createPageTemplate(body) {
@@ -1315,6 +1323,7 @@ export function createMockClient(options: ClientOptions): AdminClient {
 
       const ts = now()
       const id = nextId(store.pageTemplates)
+      const sortOrder = Math.max(-1, ...store.pageTemplates.map((t) => t.sort_order)) + 1
       const tpl: PageTemplateOut = {
         id,
         name: body.name.trim(),
@@ -1322,6 +1331,7 @@ export function createMockClient(options: ClientOptions): AdminClient {
         page_key: body.page_key,
         description: body.description ?? null,
         is_active: false,
+        sort_order: sortOrder,
         column_count: 0,
         created_at: ts,
         updated_at: ts,
@@ -1512,6 +1522,7 @@ export function createMockClient(options: ClientOptions): AdminClient {
           target_type: body.target_type,
           target_id: tid,
           sort_order: ++maxOrder,
+          enabled: true,
           title: '',
           slug: null,
           summary: null,
@@ -1534,6 +1545,16 @@ export function createMockClient(options: ClientOptions): AdminClient {
       log('column_items.update', 'page_column', String(ordered[0].column_id), '调整内容关联顺序')
       persist(store)
       return delay(colItemsOut(ordered[0].column_id))
+    },
+
+    async updateColumnItem(id, body) {
+      requirePerm('page:manage')
+      const row = store.pageColumnItems.find((ci) => ci.id === id)
+      if (!row) throw new ApiError(404, '内容关联不存在')
+      if (body.enabled != null) row.enabled = body.enabled
+      log('column_items.update', 'page_column', String(row.column_id), `${row.enabled ? '显示' : '隐藏'}内容关联`)
+      persist(store)
+      return delay(colItemsOut(row.column_id).find((ci) => ci.id === id)!)
     },
 
     async removeColumnItems(ids) {

@@ -2082,6 +2082,32 @@ paths:
         '422':
           $ref: '#/components/responses/ValidationError'
 
+  /api/admin/page-templates/order:
+    post:
+      tags: [PageTemplates]
+      operationId: adminOrderPageTemplates
+      x-required-permissions: [page:manage]
+      summary: 保存模板展示顺序（按数组顺序重排）
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OrderedIdsRequest'
+      responses:
+        '200':
+          description: 排序后的模板列表
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PageTemplateListOut'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+
   /api/admin/page-templates/{template_id}:
     parameters:
       - name: template_id
@@ -2393,6 +2419,40 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/RemovedCountOut'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+
+  /api/admin/page-column-items/{item_id}:
+    parameters:
+      - name: item_id
+        in: path
+        required: true
+        schema:
+          type: integer
+    patch:
+      tags: [PageColumnItems]
+      operationId: adminUpdateColumnItem
+      x-required-permissions: [page:manage]
+      summary: 更新单条内容关联的公开显示开关
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ColumnItemUpdate'
+      responses:
+        '200':
+          description: 更新后的内容关联
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ColumnItemOut'
+        '404':
+          $ref: '#/components/responses/NotFound'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
@@ -3731,7 +3791,7 @@ components:
 
     PageTemplateOut:
       type: object
-      required: [id, name, code, page_key, description, is_active, column_count, created_at, updated_at]
+      required: [id, name, code, page_key, description, is_active, sort_order, column_count, created_at, updated_at]
       properties:
         id:
           type: integer
@@ -3745,6 +3805,8 @@ components:
           type: [string, 'null']
         is_active:
           type: boolean
+        sort_order:
+          type: integer
         column_count:
           type: integer
         created_at:
@@ -3881,9 +3943,15 @@ components:
         removed:
           type: integer
 
+    ColumnItemUpdate:
+      type: object
+      properties:
+        enabled:
+          type: [boolean, 'null']
+
     ColumnItemOut:
       type: object
-      required: [id, column_id, target_type, target_id, sort_order, title, slug, summary, cover_url, meta, is_public, missing, created_at]
+      required: [id, column_id, target_type, target_id, sort_order, enabled, title, slug, summary, cover_url, meta, is_public, missing, created_at]
       properties:
         id:
           type: integer
@@ -3895,6 +3963,8 @@ components:
           type: integer
         sort_order:
           type: integer
+        enabled:
+          type: boolean
         title:
           type: string
         slug:

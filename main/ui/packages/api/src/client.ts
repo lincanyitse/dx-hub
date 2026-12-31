@@ -4,6 +4,7 @@ import type {
   Category,
   ColumnItemAddRequest,
   ColumnItemOut,
+  ColumnItemUpdate,
   CurrentUser,
   DashboardSummary,
   DictItem,
@@ -165,6 +166,7 @@ export interface AdminClient {
   listPageTemplates(): Promise<PageTemplateOut[]>
   createPageTemplate(body: PageTemplateInput): Promise<PageTemplateOut>
   updatePageTemplate(id: number, body: PageTemplateUpdate): Promise<PageTemplateOut>
+  orderPageTemplates(ids: number[]): Promise<PageTemplateOut[]>
   activatePageTemplate(id: number): Promise<PageTemplateOut>
   deletePageTemplate(id: number): Promise<void>
 
@@ -177,6 +179,7 @@ export interface AdminClient {
   listColumnItems(columnId: number): Promise<ColumnItemOut[]>
   addColumnItems(body: ColumnItemAddRequest): Promise<ColumnItemOut[]>
   orderColumnItems(ids: number[]): Promise<ColumnItemOut[]>
+  updateColumnItem(id: number, body: ColumnItemUpdate): Promise<ColumnItemOut>
   removeColumnItems(ids: number[]): Promise<number>
 
   listSiteNav(): Promise<SiteNavItemOut[]>

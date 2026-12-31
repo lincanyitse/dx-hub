@@ -1173,6 +1173,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/page-templates/order": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 保存模板展示顺序（同一主入口位置内按数组顺序重排） */
+        post: operations["adminOrderPageTemplates"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/page-templates/{template_id}": {
         parameters: {
             query?: never;
@@ -1317,6 +1334,25 @@ export interface paths {
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/api/admin/page-column-items/{item_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                item_id: number;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** 更新单条内容关联的公开显示开关 */
+        patch: operations["adminUpdateColumnItem"];
         trace?: never;
     };
     "/api/admin/site-nav": {
@@ -1861,6 +1897,7 @@ export interface components {
             page_key: string;
             description: string | null;
             is_active: boolean;
+            sort_order: number;
             column_count: number;
             /** Format: date-time */
             created_at: string;
@@ -1921,12 +1958,16 @@ export interface components {
         RemovedCountOut: {
             removed: number;
         };
+        ColumnItemUpdate: {
+            enabled?: boolean | null;
+        };
         ColumnItemOut: {
             id: number;
             column_id: number;
             target_type: string;
             target_id: number;
             sort_order: number;
+            enabled: boolean;
             title: string;
             slug: string | null;
             summary: string | null;
@@ -5123,6 +5164,33 @@ export interface operations {
             422: components["responses"]["ValidationError"];
         };
     };
+    adminOrderPageTemplates: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OrderedIdsRequest"];
+            };
+        };
+        responses: {
+            /** @description 排序后的模板列表 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PageTemplateListOut"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
     adminDeletePageTemplate: {
         parameters: {
             query?: never;
@@ -5445,6 +5513,36 @@ export interface operations {
             };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    adminUpdateColumnItem: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                item_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ColumnItemUpdate"];
+            };
+        };
+        responses: {
+            /** @description 更新后的内容关联 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ColumnItemOut"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
             422: components["responses"]["ValidationError"];
         };
     };

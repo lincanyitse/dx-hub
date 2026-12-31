@@ -203,6 +203,20 @@ function ColumnItemsPanel({
     }
   }
 
+  async function toggleItemEnabled(item: ColumnItemOut) {
+    if (!client) return
+    setBusy(true)
+    setError(null)
+    try {
+      const saved = await client.updateColumnItem(item.id, { enabled: !item.enabled })
+      setData((prev) => (prev ?? []).map((r) => (r.id === saved.id ? saved : r)))
+    } catch (err) {
+      setError(formatApiError(err, '更新显示状态失败'))
+    } finally {
+      setBusy(false)
+    }
+  }
+
   async function removeIds(ids: number[]) {
     if (!client || !ids.length) return
     setBusy(true)
@@ -291,6 +305,7 @@ function ColumnItemsPanel({
                 <th>类型</th>
                 <th>内容</th>
                 <th>公开状态</th>
+                <th>显示</th>
                 <th>操作</th>
               </tr>
             </thead>
@@ -338,6 +353,16 @@ function ColumnItemsPanel({
                         暂不公开
                       </span>
                     )}
+                  </td>
+                  <td>
+                    <input
+                      aria-label={`显示内容关联 ${item.title}`}
+                      checked={item.enabled}
+                      disabled={busy}
+                      onChange={() => void toggleItemEnabled(item)}
+                      title={item.enabled ? '点击在公开站隐藏这条关联' : '点击在公开站显示这条关联'}
+                      type="checkbox"
+                    />
                   </td>
                   <td>
                     <div className="row-actions">

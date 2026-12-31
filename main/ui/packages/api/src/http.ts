@@ -39,6 +39,7 @@ import type {
   OperationLogList,
   PageColumnListOut,
   PageColumnOut,
+  PageTemplateListOut,
   PageTemplateOut,
   Permission,
   PostBatchUpdateResult,
@@ -155,6 +156,7 @@ export function createHttpClient(options: ClientOptions): AdminClient {
     listPageTemplates: () => items<PageTemplateOut>('/api/admin/page-templates'),
     createPageTemplate: (body) => request<PageTemplateOut>('/api/admin/page-templates', { method: 'POST', body }),
     updatePageTemplate: (id, body) => request<PageTemplateOut>(`/api/admin/page-templates/${id}`, { method: 'PATCH', body }),
+    orderPageTemplates: async (ids) => (await request<PageTemplateListOut>('/api/admin/page-templates/order', { method: 'POST', body: { ids } })).items,
     activatePageTemplate: (id) => request<PageTemplateOut>(`/api/admin/page-templates/${id}/activate`, { method: 'POST' }),
     deletePageTemplate: (id) => request<void>(`/api/admin/page-templates/${id}`, { method: 'DELETE' }),
 
@@ -167,6 +169,7 @@ export function createHttpClient(options: ClientOptions): AdminClient {
     listColumnItems: (columnId) => items<ColumnItemOut>('/api/admin/page-column-items', { column_id: columnId }),
     addColumnItems: async (body) => (await request<ColumnItemListOut>('/api/admin/page-column-items', { method: 'POST', body })).items,
     orderColumnItems: async (ids) => (await request<ColumnItemListOut>('/api/admin/page-column-items/order', { method: 'POST', body: { ids } })).items,
+    updateColumnItem: (id, body) => request<ColumnItemOut>(`/api/admin/page-column-items/${id}`, { method: 'PATCH', body }),
     removeColumnItems: async (ids) => (await request<RemovedCountOut>('/api/admin/page-column-items/remove', { method: 'POST', body: { ids } })).removed,
 
     listSiteNav: () => items<SiteNavItemOut>('/api/admin/site-nav'),

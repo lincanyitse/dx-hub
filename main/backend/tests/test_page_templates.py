@@ -532,3 +532,119 @@ async def test_permissions_logs_enum_and_fingerprint(client: AsyncClient, db_ses
     logs_body = await _json(client.get("/api/admin/logs", headers=h, params={"size": 50}))
     actions = {item["action"] for item in logs_body["items"]}
     assert {"page_modules.update", "column_items.update", "site_nav.update"} <= actions
+
+
+async def test_template_sort_order(client: AsyncClient, db_session: AsyncSession) -> None:
+    h = auth(await login(client))
+    defaults = await _items(client.get("/api/admin/page-templates", headers=h))
+    # 首页模板排在博客模板前（侧边栏与表格默认顺序）。
+    assert [t["page_key"] for t in defaults] == ["home", "blog"]
+
+    tpl = await _json(
+        client.post("/api/admin/page-templates", headers=h, json={"name": "专题首页", "code": "sort-home", "page_key": "home"}),
+        201,
+    )
+    assert tpl["sort_order"] > defaults[0]["sort_order"]
+
+    ordered_ids = [t["id"] for t in defaults]
+    # 把专题首页挪到首位
+    reordered = await _items(
+        client.post("/api/admin/page-templates/order", headers=h, json={"ids": [tpl["id"], *ordered_ids]})
+    )
+    assert [t["id"] for t in reordered][0] == tpl["id"]
+    assert [t["sort_order"] for t in reordered] == list(range(len(reordered)))
+    again = await _items(client.get("/api/admin/page-templates", headers=h))
+    assert [t["id"] for t in again] == [t["id"] for t in reordered]
+
+    assert await _status(client.post("/api/admin/page-templates/order", headers=h, json={"ids": [tpl["id"]]})) == 422
+    assert (
+        await _status(client.post("/api/admin/page-templates/order", headers=h, json={"ids": [tpl["id"], tpl["id"]]})) == 422
+    )
+    assert (
+        await _status(client.post("/api/admin/page-templates/order", headers=h, json={"ids": [tpl["id"], 999999]})) == 422
+    )
+
+    # 复制模板沿用排序逻辑：新模板排在末尾，且复制时内容关联的显示开关一并复制。
+    col = await _json(
+        client.post(
+            "/api/admin/page-columns", headers=h, json={"template_id": tpl["id"], "name": "精选列表", "layout_type": "list"}
+        ),
+        201,
+    )
+    p = await _make_post(db_session, "sort-p1", "排序文章")
+    items = await _items(
+        client.post(
+            "/api/admin/page-column-items", headers=h, json={"column_id": col["id"], "target_type": "post", "target_ids": [p.id]}
+        )
+    )
+    assert items[0]["enabled"] is True
+    await _json(client.patch(f"/api/admin/page-column-items/{items[0]['id']}", headers=h, json={"enabled": False}))
+
+    copied = await _json(
+        client.post(
+            "/api/admin/page-templates",
+            headers=h,
+            json={"name": "专题副本", "code": "sort-home-copy", "page_key": "home", "copy_from_id": tpl["id"]},
+        ),
+        201,
+    )
+    assert copied["sort_order"] > tpl["sort_order"]
+    copied_cols = await _items(client.get("/api/admin/page-columns", headers=h, params={"template_id": copied["id"]}))
+    copied_items = await _items(
+        client.get("/api/admin/page-column-items", headers=h, params={"column_id": copied_cols[0]["id"]})
+    )
+    assert copied_items[0]["enabled"] is False
+
+
+async def test_column_item_enabled_filters_public_layout(client: AsyncClient, db_session: AsyncSession) -> None:
+    h = auth(await login(client))
+    tpl = await _json(
+        client.post("/api/admin/page-templates", headers=h, json={"name": "开关测试", "code": "toggle-test", "page_key": "home"}),
+        201,
+    )
+    col = await _json(
+        client.post(
+            "/api/admin/page-columns",
+            headers=h,
+            json={"template_id": tpl["id"], "name": "列表", "layout_type": "list"},
+        ),
+        201,
+    )
+    p = await _make_post(db_session, "toggle-p1", "开关文章")
+    s = await _make_series(db_session, "toggle-s1", "开关专栏")
+    items = await _items(
+        client.post(
+            "/api/admin/page-column-items",
+            headers=h,
+            json={"column_id": col["id"], "target_type": "post", "target_ids": [p.id]},
+        )
+    )
+    items = await _items(
+        client.post(
+            "/api/admin/page-column-items",
+            headers=h,
+            json={"column_id": col["id"], "target_type": "series", "target_ids": [s.id]},
+        )
+    )
+    assert all(i["enabled"] for i in items)
+
+    await _json(client.patch(f"/api/admin/page-column-items/{items[0]['id']}", headers=h, json={"enabled": False}))
+    admin_items = await _items(client.get("/api/admin/page-column-items", headers=h, params={"column_id": col["id"]}))
+    assert next(i for i in admin_items if i["id"] == items[0]["id"])["enabled"] is False
+
+    pub = await _json(client.get("/api/public/page-layout", params={"code": "toggle-test"}))
+    section = next(s0 for s0 in pub["sections"] if s0["id"] == col["id"])
+    assert [it["target_type"] for it in section["items"]] == ["series"]
+
+    # 全部隐藏时栏目整体不出现在公开站。
+    await _json(client.patch(f"/api/admin/page-column-items/{items[1]['id']}", headers=h, json={"enabled": False}))
+    pub2 = await _json(client.get("/api/public/page-layout", params={"code": "toggle-test"}))
+    assert all(s0["id"] != col["id"] for s0 in pub2["sections"])
+
+    # 重新显示后恢复。
+    await _json(client.patch(f"/api/admin/page-column-items/{items[1]['id']}", headers=h, json={"enabled": True}))
+    pub3 = await _json(client.get("/api/public/page-layout", params={"code": "toggle-test"}))
+    section3 = next(s0 for s0 in pub3["sections"] if s0["id"] == col["id"])
+    assert [it["target_type"] for it in section3["items"]] == ["series"]
+
+    assert await _status(client.patch("/api/admin/page-column-items/999999", headers=h, json={"enabled": False})) == 404

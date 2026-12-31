@@ -99,12 +99,14 @@ async def ensure_default_template(session: AsyncSession, page_key: str) -> PageT
     rows = await _templates_for_page(session, page_key)
     if not rows:
         code = await _unique_template_code(session, f"default-{page_key}")
+        max_order_row = (await session.execute(select(func.max(PageTemplate.sort_order)))).scalar_one()
         tpl = PageTemplate(
             name=_default_template_name(page_key),
             code=code,
             page_key=page_key,
             description=None,
             is_active=True,
+            sort_order=int(max_order_row or -1) + 1,
         )
         session.add(tpl)
         try:
@@ -217,6 +219,7 @@ def template_out(row: PageTemplate, column_count: int) -> PageTemplateOut:
         page_key=row.page_key,
         description=row.description,
         is_active=row.is_active,
+        sort_order=row.sort_order,
         column_count=column_count,
         created_at=row.created_at,
         updated_at=row.updated_at,
@@ -388,6 +391,7 @@ async def list_column_items_out(session: AsyncSession, column_id: int) -> list[C
                 target_type=r.target_type,
                 target_id=r.target_id,
                 sort_order=r.sort_order,
+                enabled=r.enabled,
                 title=d.title,
                 slug=d.slug,
                 summary=d.summary,
@@ -419,7 +423,7 @@ async def build_public_layout(session: AsyncSession, template: PageTemplate) -> 
         item_rows = (
             await session.execute(
                 select(PageColumnItem)
-                .where(PageColumnItem.column_id.in_(content_col_ids))
+                .where(PageColumnItem.column_id.in_(content_col_ids), PageColumnItem.enabled.is_(True))
                 .order_by(PageColumnItem.sort_order, PageColumnItem.id)
             )
         ).scalars().all()

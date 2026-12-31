@@ -71,6 +71,7 @@ class PageTemplateOut(BaseModel):
     page_key: str
     description: str | None
     is_active: bool
+    sort_order: int
     column_count: int
     created_at: datetime
     updated_at: datetime
@@ -137,6 +138,10 @@ class RemoveItemsRequest(BaseModel):
     ids: list[int] = Field(min_length=1, max_length=500)
 
 
+class ColumnItemUpdate(BaseModel):
+    enabled: bool | None = None
+
+
 class RemovedCountOut(BaseModel):
     removed: int
 
@@ -147,6 +152,7 @@ class ColumnItemOut(BaseModel):
     target_type: str
     target_id: int
     sort_order: int
+    enabled: bool
     title: str
     slug: str | None
     summary: str | None

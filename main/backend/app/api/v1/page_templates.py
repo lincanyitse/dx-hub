@@ -12,10 +12,16 @@ from app.api.deps import require
 from app.core.errors import AppError
 from app.db.models import AdminUser, PageColumn, PageColumnItem, PageTemplate, SiteNavItem
 from app.db.session import get_session
-from app.schemas.page_templates import PageTemplateInput, PageTemplateListOut, PageTemplateOut, PageTemplateUpdate
+from app.schemas.page_templates import (
+    OrderedIdsRequest,
+    PageTemplateInput,
+    PageTemplateListOut,
+    PageTemplateOut,
+    PageTemplateUpdate,
+)
 from app.services import logs, site_builder
 from app.services import page_layouts as service
-from app.services.repository import ensure_unique, load_or_404
+from app.services.repository import ensure_unique, load_or_404, next_sort_order
 
 router = APIRouter(prefix="/admin/page-templates", tags=["PageTemplates"])
 
@@ -28,6 +34,15 @@ async def _column_count(session: AsyncSession, template_id: int) -> int:
     )
 
 
+async def _list_out(session: AsyncSession) -> PageTemplateListOut:
+    rows = list(
+        (await session.execute(select(PageTemplate).order_by(PageTemplate.sort_order, PageTemplate.id))).scalars().all()
+    )
+    count_rows = (await session.execute(select(PageColumn.template_id, func.count()).group_by(PageColumn.template_id))).all()
+    counts = {int(tid): int(c) for tid, c in count_rows}
+    return PageTemplateListOut(items=[service.template_out(r, counts.get(r.id, 0)) for r in rows])
+
+
 @router.get("", operation_id="adminListPageTemplates", response_model=PageTemplateListOut)
 async def admin_list_page_templates(
     session: Session,
@@ -35,12 +50,7 @@ async def admin_list_page_templates(
 ) -> PageTemplateListOut:
     for page_key in service.PAGE_KEYS:
         await service.ensure_default_template(session, page_key)
-    rows = list(
-        (await session.execute(select(PageTemplate).order_by(PageTemplate.page_key, PageTemplate.id))).scalars().all()
-    )
-    count_rows = (await session.execute(select(PageColumn.template_id, func.count()).group_by(PageColumn.template_id))).all()
-    counts = {int(tid): int(c) for tid, c in count_rows}
-    return PageTemplateListOut(items=[service.template_out(r, counts.get(r.id, 0)) for r in rows])
+    return await _list_out(session)
 
 
 @router.post("", operation_id="adminCreatePageTemplate", response_model=PageTemplateOut, status_code=201)
@@ -62,6 +72,7 @@ async def admin_create_page_template(
         page_key=body.page_key,
         description=body.description,
         is_active=False,
+        sort_order=await next_sort_order(session, PageTemplate),
     )
     session.add(tpl)
     await session.flush()
@@ -119,6 +130,7 @@ async def admin_create_page_template(
                         target_type=item.target_type,
                         target_id=item.target_id,
                         sort_order=item.sort_order,
+                        enabled=item.enabled,
                     )
                 )
                 copied_items += 1
@@ -141,6 +153,32 @@ async def admin_create_page_template(
     await site_builder.commit_and_notify(session)
     await session.refresh(tpl)
     return service.template_out(tpl, await _column_count(session, tpl.id))
+
+
+@router.post("/order", operation_id="adminOrderPageTemplates", response_model=PageTemplateListOut)
+async def admin_order_page_templates(
+    body: OrderedIdsRequest,
+    request: Request,
+    session: Session,
+    user: AdminUser = Depends(require("page:manage")),
+) -> PageTemplateListOut:
+    rows = list((await session.execute(select(PageTemplate))).scalars().all())
+    all_ids = {row.id for row in rows}
+    if len(set(body.ids)) != len(body.ids) or all_ids != set(body.ids):
+        raise AppError(422, "排序列表与当前模板不一致，请刷新后重试")
+    by_id = {row.id: row for row in rows}
+    for idx, template_id in enumerate(body.ids):
+        by_id[template_id].sort_order = idx
+    await logs.record(
+        session,
+        user=user,
+        action="page_modules.update",
+        summary=f"调整模板展示顺序（{len(body.ids)} 套）",
+        target_type="page_template",
+        request=request,
+    )
+    await site_builder.commit_and_notify(session)
+    return await _list_out(session)
 
 
 @router.patch("/{template_id}", operation_id="adminUpdatePageTemplate", response_model=PageTemplateOut)

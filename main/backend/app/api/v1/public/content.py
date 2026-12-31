@@ -268,7 +268,9 @@ async def list_page_templates(request: Request, session: Session) -> PublicTempl
     limit_public(request)
     for page_key in page_layout_service.PAGE_KEYS:
         await page_layout_service.ensure_default_template(session, page_key)
-    rows = (await session.execute(select(PageTemplate).order_by(PageTemplate.id))).scalars().all()
+    rows = (
+        await session.execute(select(PageTemplate).order_by(PageTemplate.sort_order, PageTemplate.id))
+    ).scalars().all()
     return PublicTemplateBriefList(items=[PublicTemplateBrief(code=t.code, name=t.name) for t in rows])
 
 

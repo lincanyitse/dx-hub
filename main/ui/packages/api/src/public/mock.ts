@@ -176,7 +176,7 @@ export function createMockPublicClient(): PublicClient {
         .flatMap((c) => {
           let items: PublicSectionItem[] = []
           if (c.layout_type === 'list' || c.layout_type === 'grid') {
-            const linked = seed.pageColumnItems.filter((ci) => ci.column_id === c.id).sort((a, b) => a.sort_order - b.sort_order || a.id - b.id)
+            const linked = seed.pageColumnItems.filter((ci) => ci.column_id === c.id && ci.enabled).sort((a, b) => a.sort_order - b.sort_order || a.id - b.id)
             for (const ci of linked) {
               if (ci.target_type !== 'series') continue
               const s = seriesById.get(ci.target_id)
