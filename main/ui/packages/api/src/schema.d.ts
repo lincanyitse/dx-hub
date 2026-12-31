@@ -1173,23 +1173,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/admin/page-templates/order": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** 保存模板展示顺序（同一主入口位置内按数组顺序重排） */
-        post: operations["adminOrderPageTemplates"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/admin/page-templates/{template_id}": {
         parameters: {
             query?: never;
@@ -1206,7 +1189,7 @@ export interface paths {
         delete: operations["adminDeletePageTemplate"];
         options?: never;
         head?: never;
-        /** 编辑模板名称、code 或简介 */
+        /** 编辑模板名称、code、简介或展示序号（序号按主入口位置分组内 0 起重排） */
         patch: operations["adminUpdatePageTemplate"];
         trace?: never;
     };
@@ -1889,6 +1872,7 @@ export interface components {
             name?: string | null;
             code?: string | null;
             description?: string | null;
+            sort_order?: number | null;
         };
         PageTemplateOut: {
             id: number;
@@ -5161,33 +5145,6 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
-            422: components["responses"]["ValidationError"];
-        };
-    };
-    adminOrderPageTemplates: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["OrderedIdsRequest"];
-            };
-        };
-        responses: {
-            /** @description 排序后的模板列表 */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PageTemplateListOut"];
-                };
-            };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
             422: components["responses"]["ValidationError"];
         };
     };

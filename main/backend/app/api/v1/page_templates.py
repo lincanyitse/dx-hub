@@ -13,7 +13,6 @@ from app.core.errors import AppError
 from app.db.models import AdminUser, PageColumn, PageColumnItem, PageTemplate, SiteNavItem
 from app.db.session import get_session
 from app.schemas.page_templates import (
-    OrderedIdsRequest,
     PageTemplateInput,
     PageTemplateListOut,
     PageTemplateOut,
@@ -165,36 +164,6 @@ async def admin_create_page_template(
     return service.template_out(tpl, await _column_count(session, tpl.id))
 
 
-@router.post("/order", operation_id="adminOrderPageTemplates", response_model=PageTemplateListOut)
-async def admin_order_page_templates(
-    body: OrderedIdsRequest,
-    request: Request,
-    session: Session,
-    user: AdminUser = Depends(require("page:manage")),
-) -> PageTemplateListOut:
-    rows = list((await session.execute(select(PageTemplate))).scalars().all())
-    all_ids = {row.id for row in rows}
-    if len(set(body.ids)) != len(body.ids) or all_ids != set(body.ids):
-        raise AppError(422, "排序列表与当前模板不一致，请刷新后重试")
-    by_id = {row.id: row for row in rows}
-    # 序号按主入口位置分组编号：首页组与博客页组各自从 0 连续计数。
-    counters: dict[str, int] = {}
-    for template_id in body.ids:
-        row = by_id[template_id]
-        row.sort_order = counters.get(row.page_key, 0)
-        counters[row.page_key] = row.sort_order + 1
-    await logs.record(
-        session,
-        user=user,
-        action="page_modules.update",
-        summary=f"调整模板展示顺序（{len(body.ids)} 套）",
-        target_type="page_template",
-        request=request,
-    )
-    await site_builder.commit_and_notify(session)
-    return await _list_out(session)
-
-
 @router.patch("/{template_id}", operation_id="adminUpdatePageTemplate", response_model=PageTemplateOut)
 async def admin_update_page_template(
     template_id: int,
@@ -213,6 +182,24 @@ async def admin_update_page_template(
         tpl.code = new_code
     if "description" in fields:
         tpl.description = body.description
+    if "sort_order" in fields and body.sort_order is not None:
+        # 序号按主入口位置分组管理：把模板放到组内目标位置（0 起），其余依次后移并重编连续序号。
+        siblings = list(
+            (
+                await session.execute(
+                    select(PageTemplate)
+                    .where(PageTemplate.page_key == tpl.page_key)
+                    .order_by(PageTemplate.sort_order, PageTemplate.id)
+                )
+            )
+            .scalars()
+            .all()
+        )
+        others = [s for s in siblings if s.id != tpl.id]
+        pos = min(max(body.sort_order, 0), len(others))
+        others.insert(pos, tpl)
+        for idx, row in enumerate(others):
+            row.sort_order = idx
     await logs.record(
         session,
         user=user,

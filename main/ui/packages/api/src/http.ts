@@ -39,7 +39,6 @@ import type {
   OperationLogList,
   PageColumnListOut,
   PageColumnOut,
-  PageTemplateListOut,
   PageTemplateOut,
   Permission,
   PostBatchUpdateResult,
@@ -156,7 +155,6 @@ export function createHttpClient(options: ClientOptions): AdminClient {
     listPageTemplates: () => items<PageTemplateOut>('/api/admin/page-templates'),
     createPageTemplate: (body) => request<PageTemplateOut>('/api/admin/page-templates', { method: 'POST', body }),
     updatePageTemplate: (id, body) => request<PageTemplateOut>(`/api/admin/page-templates/${id}`, { method: 'PATCH', body }),
-    orderPageTemplates: async (ids) => (await request<PageTemplateListOut>('/api/admin/page-templates/order', { method: 'POST', body: { ids } })).items,
     activatePageTemplate: (id) => request<PageTemplateOut>(`/api/admin/page-templates/${id}/activate`, { method: 'POST' }),
     deletePageTemplate: (id) => request<void>(`/api/admin/page-templates/${id}`, { method: 'DELETE' }),
 

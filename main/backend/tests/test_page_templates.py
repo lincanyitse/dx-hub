@@ -540,6 +540,7 @@ async def test_template_sort_order(client: AsyncClient, db_session: AsyncSession
     # 首页模板组排在博客模板组前；每组各自从 0 编号。
     assert [t["page_key"] for t in defaults] == ["home", "blog"]
     assert [t["sort_order"] for t in defaults] == [0, 0]
+    default_home = defaults[0]
 
     tpl = await _json(
         client.post("/api/admin/page-templates", headers=h, json={"name": "专题首页", "code": "sort-home", "page_key": "home"}),
@@ -547,23 +548,17 @@ async def test_template_sort_order(client: AsyncClient, db_session: AsyncSession
     )
     assert tpl["sort_order"] == 1
 
-    # 一次提交全部模板：每个 page_key 组内按传入顺序连续编号，组间互不影响。
-    ordered_ids = [t["id"] for t in defaults]
-    reordered = await _items(
-        client.post("/api/admin/page-templates/order", headers=h, json={"ids": [tpl["id"], *ordered_ids]})
-    )
-    assert [t["id"] for t in reordered] == [tpl["id"], *ordered_ids]
-    assert [(t["page_key"], t["sort_order"]) for t in reordered] == [("home", 0), ("home", 1), ("blog", 0)]
-    again = await _items(client.get("/api/admin/page-templates", headers=h))
-    assert [t["id"] for t in again] == [t["id"] for t in reordered]
+    # 通过编辑模板调整序号：把专题首页放到组内第 1 位（0 起），其余模板后移并连续重编。
+    updated = await _json(client.patch(f"/api/admin/page-templates/{tpl['id']}", headers=h, json={"sort_order": 0}))
+    assert updated["sort_order"] == 0
+    listed = await _items(client.get("/api/admin/page-templates", headers=h))
+    assert [t["id"] for t in listed] == [tpl["id"], default_home["id"], defaults[1]["id"]]
+    assert [(t["page_key"], t["sort_order"]) for t in listed] == [("home", 0), ("home", 1), ("blog", 0)]
 
-    assert await _status(client.post("/api/admin/page-templates/order", headers=h, json={"ids": [tpl["id"]]})) == 422
-    assert (
-        await _status(client.post("/api/admin/page-templates/order", headers=h, json={"ids": [tpl["id"], tpl["id"]]})) == 422
-    )
-    assert (
-        await _status(client.post("/api/admin/page-templates/order", headers=h, json={"ids": [tpl["id"], 999999]})) == 422
-    )
+    # 超范围序号被夹到组内末尾；博客页组不受首页模板序号调整影响。
+    clamped = await _json(client.patch(f"/api/admin/page-templates/{default_home['id']}", headers=h, json={"sort_order": 99}))
+    assert clamped["sort_order"] == 1
+    assert await _status(client.patch(f"/api/admin/page-templates/{tpl['id']}", headers=h, json={"sort_order": -1})) == 422
 
     # 复制模板沿用排序逻辑：新模板排在组内末尾，且复制时内容关联的显示开关一并复制。
     col = await _json(

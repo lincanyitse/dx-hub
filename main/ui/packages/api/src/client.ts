@@ -166,7 +166,6 @@ export interface AdminClient {
   listPageTemplates(): Promise<PageTemplateOut[]>
   createPageTemplate(body: PageTemplateInput): Promise<PageTemplateOut>
   updatePageTemplate(id: number, body: PageTemplateUpdate): Promise<PageTemplateOut>
-  orderPageTemplates(ids: number[]): Promise<PageTemplateOut[]>
   activatePageTemplate(id: number): Promise<PageTemplateOut>
   deletePageTemplate(id: number): Promise<void>
 

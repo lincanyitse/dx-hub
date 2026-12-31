@@ -1308,21 +1308,6 @@ export function createMockClient(options: ClientOptions): AdminClient {
       return delay(templatesListOut(sortedTemplates()))
     },
 
-    async orderPageTemplates(ids) {
-      requirePerm('page:manage')
-      const ordered = applyOrder(store.pageTemplates, ids)
-      // 序号按主入口位置分组编号：首页组与博客页组各自从 0 连续计数。
-      const counters = new Map<string, number>()
-      for (const tpl of ordered) {
-        const so = counters.get(tpl.page_key) ?? 0
-        tpl.sort_order = so
-        counters.set(tpl.page_key, so + 1)
-      }
-      log('page_modules.update', 'page_template', null, `调整 ${ordered.length} 套模板展示顺序`)
-      persist(store)
-      return delay(templatesListOut(sortedTemplates()))
-    },
-
     async createPageTemplate(body) {
       requirePerm('page:manage')
       const code = body.code.trim()
@@ -1384,6 +1369,14 @@ export function createMockClient(options: ClientOptions): AdminClient {
       }
       if (body.name != null) tpl.name = body.name.trim()
       if ('description' in body) tpl.description = body.description ?? null
+      if (body.sort_order != null) {
+        const siblings = store.pageTemplates.filter((t) => t.page_key === tpl.page_key && t.id !== tpl.id).sort((a, b) => a.sort_order - b.sort_order || a.id - b.id)
+        const pos = Math.min(Math.max(body.sort_order, 0), siblings.length)
+        siblings.splice(pos, 0, tpl)
+        siblings.forEach((t, idx) => {
+          t.sort_order = idx
+        })
+      }
       tpl.updated_at = now()
       log('page_modules.update', 'page_template', String(id), `编辑模板「${tpl.name}」`)
       persist(store)

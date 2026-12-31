@@ -2082,32 +2082,6 @@ paths:
         '422':
           $ref: '#/components/responses/ValidationError'
 
-  /api/admin/page-templates/order:
-    post:
-      tags: [PageTemplates]
-      operationId: adminOrderPageTemplates
-      x-required-permissions: [page:manage]
-      summary: 保存模板展示顺序（按主入口位置分组重排模板序号）
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/OrderedIdsRequest'
-      responses:
-        '200':
-          description: 排序后的模板列表
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/PageTemplateListOut'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-        '403':
-          $ref: '#/components/responses/Forbidden'
-        '422':
-          $ref: '#/components/responses/ValidationError'
-
   /api/admin/page-templates/{template_id}:
     parameters:
       - name: template_id
@@ -2119,7 +2093,7 @@ paths:
       tags: [PageTemplates]
       operationId: adminUpdatePageTemplate
       x-required-permissions: [page:manage]
-      summary: 编辑模板名称、code 或简介
+      summary: 编辑模板名称、code、简介或展示序号（序号按主入口位置分组内 0 起重排）
       requestBody:
         required: true
         content:
@@ -3788,6 +3762,9 @@ components:
           type: [string, 'null']
         description:
           type: [string, 'null']
+        sort_order:
+          type: [integer, 'null']
+          minimum: 0
 
     PageTemplateOut:
       type: object
