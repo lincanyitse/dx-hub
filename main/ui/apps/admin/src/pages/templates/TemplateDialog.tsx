@@ -28,9 +28,6 @@ export function TemplateDialog({ initial, copySource, templates, onClose, onSave
   const [busy, setBusy] = useState(false)
   const [formError, setFormError] = useState<string | null>(null)
 
-  const selectedPageKey = initial?.page_key ?? pageKey
-  const groupSize = templates.filter((t) => t.page_key === selectedPageKey && t.id !== initial?.id).length + (initial ? 1 : 0)
-
   async function save(e: FormEvent) {
     e.preventDefault()
     if (!client) return
@@ -125,15 +122,7 @@ export function TemplateDialog({ initial, copySource, templates, onClose, onSave
           </div>
           <div className="field">
             <label htmlFor="tpl-sort-order">展示序号（同位置模板组内，1 起）</label>
-            <input
-              id="tpl-sort-order"
-              max={groupSize || undefined}
-              min={1}
-              onChange={(e) => setSortOrder(e.target.value)}
-              placeholder="默认排在最后"
-              type="number"
-              value={sortOrder}
-            />
+            <input id="tpl-sort-order" min={1} onChange={(e) => setSortOrder(e.target.value)} placeholder="默认排在最后" type="number" value={sortOrder} />
           </div>
         </div>
       ) : (
