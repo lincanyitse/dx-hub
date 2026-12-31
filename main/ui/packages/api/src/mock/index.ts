@@ -247,6 +247,9 @@ export function createMockClient(options: ClientOptions): AdminClient {
     return rows.map((t) => ({ ...clone(t), column_count: colCounts.get(t.id) ?? 0 }))
   }
 
+  const sortedTemplates = (): PageTemplateOut[] =>
+    store.pageTemplates.slice().sort((a, b) => (a.page_key === 'home' ? 0 : 1) - (b.page_key === 'home' ? 0 : 1) || a.sort_order - b.sort_order || a.id - b.id)
+
   const colOut = (c: PageColumnOut, tpl?: PageTemplateOut, itemCount?: number): PageColumnOut => {
     const template = tpl ?? store.pageTemplates.find((t) => t.id === c.template_id)
     return {
@@ -1302,15 +1305,22 @@ export function createMockClient(options: ClientOptions): AdminClient {
 
     async listPageTemplates() {
       requirePerm('page:read')
-      return delay(templatesListOut(store.pageTemplates.slice().sort((a, b) => a.sort_order - b.sort_order || a.id - b.id)))
+      return delay(templatesListOut(sortedTemplates()))
     },
 
     async orderPageTemplates(ids) {
       requirePerm('page:manage')
       const ordered = applyOrder(store.pageTemplates, ids)
+      // 序号按主入口位置分组编号：首页组与博客页组各自从 0 连续计数。
+      const counters = new Map<string, number>()
+      for (const tpl of ordered) {
+        const so = counters.get(tpl.page_key) ?? 0
+        tpl.sort_order = so
+        counters.set(tpl.page_key, so + 1)
+      }
       log('page_modules.update', 'page_template', null, `调整 ${ordered.length} 套模板展示顺序`)
       persist(store)
-      return delay(templatesListOut(store.pageTemplates.slice().sort((a, b) => a.sort_order - b.sort_order || a.id - b.id)))
+      return delay(templatesListOut(sortedTemplates()))
     },
 
     async createPageTemplate(body) {
@@ -1323,7 +1333,7 @@ export function createMockClient(options: ClientOptions): AdminClient {
 
       const ts = now()
       const id = nextId(store.pageTemplates)
-      const sortOrder = Math.max(-1, ...store.pageTemplates.map((t) => t.sort_order)) + 1
+      const sortOrder = Math.max(-1, ...store.pageTemplates.filter((t) => t.page_key === body.page_key).map((t) => t.sort_order)) + 1
       const tpl: PageTemplateOut = {
         id,
         name: body.name.trim(),

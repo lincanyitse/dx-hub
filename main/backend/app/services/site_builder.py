@@ -18,7 +18,7 @@ from typing import Any
 from zoneinfo import ZoneInfo
 
 import httpx
-from sqlalchemy import func, select, text
+from sqlalchemy import case, func, select, text
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.core.config import Settings
@@ -338,7 +338,11 @@ async def compute_fingerprint(session: AsyncSession) -> str:
                 PageTemplate.description,
                 PageTemplate.is_active,
                 PageTemplate.sort_order,
-            ).order_by(PageTemplate.sort_order, PageTemplate.id)
+            ).order_by(
+                case((PageTemplate.page_key == "home", 0), else_=1),
+                PageTemplate.sort_order,
+                PageTemplate.id,
+            )
         )
     ).all()
     col_rows = (

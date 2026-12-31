@@ -7,11 +7,11 @@ from datetime import timedelta
 from typing import Any
 
 from httpx import AsyncClient, Response
-from sqlalchemy import func, select
+from sqlalchemy import delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.security import hash_password
-from app.db.models import AdminUser, PageColumn, PageTemplate, Permission, Post, PostSeries, Role, SiteNavItem, Work
+from app.db.models import AdminUser, PageColumn, PageColumnItem, PageTemplate, Permission, Post, PostSeries, Role, SiteNavItem, Work
 from app.services import site_builder
 from app.services.serialize import utc_now
 from tests.conftest import auth, login
@@ -537,22 +537,23 @@ async def test_permissions_logs_enum_and_fingerprint(client: AsyncClient, db_ses
 async def test_template_sort_order(client: AsyncClient, db_session: AsyncSession) -> None:
     h = auth(await login(client))
     defaults = await _items(client.get("/api/admin/page-templates", headers=h))
-    # 首页模板排在博客模板前（侧边栏与表格默认顺序）。
+    # 首页模板组排在博客模板组前；每组各自从 0 编号。
     assert [t["page_key"] for t in defaults] == ["home", "blog"]
+    assert [t["sort_order"] for t in defaults] == [0, 0]
 
     tpl = await _json(
         client.post("/api/admin/page-templates", headers=h, json={"name": "专题首页", "code": "sort-home", "page_key": "home"}),
         201,
     )
-    assert tpl["sort_order"] > defaults[0]["sort_order"]
+    assert tpl["sort_order"] == 1
 
+    # 一次提交全部模板：每个 page_key 组内按传入顺序连续编号，组间互不影响。
     ordered_ids = [t["id"] for t in defaults]
-    # 把专题首页挪到首位
     reordered = await _items(
         client.post("/api/admin/page-templates/order", headers=h, json={"ids": [tpl["id"], *ordered_ids]})
     )
-    assert [t["id"] for t in reordered][0] == tpl["id"]
-    assert [t["sort_order"] for t in reordered] == list(range(len(reordered)))
+    assert [t["id"] for t in reordered] == [tpl["id"], *ordered_ids]
+    assert [(t["page_key"], t["sort_order"]) for t in reordered] == [("home", 0), ("home", 1), ("blog", 0)]
     again = await _items(client.get("/api/admin/page-templates", headers=h))
     assert [t["id"] for t in again] == [t["id"] for t in reordered]
 
@@ -564,7 +565,7 @@ async def test_template_sort_order(client: AsyncClient, db_session: AsyncSession
         await _status(client.post("/api/admin/page-templates/order", headers=h, json={"ids": [tpl["id"], 999999]})) == 422
     )
 
-    # 复制模板沿用排序逻辑：新模板排在末尾，且复制时内容关联的显示开关一并复制。
+    # 复制模板沿用排序逻辑：新模板排在组内末尾，且复制时内容关联的显示开关一并复制。
     col = await _json(
         client.post(
             "/api/admin/page-columns", headers=h, json={"template_id": tpl["id"], "name": "精选列表", "layout_type": "list"}
@@ -588,12 +589,30 @@ async def test_template_sort_order(client: AsyncClient, db_session: AsyncSession
         ),
         201,
     )
-    assert copied["sort_order"] > tpl["sort_order"]
+    assert copied["sort_order"] == 2
     copied_cols = await _items(client.get("/api/admin/page-columns", headers=h, params={"template_id": copied["id"]}))
     copied_items = await _items(
         client.get("/api/admin/page-column-items", headers=h, params={"column_id": copied_cols[0]["id"]})
     )
     assert copied_items[0]["enabled"] is False
+
+
+async def test_default_template_sort_order_no_collision(client: AsyncClient, db_session: AsyncSession) -> None:
+    """已存在 sort_order=0 的模板时，懒初始化默认模板不应产生并列序号。"""
+    from app.services import page_layouts
+
+    # 清空模板与栏目，模拟空库直接访问公开站触发 ensure_default_template。
+    await db_session.execute(delete(PageColumnItem))
+    await db_session.execute(delete(PageColumn))
+    await db_session.execute(delete(SiteNavItem))
+    await db_session.execute(delete(PageTemplate))
+    await db_session.commit()
+
+    home_tpl = await page_layouts.ensure_default_template(db_session, "home")
+    assert home_tpl.sort_order == 0
+    blog_tpl = await page_layouts.ensure_default_template(db_session, "blog")
+    assert blog_tpl.sort_order == 0
+    assert home_tpl.id != blog_tpl.id
 
 
 async def test_column_item_enabled_filters_public_layout(client: AsyncClient, db_session: AsyncSession) -> None:

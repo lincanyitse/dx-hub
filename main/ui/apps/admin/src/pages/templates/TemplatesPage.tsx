@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type KeyboardEvent } from 'react'
 import { Link } from 'react-router'
 
 import type { PageTemplateOut } from '@dx-hub/api'
@@ -26,6 +26,7 @@ export function TemplatesPage() {
   const [error, setError] = useState<string | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
   const [dirtyOrder, setDirtyOrder] = useState(false)
+  const [orderDraft, setOrderDraft] = useState<Record<number, string>>({})
 
   const all = data ?? []
   const rows = all.filter((t) => {
@@ -37,21 +38,72 @@ export function TemplatesPage() {
     return true
   })
 
-  function moveTemplate(id: number, delta: number) {
-    const visibleIds = rows.map((t) => t.id)
-    const pos = visibleIds.indexOf(id)
-    const targetPos = pos + delta
-    if (pos < 0 || targetPos < 0 || targetPos >= visibleIds.length) return
-    const swapId = visibleIds[targetPos]
+  /** 同一主入口位置分组内的模板列表（保持接口返回的组内顺序）。 */
+  function groupOf(pageKey: string, list: PageTemplateOut[] = all) {
+    return list.filter((t) => t.page_key === pageKey)
+  }
+
+  function groupPosition(t: PageTemplateOut, list: PageTemplateOut[] = all) {
+    return groupOf(t.page_key, list).findIndex((x) => x.id === t.id) + 1
+  }
+
+  function groupSize(t: PageTemplateOut, list: PageTemplateOut[] = all) {
+    return groupOf(t.page_key, list).length
+  }
+
+  /** 在某主入口位置分组内，把模板从当前位置移动到目标序号（1 起）。 */
+  function moveTemplateTo(id: number, targetPos: number) {
     setData((prev) => {
       const list = (prev ?? []).slice()
-      const a = list.findIndex((t) => t.id === id)
-      const b = list.findIndex((t) => t.id === swapId)
-      if (a < 0 || b < 0) return list
-      ;[list[a], list[b]] = [list[b], list[a]]
-      return list
+      const tpl = list.find((x) => x.id === id)
+      if (!tpl) return list
+      const ids = groupOf(tpl.page_key, list).map((x) => x.id)
+      const curPos = ids.indexOf(id)
+      if (curPos < 0) return list
+      const nextPos = Math.min(Math.max(targetPos, 0), ids.length - 1)
+      if (nextPos === curPos) return list
+      ids.splice(curPos, 1)
+      ids.splice(nextPos, 0, id)
+      const ordered = new Map(list.map((x) => [x.id, x]))
+      const group = ids.map((gid) => ordered.get(gid)!)
+      const rest = list.filter((x) => x.page_key !== tpl.page_key && x.id !== id)
+      const next = tpl.page_key === 'home' ? [...group, ...rest] : [...rest, ...group]
+      return next
+    })
+    setOrderDraft((d) => {
+      const next = { ...d }
+      delete next[id]
+      return next
     })
     setDirtyOrder(true)
+  }
+
+  function commitOrderInput(t: PageTemplateOut) {
+    const raw = orderDraft[t.id]
+    if (raw === undefined) return
+    const parsed = Number(raw)
+    if (!Number.isInteger(parsed) || parsed < 1) {
+      setOrderDraft((d) => {
+        const next = { ...d }
+        delete next[t.id]
+        return next
+      })
+      return
+    }
+    moveTemplateTo(t.id, parsed - 1)
+  }
+
+  function handleOrderKeyDown(e: KeyboardEvent<HTMLInputElement>, t: PageTemplateOut) {
+    if (e.key === 'Enter') {
+      e.preventDefault()
+      commitOrderInput(t)
+    } else if (e.key === 'Escape') {
+      setOrderDraft((d) => {
+        const next = { ...d }
+        delete next[t.id]
+        return next
+      })
+    }
   }
 
   async function saveTemplateOrder() {
@@ -62,6 +114,7 @@ export function TemplatesPage() {
       const updated = await client.orderPageTemplates(all.map((t) => t.id))
       setData(updated)
       setDirtyOrder(false)
+      setOrderDraft({})
       setNotice('模板顺序已保存。')
     } catch (err) {
       setError(formatApiError(err, '保存顺序失败'))
@@ -167,20 +220,31 @@ export function TemplatesPage() {
             </thead>
             <tbody>
               {rows.map((t) => {
-                const idx = all.findIndex((x) => x.id === t.id)
-                const visibleIdx = rows.findIndex((x) => x.id === t.id)
+                const pos = groupPosition(t)
+                const size = groupSize(t)
+                const draft = orderDraft[t.id]
                 return (
                   <tr key={t.id}>
                     <td>
                       <div style={{ display: 'flex', gap: 4, alignItems: 'center' }}>
-                        <span className="muted" style={{ minWidth: 18 }}>
-                          {idx + 1}
-                        </span>
+                        <input
+                          aria-label={`模板序号 ${t.name}`}
+                          disabled={busy}
+                          max={size}
+                          min={1}
+                          onChange={(e) => setOrderDraft((d) => ({ ...d, [t.id]: e.target.value }))}
+                          onBlur={() => commitOrderInput(t)}
+                          onFocus={() => setOrderDraft((d) => ({ ...d, [t.id]: d[t.id] ?? String(pos) }))}
+                          onKeyDown={(e) => handleOrderKeyDown(e, t)}
+                          style={{ width: 44 }}
+                          type="number"
+                          value={draft ?? String(pos)}
+                        />
                         <MenuAction code="templates-edit">
-                          <button className="btn btn--sm" disabled={visibleIdx === 0 || busy} onClick={() => moveTemplate(t.id, -1)} title="上移" type="button">
+                          <button className="btn btn--sm" disabled={pos <= 1 || busy} onClick={() => moveTemplateTo(t.id, pos - 2)} title="上移" type="button">
                             ↑
                           </button>
-                          <button className="btn btn--sm" disabled={visibleIdx === rows.length - 1 || busy} onClick={() => moveTemplate(t.id, 1)} title="下移" type="button">
+                          <button className="btn btn--sm" disabled={pos >= size || busy} onClick={() => moveTemplateTo(t.id, pos)} title="下移" type="button">
                             ↓
                           </button>
                         </MenuAction>

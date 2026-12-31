@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Request, Response
-from sqlalchemy import func, select, update
+from sqlalchemy import case, func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import require
@@ -36,7 +36,17 @@ async def _column_count(session: AsyncSession, template_id: int) -> int:
 
 async def _list_out(session: AsyncSession) -> PageTemplateListOut:
     rows = list(
-        (await session.execute(select(PageTemplate).order_by(PageTemplate.sort_order, PageTemplate.id))).scalars().all()
+        (
+            await session.execute(
+                select(PageTemplate).order_by(
+                    case((PageTemplate.page_key == "home", 0), else_=1),
+                    PageTemplate.sort_order,
+                    PageTemplate.id,
+                )
+            )
+        )
+        .scalars()
+        .all()
     )
     count_rows = (await session.execute(select(PageColumn.template_id, func.count()).group_by(PageColumn.template_id))).all()
     counts = {int(tid): int(c) for tid, c in count_rows}
@@ -72,7 +82,7 @@ async def admin_create_page_template(
         page_key=body.page_key,
         description=body.description,
         is_active=False,
-        sort_order=await next_sort_order(session, PageTemplate),
+        sort_order=await next_sort_order(session, PageTemplate, PageTemplate.page_key == body.page_key),
     )
     session.add(tpl)
     await session.flush()
@@ -167,8 +177,12 @@ async def admin_order_page_templates(
     if len(set(body.ids)) != len(body.ids) or all_ids != set(body.ids):
         raise AppError(422, "排序列表与当前模板不一致，请刷新后重试")
     by_id = {row.id: row for row in rows}
-    for idx, template_id in enumerate(body.ids):
-        by_id[template_id].sort_order = idx
+    # 序号按主入口位置分组编号：首页组与博客页组各自从 0 连续计数。
+    counters: dict[str, int] = {}
+    for template_id in body.ids:
+        row = by_id[template_id]
+        row.sort_order = counters.get(row.page_key, 0)
+        counters[row.page_key] = row.sort_order + 1
     await logs.record(
         session,
         user=user,

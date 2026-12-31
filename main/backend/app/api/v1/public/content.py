@@ -9,7 +9,7 @@ from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, Query, Request, Response
 from fastapi.responses import RedirectResponse
-from sqlalchemy import func, select
+from sqlalchemy import case, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import Settings, get_settings
@@ -269,7 +269,13 @@ async def list_page_templates(request: Request, session: Session) -> PublicTempl
     for page_key in page_layout_service.PAGE_KEYS:
         await page_layout_service.ensure_default_template(session, page_key)
     rows = (
-        await session.execute(select(PageTemplate).order_by(PageTemplate.sort_order, PageTemplate.id))
+        await session.execute(
+            select(PageTemplate).order_by(
+                case((PageTemplate.page_key == "home", 0), else_=1),
+                PageTemplate.sort_order,
+                PageTemplate.id,
+            )
+        )
     ).scalars().all()
     return PublicTemplateBriefList(items=[PublicTemplateBrief(code=t.code, name=t.name) for t in rows])
 

@@ -34,6 +34,7 @@ from app.schemas.page_templates import (
     SiteNavItemOut,
     config_to_section_config,
 )
+from app.services.repository import next_sort_order
 from app.services.serialize import utc_now
 
 NATIVE_LAYOUT_PAGES: dict[str, str] = {"hero": "home", "nav_cards": "home", "post_timeline": "blog"}
@@ -88,7 +89,9 @@ async def _public_series_ids(session: AsyncSession) -> list[int]:
 
 
 async def _templates_for_page(session: AsyncSession, page_key: str) -> list[PageTemplate]:
-    rows = await session.execute(select(PageTemplate).where(PageTemplate.page_key == page_key).order_by(PageTemplate.id))
+    rows = await session.execute(
+        select(PageTemplate).where(PageTemplate.page_key == page_key).order_by(PageTemplate.sort_order, PageTemplate.id)
+    )
     return list(rows.scalars().all())
 
 
@@ -99,14 +102,13 @@ async def ensure_default_template(session: AsyncSession, page_key: str) -> PageT
     rows = await _templates_for_page(session, page_key)
     if not rows:
         code = await _unique_template_code(session, f"default-{page_key}")
-        max_order_row = (await session.execute(select(func.max(PageTemplate.sort_order)))).scalar_one()
         tpl = PageTemplate(
             name=_default_template_name(page_key),
             code=code,
             page_key=page_key,
             description=None,
             is_active=True,
-            sort_order=int(max_order_row or -1) + 1,
+            sort_order=await next_sort_order(session, PageTemplate, PageTemplate.page_key == page_key),
         )
         session.add(tpl)
         try:

@@ -154,8 +154,14 @@ export function loadStore(): Store {
         saved.pageColumnItems = saved.pageColumnItems ?? tplSeed.pageColumnItems
         saved.siteNav = saved.siteNav ?? tplSeed.siteNav
       }
-      // 兼容升级前 sessionStorage 里没有新字段的旧数据。
-      saved.pageTemplates = saved.pageTemplates.map((t, idx) => ({ ...t, sort_order: t.sort_order ?? idx }))
+      // 兼容升级前 sessionStorage 里没有新字段的旧数据（序号按 page_key 组内补齐）。
+      const perKey = new Map<string, number>()
+      saved.pageTemplates = saved.pageTemplates.map((t) => {
+        if (t.sort_order != null) return t
+        const so = perKey.get(t.page_key) ?? 0
+        perKey.set(t.page_key, so + 1)
+        return { ...t, sort_order: so }
+      })
       saved.pageColumnItems = saved.pageColumnItems.map((ci) => ({ ...ci, enabled: ci.enabled ?? true }))
       return saved
     }

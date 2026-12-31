@@ -2087,7 +2087,7 @@ paths:
       tags: [PageTemplates]
       operationId: adminOrderPageTemplates
       x-required-permissions: [page:manage]
-      summary: 保存模板展示顺序（按数组顺序重排）
+      summary: 保存模板展示顺序（按主入口位置分组重排模板序号）
       requestBody:
         required: true
         content:
