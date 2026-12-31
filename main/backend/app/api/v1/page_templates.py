@@ -183,23 +183,8 @@ async def admin_update_page_template(
     if "description" in fields:
         tpl.description = body.description
     if "sort_order" in fields and body.sort_order is not None:
-        # 序号按主入口位置分组管理：把模板放到组内目标位置（0 起），其余依次后移并重编连续序号。
-        siblings = list(
-            (
-                await session.execute(
-                    select(PageTemplate)
-                    .where(PageTemplate.page_key == tpl.page_key)
-                    .order_by(PageTemplate.sort_order, PageTemplate.id)
-                )
-            )
-            .scalars()
-            .all()
-        )
-        others = [s for s in siblings if s.id != tpl.id]
-        pos = min(max(body.sort_order, 0), len(others))
-        others.insert(pos, tpl)
-        for idx, row in enumerate(others):
-            row.sort_order = idx
+        # 序号按输入值直接保存（数字越小越靠前；同序号按创建顺序），不强制重排其他模板。
+        tpl.sort_order = body.sort_order
     await logs.record(
         session,
         user=user,

@@ -1369,14 +1369,7 @@ export function createMockClient(options: ClientOptions): AdminClient {
       }
       if (body.name != null) tpl.name = body.name.trim()
       if ('description' in body) tpl.description = body.description ?? null
-      if (body.sort_order != null) {
-        const siblings = store.pageTemplates.filter((t) => t.page_key === tpl.page_key && t.id !== tpl.id).sort((a, b) => a.sort_order - b.sort_order || a.id - b.id)
-        const pos = Math.min(Math.max(body.sort_order, 0), siblings.length)
-        siblings.splice(pos, 0, tpl)
-        siblings.forEach((t, idx) => {
-          t.sort_order = idx
-        })
-      }
+      if (body.sort_order != null) tpl.sort_order = body.sort_order
       tpl.updated_at = now()
       log('page_modules.update', 'page_template', String(id), `编辑模板「${tpl.name}」`)
       persist(store)

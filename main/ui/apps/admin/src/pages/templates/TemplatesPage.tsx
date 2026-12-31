@@ -121,8 +121,8 @@ export function TemplatesPage() {
             <tbody>
               {rows.map((t) => (
                 <tr key={t.id}>
-                  <td className="num muted" title={`${pageKeyLabel(t.page_key)}模板组内序号`}>
-                    {t.sort_order + 1}
+                  <td className="num muted" title="数字越小越靠前">
+                    {t.sort_order}
                   </td>
                   <td className="cell-title">
                     <div>{t.name}</div>

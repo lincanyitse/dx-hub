@@ -24,7 +24,7 @@ export function TemplateDialog({ initial, copySource, templates, onClose, onSave
   const [pageKey, setPageKey] = useState<'home' | 'blog'>((copySource?.page_key as 'home' | 'blog') ?? initial?.page_key ?? 'home')
   const [description, setDescription] = useState(initial?.description ?? '')
   const [copyFromId, setCopyFromId] = useState<number | ''>(copySource?.id ?? '')
-  const [sortOrder, setSortOrder] = useState(initial ? String(initial.sort_order + 1) : '')
+  const [sortOrder, setSortOrder] = useState(initial ? String(initial.sort_order) : '')
   const [busy, setBusy] = useState(false)
   const [formError, setFormError] = useState<string | null>(null)
 
@@ -42,11 +42,11 @@ export function TemplateDialog({ initial, copySource, templates, onClose, onSave
     let orderValue: number | null = null
     if (sortOrder.trim()) {
       const parsed = Number(sortOrder)
-      if (!Number.isInteger(parsed) || parsed < 1) {
-        setFormError('序号须为大于等于 1 的整数')
+      if (!Number.isInteger(parsed) || parsed < 0) {
+        setFormError('序号须为大于等于 0 的整数')
         return
       }
-      orderValue = parsed - 1
+      orderValue = parsed
     }
     setBusy(true)
     setFormError(null)
@@ -121,8 +121,8 @@ export function TemplateDialog({ initial, copySource, templates, onClose, onSave
             <div className="muted">{pageKeyLabel(initial.page_key)}（创建后不可修改）</div>
           </div>
           <div className="field">
-            <label htmlFor="tpl-sort-order">展示序号（同位置模板组内，1 起）</label>
-            <input id="tpl-sort-order" min={1} onChange={(e) => setSortOrder(e.target.value)} placeholder="默认排在最后" type="number" value={sortOrder} />
+            <label htmlFor="tpl-sort-order">展示序号（数字越小越靠前）</label>
+            <input id="tpl-sort-order" min={0} onChange={(e) => setSortOrder(e.target.value)} placeholder="默认排在最后" type="number" value={sortOrder} />
           </div>
         </div>
       ) : (
@@ -148,8 +148,8 @@ export function TemplateDialog({ initial, copySource, templates, onClose, onSave
             </div>
           </div>
           <div className="field">
-            <label htmlFor="tpl-sort-order-new">展示序号（同位置模板组内，1 起，选填）</label>
-            <input id="tpl-sort-order-new" min={1} onChange={(e) => setSortOrder(e.target.value)} placeholder="留空则排在最后" type="number" value={sortOrder} />
+            <label htmlFor="tpl-sort-order-new">展示序号（数字越小越靠前，选填）</label>
+            <input id="tpl-sort-order-new" min={0} onChange={(e) => setSortOrder(e.target.value)} placeholder="留空则排在最后" type="number" value={sortOrder} />
           </div>
         </>
       )}

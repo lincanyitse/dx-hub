@@ -537,7 +537,7 @@ async def test_permissions_logs_enum_and_fingerprint(client: AsyncClient, db_ses
 async def test_template_sort_order(client: AsyncClient, db_session: AsyncSession) -> None:
     h = auth(await login(client))
     defaults = await _items(client.get("/api/admin/page-templates", headers=h))
-    # 首页模板组排在博客模板组前；每组各自从 0 编号。
+    # 首页模板组排在博客模板组前；默认模板序号都为 0。
     assert [t["page_key"] for t in defaults] == ["home", "blog"]
     assert [t["sort_order"] for t in defaults] == [0, 0]
     default_home = defaults[0]
@@ -548,16 +548,17 @@ async def test_template_sort_order(client: AsyncClient, db_session: AsyncSession
     )
     assert tpl["sort_order"] == 1
 
-    # 通过编辑模板调整序号：把专题首页放到组内第 1 位（0 起），其余模板后移并连续重编。
-    updated = await _json(client.patch(f"/api/admin/page-templates/{tpl['id']}", headers=h, json={"sort_order": 0}))
-    assert updated["sort_order"] == 0
+    # 通过编辑模板设置序号：输入什么就存什么，数字越小越靠前。
+    updated = await _json(client.patch(f"/api/admin/page-templates/{tpl['id']}", headers=h, json={"sort_order": 5}))
+    assert updated["sort_order"] == 5
     listed = await _items(client.get("/api/admin/page-templates", headers=h))
-    assert [t["id"] for t in listed] == [tpl["id"], default_home["id"], defaults[1]["id"]]
-    assert [(t["page_key"], t["sort_order"]) for t in listed] == [("home", 0), ("home", 1), ("blog", 0)]
+    assert [t["id"] for t in listed] == [default_home["id"], tpl["id"], defaults[1]["id"]]
 
-    # 超范围序号被夹到组内末尾；博客页组不受首页模板序号调整影响。
-    clamped = await _json(client.patch(f"/api/admin/page-templates/{default_home['id']}", headers=h, json={"sort_order": 99}))
-    assert clamped["sort_order"] == 1
+    # 改成更小的数字即可排到前面；负数被校验拒绝。
+    updated2 = await _json(client.patch(f"/api/admin/page-templates/{tpl['id']}", headers=h, json={"sort_order": 0}))
+    assert updated2["sort_order"] == 0
+    listed2 = await _items(client.get("/api/admin/page-templates", headers=h))
+    assert [t["id"] for t in listed2][:2] == [default_home["id"], tpl["id"]]
     assert await _status(client.patch(f"/api/admin/page-templates/{tpl['id']}", headers=h, json={"sort_order": -1})) == 422
 
     # 复制模板沿用排序逻辑：新模板排在组内末尾，且复制时内容关联的显示开关一并复制。
@@ -584,7 +585,7 @@ async def test_template_sort_order(client: AsyncClient, db_session: AsyncSession
         ),
         201,
     )
-    assert copied["sort_order"] == 2
+    assert copied["sort_order"] == 1
     copied_cols = await _items(client.get("/api/admin/page-columns", headers=h, params={"template_id": copied["id"]}))
     copied_items = await _items(
         client.get("/api/admin/page-column-items", headers=h, params={"column_id": copied_cols[0]["id"]})

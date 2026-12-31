@@ -2093,7 +2093,7 @@ paths:
       tags: [PageTemplates]
       operationId: adminUpdatePageTemplate
       x-required-permissions: [page:manage]
-      summary: 编辑模板名称、code、简介或展示序号（序号按主入口位置分组内 0 起重排）
+      summary: 编辑模板名称、code、简介或展示序号（序号直接保存，数字越小越靠前）
       requestBody:
         required: true
         content:
